@@ -4,7 +4,7 @@ const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function pickGeminiModel() {
+async function pickGeminiModels() {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}`, {
     signal: AbortSignal.timeout(15000)
   });
@@ -12,10 +12,17 @@ async function pickGeminiModel() {
   const { models = [] } = await res.json();
   const valid = models
     .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
-    .map((m) => m.name.replace(/^models\//, ""));
-  const chosen = valid.find((n) => n.includes("flash") && !/image|audio|tts|embed/i.test(n)) || valid[0];
-  if (!chosen) throw new Error("Ei sopivaa Gemini-mallia");
-  console.log("Valittu Gemini-malli:", chosen);
+    .map((m) => m.name.replace(/^models\//, ""))
+    .filter((n) => !/image|audio|tts|embed|robotics|computer-use|deep-research/i.test(n));
+
+  const ranked = [
+    ...valid.filter((n) => /flash-lite/i.test(n)),
+    ...valid.filter((n) => /flash/i.test(n) && !/flash-lite/i.test(n)),
+    ...valid.filter((n) => !/flash/i.test(n))
+  ];
+  const chosen = [...new Set(ranked)].slice(0, 3);
+  if (!chosen.length) throw new Error("Ei sopivaa Gemini-mallia");
+  console.log("Valitut Gemini-mallit:", chosen.join(", "));
   return chosen;
 }
 
@@ -40,7 +47,7 @@ async function fetchPageText(browser, urls) {
       try {
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
         await page.waitForTimeout(3500);
-        await page.evaluate(() => window.scrollBy(0, 1600));
+        await page.evaluate(() => window.scrollBy(0, 1800));
         await page.waitForTimeout(1000);
         text = await page.evaluate(() => document.body?.innerText || "");
       } catch (e) {
@@ -53,7 +60,7 @@ async function fetchPageText(browser, urls) {
     console.log(`GET ${url} -> ${text.length} merkkiä`);
     combined += "\n" + text.replace(/\s+/g, " ").trim();
   }
-  return combined.slice(0, 32000);
+  return combined.slice(0, 16000);
 }
 function scoreDeal(d) {
   const pct = Number(d.discount_pct) || 0;
@@ -66,21 +73,35 @@ function scoreDeal(d) {
   return { score: Math.min(100, score), is_star_deal: score >= 45, star_reason: pct > 0 ? `-${pct}% alennus` : "Viikon poiminta" };
 }
 
-async function askGemini(model, chain, text) {
+async function askGemini(models, chain, text) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
-  const prompt = `Poimi tekstistä ketjun ${chain} ruoka- ja päivittäistavaratarjoukset JSON-taulukkona (max 25 kpl). Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nTeksti:\n${text}`;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(25000),
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
-  });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
-  const data = await res.json();
-  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-  const match = raw.match(/\[[\s\S]*\]/);
-  try { return JSON.parse(match ? match[0] : raw); } catch { return []; }
+  const prompt = `Poimi tekstistä ketjun ${chain} ruoka- ja päivittäistavaratarjoukset JSON-taulukkona (max 18 kpl). Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nTeksti:\n${text}`;
+
+  for (const model of models) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(55000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        })
+      });
+      if (!res.ok) {
+        console.warn(`${chain} (${model}) HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
+        continue;
+      }
+      const data = await res.json();
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+      const match = raw.match(/\[[\s\S]*\]/);
+      return JSON.parse(match ? match[0] : raw);
+    } catch (e) {
+      console.warn(`${chain} (${model}) virhe: ${e.message}`);
+    }
+  }
+  return [];
 }
 
 async function pushDeals(chain, items) {
@@ -96,7 +117,7 @@ async function pushDeals(chain, items) {
   const push = await fetch(`${API_URL}/api/admin/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(20000),
     body: JSON.stringify({ chain, deals })
   });
   console.log(`${chain} D1 (${push.status}):`, await push.text());
@@ -105,7 +126,7 @@ async function pushDeals(chain, items) {
 async function main() {
   console.log(`Avaimet: SYNC=${SYNC_SECRET.length} merkkiä, GEMINI=${GEMINI_API_KEY.length} merkkiä`);
   if (!SYNC_SECRET || !GEMINI_API_KEY) throw new Error("SYNC_SECRET tai GEMINI_API_KEY puuttuu!");
-  const model = await pickGeminiModel();
+  const models = await pickGeminiModels();
   let browser = null;
   try {
     const { chromium } = await import("playwright");
@@ -114,16 +135,24 @@ async function main() {
     console.warn("Playwright ei kaynnistynyt, kaytetaan suoraa HTTP-hakua:", e.message);
   }
   try {
-    const lidlText = await fetchPageText(browser, ["https://www.lidl.fi/", "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426"]);
-    if (lidlText.length > 100) await pushDeals("Lidl", await askGemini(model, "Lidl", lidlText));
-    const kText = await fetchPageText(browser, ["https://www.k-ruoka.fi/kauppa/tarjoushaku", "https://www.k-ruoka.fi/artikkelit/k-citymarket/k-citymarket-tarjoukset"]);
-    if (kText.length > 100) await pushDeals("K-Citymarket", await askGemini(model, "K-Citymarket", kText));
-    const sText = await fetchPageText(browser, ["https://www.s-kaupat.fi/tuotteet/kampanjat", "https://www.s-kaupat.fi/sivu/tarjoukset"]);
-    if (sText.length > 100) {
-      await pushDeals("Prisma", await askGemini(model, "Prisma", sText));
-      await sleep(2000);
-      await pushDeals("S-Market", await askGemini(model, "S-Market", sText));
-    }
+    try {
+      const lidlText = await fetchPageText(browser, ["https://www.lidl.fi/", "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426"]);
+      if (lidlText.length > 100) await pushDeals("Lidl", await askGemini(models, "Lidl", lidlText));
+    } catch (e) { console.error("Lidl ketjuvirhe:", e.message); }
+
+    try {
+      const kText = await fetchPageText(browser, ["https://www.k-ruoka.fi/kauppa/tarjoushaku", "https://www.k-ruoka.fi/artikkelit/k-citymarket/k-citymarket-tarjoukset"]);
+      if (kText.length > 100) await pushDeals("K-Citymarket", await askGemini(models, "K-Citymarket", kText));
+    } catch (e) { console.error("K-Citymarket ketjuvirhe:", e.message); }
+
+    try {
+      const sText = await fetchPageText(browser, ["https://www.s-kaupat.fi/tuotteet/kampanjat", "https://www.s-kaupat.fi/sivu/tarjoukset"]);
+      if (sText.length > 100) {
+        await pushDeals("Prisma", await askGemini(models, "Prisma", sText));
+        await sleep(1500);
+        await pushDeals("S-Market", await askGemini(models, "S-Market", sText));
+      }
+    } catch (e) { console.error("S-ryhma ketjuvirhe:", e.message); }
   } finally {
     if (browser) await browser.close().catch(() => {});
   }
