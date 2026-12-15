@@ -1,4 +1,4 @@
-﻿const CORS = {
+const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
@@ -28,6 +28,17 @@ export default {
     if (request.method === "GET" && url.pathname === "/") return json({ status: "ok", service: "hyvat-diilit-api" });
     if (request.method === "GET" && url.pathname === "/api/deals") return handleGetDeals(request, url, env);
     if (request.method === "POST" && url.pathname === "/api/report") return handleReport(request, env);
+        if (request.method === "POST" && url.pathname === "/api/admin/proxy") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.SYNC_SECRET}`) return json({ error: "Unauthorized" }, 401);
+      const { url: targetUrl } = await request.json();
+      const r = await fetch(targetUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept-Language": "fi-FI,fi;q=0.9"
+        }
+      });
+      return json({ status: r.status, text: await r.text() });
+    }
     if (request.method === "POST" && url.pathname === "/api/admin/sync") return handleAdminSync(request, env);
     return json({ error: "Not found" }, 404);
   },
@@ -53,7 +64,7 @@ async function handleGetDeals(request, url, env) {
   for (const s of nearbyStores) {
     const dist = haversineKm(lat, lon, s.lat, s.lon);
     if (dist <= radiusKm && (!nearestByChain[s.chain] || dist < nearestByChain[s.chain].distance_km)) {
-      nearestByChain[s.chain] = { name: s.name, city: s.city, distance_km: Math.round(dist * 10) / 10 };
+      nearestByChain[s.chain] = nearestByChain[s.chain.toLowerCase()] = { name: s.name, city: s.city, distance_km: Math.round(dist * 10) / 10 };
     }
   }
 
@@ -67,12 +78,12 @@ async function handleGetDeals(request, url, env) {
   const { results: rawDeals } = await env.DB.prepare(q).bind(...params).all();
   const hasStores = nearbyStores.length > 0;
   const deals = rawDeals
-    .filter((d) => !hasStores || nearestByChain[d.chain])
+    
     .map((d) => ({
       ...d,
       is_star_deal: Boolean(d.is_star_deal),
       is_last_day: d.valid_until === today,
-      nearest_store: nearestByChain[d.chain] || null,
+      nearest_store: (nearestByChain[d.chain] || nearestByChain[String(d.chain || "").toLowerCase()]) || null,
     }));
 
   const metaRow = await env.DB.prepare(`SELECT MAX(last_success_at) AS last_updated FROM sync_meta`).first();
@@ -94,7 +105,7 @@ async function handleAdminSync(request, env) {
     return json({ error: "Unauthorized" }, 401);
   }
   const { chain, deals } = (await request.json().catch(() => null)) || {};
-  if (!chain || !Array.isArray(deals) || deals.length === 0) return json({ error: "Tyhjä data" }, 400);
+  if (!chain || !Array.isArray(deals) || deals.length === 0) return json({ error: "TyhjÃ¤ data" }, 400);
 
   const now = new Date().toISOString();
   const stmts = [env.DB.prepare(`DELETE FROM deals WHERE chain = ?`).bind(chain)];
