@@ -452,7 +452,7 @@
     // Kun tämä on tyhjä "", sovellus käynnistyy demo-tilassa, ja osoitteen voi
     // syöttä myös suoraan sovelluksen Asetukset-ikkunasta.
     // =========================================================================
-    const DEFAULT_API_BASE_URL = "";
+    const DEFAULT_API_BASE_URL = "https://hyvat-diilit-api.s-ollipekka.workers.dev";
 
     const STORAGE_KEYS = {
       THEME: 'hd_v2_theme',
@@ -792,7 +792,7 @@
     // SOVELLUKSEN TILA
     // =========================================================================
     const state = {
-      apiBaseUrl: (localStorage.getItem(STORAGE_KEYS.API_URL) ?? DEFAULT_API_BASE_URL).replace(/\/+$/, ''),
+      apiBaseUrl: (localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_BASE_URL).replace(/\/+$/, ''),
       isLive: false,
       isLoading: false,
       lastUpdated: null,
