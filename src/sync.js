@@ -1,12 +1,18 @@
-﻿const API_URL = process.env.API_URL || "https://hyvat-diilit-api.s-ollipekka.workers.dev";
-const SYNC_SECRET = process.env.SYNC_SECRET;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+﻿const API_URL = (process.env.API_URL || "https://hyvat-diilit-api.s-ollipekka.workers.dev").trim();
+const SYNC_SECRET = (process.env.SYNC_SECRET || "").trim();
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function extractPageContent(html) {
-  const nextMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
-  const nextData = nextMatch ? nextMatch[1].replace(/\s+/g, " ").slice(0, 35000) : "";
-  const bodyText = html
+const CHAINS = [
+  { chain: "Lidl", urls: ["https://etarjouslehdet.fi/Lidl", "https://www.lidl.fi/"] },
+  { chain: "K-Citymarket", urls: ["https://etarjouslehdet.fi/K-Citymarket", "https://etarjouslehdet.fi/"] },
+  { chain: "Prisma", urls: ["https://etarjouslehdet.fi/Prisma", "https://etarjouslehdet.fi/"] },
+  { chain: "S-Market", urls: ["https://etarjouslehdet.fi/S-market", "https://etarjouslehdet.fi/"] }
+];
+
+function cleanHtml(html) {
+  return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
@@ -14,123 +20,81 @@ function extractPageContent(html) {
     .replace(/&nbsp;|&amp;/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 45000);
-  return `${bodyText}\n${nextData}`.trim();
-}
-
-async function getLidlUrls() {
-  const fallbacks = [
-    "https://www.lidl.fi/c/store/alkuviikon-tarjoukset/a10108969",
-    "https://www.lidl.fi/c/store/loppuviikon-tarjoukset/a10108976",
-    "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426"
-  ];
-  try {
-    const res = await fetch("https://www.lidl.fi/", { headers: { "User-Agent": UA } });
-    const html = await res.text();
-    const matches = [...html.matchAll(/href="(\/c\/[^"]*tarjoukset[^"]*)"/gi)].map((m) => `https://www.lidl.fi${m[1]}`);
-    const unique = [...new Set(matches)].slice(0, 3);
-    return unique.length > 0 ? unique : fallbacks;
-  } catch {
-    return fallbacks;
-  }
+    .slice(0, 26000);
 }
 
 function scoreDeal(d) {
-  let score = 15;
-  const reasons = [];
   const pct = Number(d.discount_pct) || 0;
   const price = Number(d.price) || 0;
-  const unit = String(d.unit_price || "").toLowerCase();
-
-  if (pct >= 35) { score += 45; reasons.push(`-${pct}% alennus`); }
-  else if (pct >= 20) { score += 30; reasons.push(`-${pct}%`); }
-  else if (pct > 0) { score += 15; reasons.push(`-${pct}%`); }
-
-  if (price > 0 && price <= 3.0) { score += 25; reasons.push("Edullinen hinta"); }
-  if (unit.includes("/kg")) {
-    const kgPrice = parseFloat(unit.replace(",", "."));
-    if (!Number.isNaN(kgPrice) && kgPrice <= 6.0) {
-      score += 25;
-      reasons.push(`Halpa kilohinta (${d.unit_price})`);
-    }
+  let score = 20 + Math.min(pct, 50) + (price > 0 && price <= 3.5 ? 25 : 0);
+  if (String(d.unit_price || "").includes("/kg")) {
+    const kg = parseFloat(String(d.unit_price).replace(",", "."));
+    if (!Number.isNaN(kg) && kg <= 6.5) score += 20;
   }
-  if (d.condition_text) score -= 5;
-
   return {
-    score: Math.max(0, Math.min(100, score)),
-    is_star_deal: score >= 40,
-    star_reason: reasons[0] || "Viikon poiminta"
+    score: Math.min(100, score),
+    is_star_deal: score >= 45,
+    star_reason: pct > 0 ? `-${pct}% alennus` : "Viikon poiminta"
   };
 }
-async function extractWithGemini(chain, rawText) {
+async function askGemini(chain, text) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
-  const prompt = `Poimi tekstistä tai JSON-datasta ketjun ${chain} ruoka- ja päivittäistavaratarjoukset JSON-taulukkona. Tänään on ${today}.
-Palauta enintään 25 parasta tarjousta. Kentät jokaiselle tuotteelle:
-- title (string, tuotteen nimi ja pakkauskoko)
-- category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut")
-- price (number, tarjoushinta euroina)
-- regular_price (number|null, normaalihinta jos mainittu)
-- discount_pct (number, alennusprosentti tai 0)
-- unit_price (string|null, esim "3,99 €/kg")
-- condition_text (string|null, esim "Plussa-kortilla" tai "2 kpl")
-- limit_text (string|null, esim "Enint. 2 kpl/talous")
-- valid_from ("YYYY-MM-DD", oletus "${today}")
-- valid_until ("YYYY-MM-DD", oletus "${nextWeek}")
-Data:\n${rawText.slice(0, 65000)}`;
+  const prompt = `Poimi tekstistä VAIN ketjun ${chain} ruoka- ja päivittäistavaratarjoukset JSON-taulukkona (max 25 kpl). Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nTeksti:\n${text}`;
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-    })
-  });
-  if (!res.ok) throw new Error(`Gemini virhe ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+      const match = raw.match(/\[[\s\S]*\]/);
+      try { return JSON.parse(match ? match[0] : raw); } catch { return []; }
+    }
+    console.warn(`${chain} (${model}) HTTP ${res.status}:`, (await res.text()).slice(0, 180));
+    await sleep(3000);
+  }
+  return [];
 }
 
-async function syncChain(chain, urls) {
+async function runChain({ chain, urls }) {
   let combined = "";
-  for (const url of urls) {
-    console.log(`Haetaan ${chain}: ${url}`);
+  for (const u of urls) {
     try {
-      const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" } });
-      if (r.ok) combined += "\n" + extractPageContent(await r.text());
-    } catch (e) {
-      console.error(`URL-virhe (${url}):`, e.message);
-    }
+      const r = await fetch(u, { headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" } });
+      console.log(`${chain} GET ${u} -> ${r.status}`);
+      if (r.ok) combined += "\n" + cleanHtml(await r.text());
+    } catch (e) { console.warn(`${chain} fetch-virhe:`, e.message); }
   }
-  if (combined.trim().length < 200) { console.log(`${chain}: sivu ei palauttanut sisältöä`); return; }
-
-  const items = await extractWithGemini(chain, combined);
+  if (combined.length < 150) return;
+  const items = await askGemini(chain, combined.slice(0, 32000));
   const valid = (Array.isArray(items) ? items : []).filter((d) => d.title && Number(d.price) > 0);
-  if (valid.length === 0) { console.log(`${chain}: 0 tarjousta poimittu`); return; }
+  console.log(`${chain}: Gemini poimi ${valid.length} tarjousta`);
+  if (!valid.length) return;
 
-  const scored = valid.map((d, i) => ({
+  const deals = valid.map((d, i) => ({
     ...d,
     id: `${chain.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now()}-${i}`,
     ...scoreDeal(d)
   })).sort((a, b) => b.score - a.score);
+  deals.slice(0, 6).forEach((d) => { d.is_star_deal = true; });
 
-  scored.slice(0, 6).forEach((d) => { d.is_star_deal = true; });
-
-  const pushRes = await fetch(`${API_URL}/api/admin/sync`, {
+  const push = await fetch(`${API_URL}/api/admin/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
-    body: JSON.stringify({ chain, deals: scored })
+    body: JSON.stringify({ chain, deals })
   });
-  console.log(`${chain}:`, await pushRes.json());
+  console.log(`${chain} D1-vastaus (${push.status}):`, await push.text());
 }
 
 async function main() {
   if (!SYNC_SECRET || !GEMINI_API_KEY) throw new Error("SYNC_SECRET tai GEMINI_API_KEY puuttuu!");
-  const lidlUrls = await getLidlUrls();
-  await syncChain("Lidl", lidlUrls);
-  await syncChain("K-Citymarket", ["https://www.k-ruoka.fi/kauppa/tarjoushaku"]);
-  await syncChain("Prisma", ["https://www.s-kaupat.fi/tuotteet/kampanjat", "https://www.s-kaupat.fi/tuotteet/tarjoukset"]);
-  await syncChain("S-Market", ["https://www.s-kaupat.fi/tuotteet/kampanjat", "https://www.s-kaupat.fi/tuotteet/tarjoukset"]);
+  for (const c of CHAINS) {
+    try { await runChain(c); } catch (e) { console.error(`${c.chain} virhe:`, e.message); }
+    await sleep(3000);
+  }
 }
 main();
