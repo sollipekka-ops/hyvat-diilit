@@ -1,5 +1,5 @@
-const CACHE_NAME = "hyvat-diilit-v5";
-const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png?v=2", "/icon-512.png?v=2"];
+const CACHE_NAME = "hyvat-diilit-v6";
+const ASSETS = ["/", "/index.html", "/manifest-hd.json", "/hd-icon-192.png", "/hd-icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
