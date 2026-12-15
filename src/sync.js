@@ -1,7 +1,7 @@
-﻿const API_URL = (process.env.API_URL || "https://hyvat-diilit-api.s-ollipekka.workers.dev").trim();
+const API_URL = (process.env.API_URL || "https://hyvat-diilit-api.s-ollipekka.workers.dev").trim();
 const SYNC_SECRET = (process.env.SYNC_SECRET || "").trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function pickGeminiModel() {
@@ -15,12 +15,15 @@ async function pickGeminiModel() {
     .map((m) => m.name.replace(/^models\//, ""));
   const chosen = valid.find((n) => n.includes("flash") && !/image|audio|tts|embed/i.test(n)) || valid[0];
   if (!chosen) throw new Error("Ei sopivaa Gemini-mallia");
-  console.log("Gemini-malli:", chosen);
+  console.log("Valittu Gemini-malli:", chosen);
   return chosen;
 }
 
 async function fetchHttpFallback(url) {
-  const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" }, signal: AbortSignal.timeout(15000) });
+  const r = await fetch(url, {
+    headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
+    signal: AbortSignal.timeout(15000)
+  });
   if (!r.ok) return "";
   const html = await r.text();
   return html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -36,10 +39,12 @@ async function fetchPageText(browser, urls) {
       await page.route("**/*", (route) => (["image", "media", "font", "stylesheet"].includes(route.request().resourceType()) ? route.abort() : route.continue()));
       try {
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(3500);
+        await page.evaluate(() => window.scrollBy(0, 1600));
+        await page.waitForTimeout(1000);
         text = await page.evaluate(() => document.body?.innerText || "");
       } catch (e) {
-        console.warn(`Selainvarapolku (${url}):`, e.message);
+        console.warn(`Selainhuomautus (${url}):`, e.message);
       } finally {
         await ctx.close().catch(() => {});
       }
@@ -109,11 +114,11 @@ async function main() {
     console.warn("Playwright ei kaynnistynyt, kaytetaan suoraa HTTP-hakua:", e.message);
   }
   try {
-    const lidlText = await fetchPageText(browser, ["https://www.lidl.fi/c/store/alkuviikon-tarjoukset/a10108969", "https://www.lidl.fi/"]);
+    const lidlText = await fetchPageText(browser, ["https://www.lidl.fi/", "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426"]);
     if (lidlText.length > 100) await pushDeals("Lidl", await askGemini(model, "Lidl", lidlText));
-    const kText = await fetchPageText(browser, ["https://www.k-ruoka.fi/kauppa/tarjoushaku"]);
+    const kText = await fetchPageText(browser, ["https://www.k-ruoka.fi/kauppa/tarjoushaku", "https://www.k-ruoka.fi/artikkelit/k-citymarket/k-citymarket-tarjoukset"]);
     if (kText.length > 100) await pushDeals("K-Citymarket", await askGemini(model, "K-Citymarket", kText));
-    const sText = await fetchPageText(browser, ["https://www.s-kaupat.fi/tuotteet/kampanjat"]);
+    const sText = await fetchPageText(browser, ["https://www.s-kaupat.fi/tuotteet/kampanjat", "https://www.s-kaupat.fi/sivu/tarjoukset"]);
     if (sText.length > 100) {
       await pushDeals("Prisma", await askGemini(model, "Prisma", sText));
       await sleep(2000);

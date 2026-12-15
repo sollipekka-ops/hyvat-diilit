@@ -1,4 +1,4 @@
-﻿name: Paivita viikkotarjoukset
+name: Paivita viikkotarjoukset
 on:
   schedule:
     - cron: "0 4 * * 1,4"
@@ -19,4 +19,4 @@ jobs:
           API_URL: https://hyvat-diilit-api.s-ollipekka.workers.dev
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npm run sync
+        run: node src/sync.js
