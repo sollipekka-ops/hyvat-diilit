@@ -198,12 +198,25 @@ async function main() {
     await sleep(2500);
 
     try {
-      const kText = await scrapeUrls(
+      let kText = await scrapeUrls(
         browser,
         ["https://www.kimbino.fi/k-citymarket/", "https://tarjouslehti.fi/kaupat/k-citymarket"],
-        /(kimbino\.fi\/k-citymarket\/tarjouslehti|tarjouslehti\.fi\/k-citymarket\/)/i
+        /(kimbino\.fi\/.*k-citymarket|tarjouslehti\.fi\/.*k-citymarket|tarjouslehti|flyer|leaflet)/i
       );
-      if (kText.length > 200) await pushDeals("K-Citymarket", await askGemini(models, "K-Citymarket", kText));
+      if (kText.length < 400) {
+        console.log("K-Citymarket: haetaan varalähteestä (K-Ruoka)...");
+        const fallbackK = await scrapeUrls(
+          browser,
+          ["https://www.k-ruoka.fi/kauppa/k-citymarket", "https://www.k-ruoka.fi/tarjoukset"],
+          /(k-ruoka\.fi\/(tuotteet|tarjoukset|kauppa|kampanja))/i
+        );
+        kText = (kText + "\n" + fallbackK).trim();
+      }
+      if (kText.length > 200) {
+        await pushDeals("K-Citymarket", await askGemini(models, "K-Citymarket", kText));
+      } else {
+        console.warn("K-Citymarket: liian vähän tekstiä (" + kText.length + " merkkiä)");
+      }
     } catch (e) { console.error("K-Citymarket virhe:", e.message); }
 
     await sleep(2500);
