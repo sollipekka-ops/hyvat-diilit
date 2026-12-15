@@ -13,10 +13,20 @@ jobs:
         with:
           node-version: "22"
       - name: Asenna Playwright ja Chromium
-        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+        run: |
+          npm install --no-save playwright && npx playwright install --with-deps chromium || {
+            echo '### Playwright-asennus epaonnistui' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
       - name: Hae ja synkronoi tarjoukset D1-tietokantaan
         env:
           API_URL: https://hyvat-diilit-api.s-ollipekka.workers.dev
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node src/sync.js
+        run: |
+          echo '### Synkronoinnin loki' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          node src/sync.js 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          STATUS=${PIPESTATUS[0]}
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $STATUS
