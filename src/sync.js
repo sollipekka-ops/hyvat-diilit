@@ -18,53 +18,61 @@ async function pickGeminiModels() {
   const ranked = [
     ...valid.filter((n) => /3\.1.*flash-lite/i.test(n)),
     ...valid.filter((n) => /flash-lite/i.test(n)),
-    ...valid.filter((n) => /flash/i.test(n)),
+    ...valid.filter((n) => /flash/i.test(n) && !/lite/i.test(n)),
     ...valid
   ];
-  const chosen = [...new Set(ranked)].slice(0, 3);
+  const chosen = [...new Set(ranked)].slice(0, 4);
   console.log("Valitut Gemini-mallit:", chosen.join(", "));
   return chosen;
 }
 
-async function fetchViaWorkerProxy(url) {
-  try {
-    const r = await fetch(`${API_URL}/api/admin/proxy`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
-      signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ url })
-    });
-    if (!r.ok) return "";
-    const { status, text = "" } = await r.json();
-    console.log(`Worker-proxy ${url} -> HTTP ${status}, ${text.length} merkkiä`);
-    if (status >= 400 || text.length < 300) return "";
-    const next = text.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
-    const jsonPart = next ? next[1].replace(/\s+/g, " ").slice(0, 18000) : "";
-    const bodyPart = text.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 14000);
-    return `${bodyPart}\n${jsonPart}`.trim();
-  } catch (e) {
-    console.warn(`Proxy-virhe (${url}):`, e.message);
-    return "";
+async function dismissCookies(page) {
+  const selectors = [
+    "#onetrust-accept-btn-handler",
+    '[data-testid="uc-accept-all-button"]',
+    'button:has-text("Hyväksy kaikki")',
+    'button:has-text("Hyväksy evästeet")',
+    'button:has-text("Salli kaikki")',
+    'button:has-text("Hyväksy")'
+  ];
+  for (const sel of selectors) {
+    try {
+      const btn = page.locator(sel).first();
+      if (await btn.isVisible({ timeout: 600 })) {
+        await btn.click({ timeout: 900 });
+        await page.waitForTimeout(500);
+        break;
+      }
+    } catch {}
   }
 }
 
-async function scrapeUrls(browser, urls) {
+async function scrapeUrls(browser, urls, followPattern = null) {
   let combinedText = "";
   let jsonChunks = [];
+  const queue = [...urls];
+  const visited = new Set();
 
-  for (const url of urls) {
+  while (queue.length > 0 && visited.size < 4) {
+    const url = queue.shift();
+    if (visited.has(url)) continue;
+    visited.add(url);
+
     const ctx = await browser.newContext({ locale: "fi-FI", userAgent: UA, viewport: { width: 1366, height: 900 } });
-    await ctx.addInitScript(() => { Object.defineProperty(navigator, "webdriver", { get: () => undefined }); });
+    await ctx.addInitScript(() => {
+      Object.defineProperty(navigator, "webdriver", { get: () => undefined });
+      window.chrome = { runtime: {} };
+    });
     const page = await ctx.newPage();
     await page.route("**/*", (route) => (["image", "media", "font"].includes(route.request().resourceType()) ? route.abort() : route.continue()));
 
     page.on("response", async (resp) => {
       try {
         const ct = resp.headers()["content-type"] || "";
-        if (ct.includes("json") && /lidl|k-citymarket|k-ruoka|s-kaupat|tarjous/i.test(resp.url())) {
+        if (ct.includes("json") && /lidl|k-citymarket|k-ruoka|s-kaupat|kimbino|tarjous|kr-api|_next\/data/i.test(resp.url())) {
           const body = await resp.text();
-          if (body.length > 500 && /price|hinta|offer|tarjous|product|tuote/i.test(body)) {
-            jsonChunks.push(body.slice(0, 12000));
+          if (body.length > 400 && /price|hinta|offer|tarjous|product|tuote|eur|€/i.test(body)) {
+            jsonChunks.push(body.slice(0, 14000));
           }
         }
       } catch {}
@@ -72,13 +80,24 @@ async function scrapeUrls(browser, urls) {
 
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20000 });
-      await page.waitForTimeout(3500);
-      await page.evaluate(() => window.scrollBy(0, 2000));
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(3000);
+      await dismissCookies(page);
+      await page.evaluate(() => window.scrollBy(0, 1800));
+      await page.waitForTimeout(1000);
+      await page.evaluate(() => window.scrollBy(0, 2200));
+      await page.waitForTimeout(1000);
+
+      if (followPattern) {
+        const hrefs = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
+        for (const h of hrefs) {
+          if (followPattern.test(h) && !visited.has(h) && queue.length < 3) queue.push(h);
+        }
+      }
+
       const txt = await page.evaluate(() => document.body?.innerText || "");
       const clean = txt.replace(/\s+/g, " ").trim();
       console.log(`GET ${url} -> teksti ${clean.length} merkkiä, JSON-lohkoja ${jsonChunks.length}`);
-      if (clean.length > 250 && !/access denied/i.test(clean)) combinedText += "\n" + clean;
+      if (clean.length > 250 && !/access denied|forbidden/i.test(clean)) combinedText += "\n" + clean;
     } catch (e) {
       console.warn(`Selainhuomautus (${url}):`, e.message);
     } finally {
@@ -86,14 +105,7 @@ async function scrapeUrls(browser, urls) {
     }
   }
 
-  let result = `${jsonChunks.join("\n").slice(0, 18000)}\n${combinedText.slice(0, 16000)}`.trim();
-  if (result.length < 500) {
-    for (const u of urls) {
-      const proxied = await fetchViaWorkerProxy(u);
-      if (proxied.length > 400) result += "\n" + proxied;
-    }
-  }
-  return result.slice(0, 30000);
+  return `${jsonChunks.join("\n").slice(0, 20000)}\n${combinedText.slice(0, 18000)}`.trim().slice(0, 32000);
 }
 function scoreDeal(d) {
   const pct = Number(d.discount_pct) || 0;
@@ -112,26 +124,34 @@ async function askGemini(models, label, text) {
   const prompt = `Poimi tekstistä tai JSON-datasta kaupan (${label}) ruoka- ja päivittäistavaratarjoukset JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
 
   for (const model of models) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(55000),
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-        })
-      });
-      if (!res.ok) {
-        console.warn(`${label} (${model}) HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
-        continue;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(55000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+          })
+        });
+        if (res.status === 503 || res.status === 429) {
+          console.warn(`${label} (${model}) HTTP ${res.status} (yritys ${attempt}/2)`);
+          await sleep(4000);
+          continue;
+        }
+        if (!res.ok) {
+          console.warn(`${label} (${model}) HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
+          break;
+        }
+        const data = await res.json();
+        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+        const match = raw.match(/\[[\s\S]*\]/);
+        return JSON.parse(match ? match[0] : raw);
+      } catch (e) {
+        console.warn(`${label} (${model}) virhe: ${e.message}`);
+        break;
       }
-      const data = await res.json();
-      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-      const match = raw.match(/\[[\s\S]*\]/);
-      return JSON.parse(match ? match[0] : raw);
-    } catch (e) {
-      console.warn(`${label} (${model}) virhe: ${e.message}`);
     }
   }
   return [];
@@ -161,8 +181,9 @@ async function main() {
   const models = await pickGeminiModels();
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({
-    headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-blink-features=AutomationControlled"]
+    headless: !process.env.DISPLAY,
+    ignoreDefaultArgs: ["--enable-automation"],
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"]
   });
 
   try {
@@ -177,11 +198,11 @@ async function main() {
     await sleep(2500);
 
     try {
-      const kText = await scrapeUrls(browser, [
-        "https://www.k-citymarket.fi/tarjoukset",
-        "https://www.k-citymarket.fi/",
-        "https://tarjouslehti.fi/kaupat/k-citymarket"
-      ]);
+      const kText = await scrapeUrls(
+        browser,
+        ["https://www.kimbino.fi/k-citymarket/", "https://tarjouslehti.fi/kaupat/k-citymarket"],
+        /(kimbino\.fi\/k-citymarket\/tarjouslehti|tarjouslehti\.fi\/k-citymarket\/)/i
+      );
       if (kText.length > 200) await pushDeals("K-Citymarket", await askGemini(models, "K-Citymarket", kText));
     } catch (e) { console.error("K-Citymarket virhe:", e.message); }
 
