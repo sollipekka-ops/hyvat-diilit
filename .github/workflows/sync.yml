@@ -1,0 +1,26 @@
+﻿name: Paivita viikkotarjoukset
+
+on:
+  schedule:
+    # Maanantai ja torstai klo 06:00 Suomen talviaikaa (04:00 UTC)
+    - cron: "0 4 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  sync-deals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hae koodi
+        uses: actions/checkout@v4
+
+      - name: Asenna Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Hae ja synkronoi tarjoukset D1-tietokantaan
+        env:
+          API_URL: https://hyvat-diilit-api.s-ollipekka.workers.dev
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run sync

@@ -1,0 +1,12 @@
+﻿{
+    "name":  "hyvat-diilit",
+    "version":  "1.0.0",
+    "type":  "module",
+    "scripts":  {
+                    "deploy:api":  "npx wrangler deploy",
+                    "deploy:web":  "npx wrangler pages deploy public --project-name=hyvat-diilit",
+                    "fetch:stores":  "node fetch-stores.js",
+                    "sync:deals":  "node src/sync-deals.js",
+                    "sync":  "node src/sync.js"
+                }
+}

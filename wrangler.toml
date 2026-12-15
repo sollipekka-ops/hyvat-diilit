@@ -1,0 +1,8 @@
+name = "hyvat-diilit-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hyvat-diilit-db"
+database_id = "51a9d4fd-6ab7-46d5-ada8-5e26d4f7f3e6"
