@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216184654">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216184654">
+<link rel="stylesheet" href="/hd-list.css?v=20261216184847">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216184847">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
     window.hdCategoryBadge = function (category, title, cls) {
@@ -1772,24 +1772,8 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216184654" defer></script>
+<script src="/hd-list.js?v=20261216184847" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
-<button id="pwaInstallBtn" type="button" aria-label="Asenna sovellus PWA-versiona" style="position:fixed;right:16px;bottom:20px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:9999px;background:#007AFF;color:#FFFFFF;font-weight:700;font-size:14px;line-height:1;box-shadow:0 10px 25px rgba(0,122,255,0.35);border:none;cursor:pointer;touch-action:manipulation;">
-  <span aria-hidden="true">⬇</span>
-  <span>Asenna sovellus</span>
-</button>
-<div id="pwaInstallModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;padding:16px;">
-  <div style="background:#FFFFFF;color:#111827;max-width:420px;width:100%;border-radius:20px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
-      <h3 style="margin:0;font-size:18px;font-weight:700;">Asenna Hyvät Diilit</h3>
-      <button id="pwaModalClose" type="button" aria-label="Sulje" style="background:#F3F4F6;color:#111827;border:none;border-radius:9999px;width:32px;height:32px;font-weight:700;cursor:pointer;">✕</button>
-    </div>
-    <p id="pwaModalText" style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#374151;">Asenna sovellus laitteellesi PWA-versiona, jotta se avautuu omasta ikkunastaan ja pysyy nopeasti käden ulottuvilla.</p>
-    <div style="display:flex;gap:10px;justify-content:flex-end;">
-      <button id="pwaModalDismiss" type="button" style="padding:10px 14px;border-radius:12px;border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;font-weight:600;cursor:pointer;">Sulje</button>
-      <button id="pwaModalAction" type="button" style="padding:10px 16px;border-radius:12px;border:none;background:#007AFF;color:#FFFFFF;font-weight:700;cursor:pointer;">Asenna nyt</button>
-    </div>
-  </div>
 </div>
 <script>
 (function () {
@@ -1880,5 +1864,65 @@
   }
 })();
 </script>
+<style id="pwaDesktopPolishStyle">
+  #pwaInstallBtn {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: linear-gradient(180deg, rgba(10, 132, 255, 0.96) 0%, rgba(0, 113, 227, 0.98) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #FFFFFF;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    box-shadow: 0 10px 28px rgba(0, 113, 227, 0.28), 0 2px 6px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background 180ms ease;
+    touch-action: manipulation;
+  }
+  #pwaInstallBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(0, 113, 227, 0.36), 0 4px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    background: linear-gradient(180deg, rgba(24, 142, 255, 0.99) 0%, rgba(0, 122, 255, 1) 100%);
+  }
+  #pwaInstallBtn:active {
+    transform: translateY(0px) scale(0.98);
+  }
+  @media (min-width: 768px) {
+    #pwaInstallBtn {
+      right: 28px;
+      bottom: 28px;
+      padding: 11px 18px;
+      font-size: 13.5px;
+    }
+  }
+</style>
+<button id="pwaInstallBtn" type="button" aria-label="Asenna Hyvät Diilit työpöytäsovelluksena">
+  <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:11px;">⬇</span>
+  <span>Asenna sovellus</span>
+</button>
+<div id="pwaInstallModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#FFFFFF;color:#1C1C1E;max-width:420px;width:100%;border-radius:22px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.28);border:1px solid rgba(0,0,0,0.08);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.015em;">Asenna Hyvät Diilit</h3>
+      <button id="pwaModalClose" type="button" aria-label="Sulje" style="background:#F2F2F7;color:#1C1C1E;border:none;border-radius:999px;width:30px;height:30px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+    <p id="pwaModalText" style="margin:0 0 18px;font-size:14px;line-height:1.5;color:#48484A;">Asenna sovellus työpöydälle tai kotinäytölle, jotta se avautuu omasta ikkunastaan ilman selaimen palkkeja.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button id="pwaModalDismiss" type="button" style="padding:9px 14px;border-radius:12px;border:1px solid #D1D1D6;background:#FFFFFF;color:#3A3A3C;font-weight:600;font-size:13px;cursor:pointer;">Sulje</button>
+      <button id="pwaModalAction" type="button" style="padding:9px 16px;border-radius:12px;border:none;background:#007AFF;color:#FFFFFF;font-weight:600;font-size:13px;cursor:pointer;">Asenna nyt</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
