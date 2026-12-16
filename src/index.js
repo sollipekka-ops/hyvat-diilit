@@ -1,3 +1,4 @@
+import { handlePulse, handleStats, handlePushSub, recordFallbackHit } from "./stats.js";
 import { runScanList } from "./scan-list.js";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -23,9 +24,17 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     const url = new URL(request.url);
+    if (url.pathname === "/api/pulse") return handlePulse(request, env);
+    if (url.pathname === "/api/stats") return handleStats(request, env, url);
+    if (url.pathname === "/api/push-sub") return handlePushSub(request, env);
+    if (request.method === "GET" && url.pathname === "/api/deals") {
+      const fp = recordFallbackHit(request, env, url);
+      if (typeof ctx !== "undefined" && ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(fp);
+      else fp.catch(() => {});
+    }
     if (request.method === "GET" && url.pathname === "/") return json({ status: "ok", service: "hyvat-diilit-api" });
     if (request.method === "GET" && url.pathname === "/api/deals") return handleGetDeals(request, url, env);
     if (request.method === "POST" && url.pathname === "/api/report") return handleReport(request, env);

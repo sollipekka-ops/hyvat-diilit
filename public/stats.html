@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hyvät Diilit – Kävijäseuranta</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <style>
+    :root { --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --muted:#636366; --line:rgba(0,0,0,.08); --accent:#007aff; --green:#1d7f37; --green-bg:rgba(52,199,89,.16); --gold:#b35f00; --red:#c80014; --bar:#34c759; --bar2:#007aff; }
+    @media(prefers-color-scheme:dark) { :root { --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#aeAEB2; --line:rgba(255,255,255,.12); --accent:#0a84ff; --green:#30d158; --green-bg:rgba(48,209,88,.2); --gold:#ffd60a; --red:#ff6961; --bar:#30d158; --bar2:#0a84ff; } }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif; background:var(--bg); color:var(--text); padding:20px 14px 48px; }
+    .wrap { max-width:960px; margin:0 auto; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+    .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .brand { display:flex; align-items:center; gap:11px; }
+    .brand img { width:38px; height:38px; border-radius:10px; }
+    h1 { margin:0; font-size:23px; font-weight:800; letter-spacing:-.03em; }
+    h2 { margin:0 0 12px; font-size:15.5px; font-weight:700; letter-spacing:-.015em; }
+    .sub { font-size:12.5px; color:var(--muted); margin-top:2px; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
+    .seg { display:inline-flex; background:rgba(128,128,128,.16); padding:3px; border-radius:12px; gap:2px; }
+    .seg button, .btn { border:0; background:transparent; color:var(--text); font-size:13.5px; font-weight:600; padding:7px 12px; border-radius:9px; cursor:pointer; }
+    .seg button.active { background:var(--card); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .btn { background:var(--card); border:1px solid var(--line); border-radius:11px; }
+    .btn-primary { background:var(--accent); color:#fff; border-color:transparent; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-bottom:14px; }
+    .kpi-label { font-size:12px; font-weight:600; color:var(--muted); }
+    .kpi-val { font-size:28px; font-weight:800; letter-spacing:-.035em; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .kpi-note { font-size:11.5px; color:var(--muted); margin-top:2px; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:12px; }
+    .chart { display:flex; align-items:flex-end; gap:5px; height:150px; padding:10px 4px 4px; border-bottom:1px solid var(--line); overflow-x:auto; }
+    .bar-col { flex:1 0 18px; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; justify-content:flex-end; }
+    .bar-pair { display:flex; align-items:flex-end; gap:2px; width:100%; justify-content:center; height:112px; }
+    .bar { width:7px; border-radius:4px 4px 0 0; background:var(--bar); min-height:2px; }
+    .bar.b2 { background:var(--bar2); opacity:.75; }
+    .bar-lbl { font-size:10px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+    .row:last-child { border-bottom:0; }
+    .meter { flex:1; height:7px; border-radius:999px; background:rgba(128,128,128,.16); overflow:hidden; margin:0 10px; }
+    .meter i { display:block; height:100%; border-radius:999px; background:var(--bar); }
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+    th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th { color:var(--muted); font-weight:600; }
+    .login { max-width:390px; margin:70px auto; text-align:center; }
+    .login input { width:100%; height:44px; padding:0 14px; font-size:16px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--text); margin:12px 0; outline:0; }
+    .err { color:var(--red); font-size:13px; font-weight:600; margin-top:8px; }
+    .hidden { display:none !important; }
+    .pill { display:inline-block; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--green-bg); color:var(--green); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section id="loginBox" class="card login">
+      <img src="/icon.svg?v=1" alt="Hyvät Diilit" style="width:52px;height:52px;border-radius:13px;margin-bottom:8px;" />
+      <h1>Kävijäseuranta</h1>
+      <p class="sub">Syötä STATS_SECRET-salasana tarkastellaksesi tilastoja.</p>
+      <form id="loginForm">
+        <input id="secretInput" type="password" autocomplete="current-password" placeholder="Salasana (STATS_SECRET)" required />
+        <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:15px;">Kirjaudu</button>
+      </form>
+      <div id="loginErr" class="err hidden"></div>
+    </section>
+
+    <section id="dashBox" class="hidden">
+      <div class="top">
+        <div class="brand">
+          <img src="/icon.svg?v=1" alt="Hyvät Diilit" />
+          <div>
+            <h1>Hyvät Diilit – Seuranta</h1>
+            <div id="metaLine" class="sub">Ladataan tilastoja…</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <a href="/" class="btn" style="text-decoration:none;">← Sovellus</a>
+          <button id="logoutBtn" type="button" class="btn">Kirjaudu ulos</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="seg" id="rangeSeg">
+          <button type="button" data-range="today">Tänään</button>
+          <button type="button" data-range="yesterday">Eilen</button>
+          <button type="button" data-range="7d" class="active">7 pv</button>
+          <button type="button" data-range="30d">30 pv</button>
+        </div>
+        <button id="refreshBtn" type="button" class="btn">↻ Päivitä</button>
+        <label class="sub" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-left:auto;">
+          <input id="autoRefresh" type="checkbox" checked /> Päivitä 30 s välein
+        </label>
+      </div>
+
+      <div id="dashErr" class="err hidden" style="margin-bottom:10px;"></div>
+      <div id="kpiGrid" class="kpis"></div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <h2 style="margin:0;">Päiväkohtainen kehitys (Suomen aika)</h2>
+          <div class="sub"><span style="color:var(--bar);">■</span> Uniikit kävijät &nbsp; <span style="color:var(--bar2);">■</span> Avaukset</div>
+        </div>
+        <div id="dailyChart" class="chart"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card"><h2>Kaupungit</h2><div id="cityList"></div></div>
+        <div class="card"><h2>Käyttöympäristö (PWA vs. selain)</h2><div id="envList"></div><h2 style="margin-top:16px;">Näkymä (Simppeli vs. Täysi)</h2><div id="modeList"></div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card"><h2>Laitetyypit</h2><div id="devList"></div></div>
+        <div class="card"><h2>Tapahtumat &amp; push-seuranta</h2><div id="evList"></div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h2>Päiväkohtainen taulukko</h2>
+        <div class="tbl-wrap"><table id="dailyTable"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Viimeisimmät anonyymit tapahtumat</h2>
+        <div class="tbl-wrap"><table id="recentTable"></table></div>
+      </div>
+    </section>
+  </div>
+  <script src="/stats.js?v=1" defer></script>
+</body>
+</html>
