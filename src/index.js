@@ -55,66 +55,89 @@ export default {
   },
 };
 
+let _storesCache = { at: 0, rows: [] };
+async function getAllStores(env) {
+  if (_storesCache.rows.length && Date.now() - _storesCache.at < 300000) return _storesCache.rows;
+  const { results } = await env.DB.prepare("SELECT chain, name, city, lat, lon FROM stores").all();
+  const rows = Array.isArray(results) ? results : [];
+  if (rows.length) _storesCache = { at: Date.now(), rows };
+  return rows;
+}
+const FI_CITY_COORDS = {
+  helsinki:[60.1699,24.9384], espoo:[60.2055,24.6559], vantaa:[60.2934,25.0378],
+  tampere:[61.4978,23.7610], turku:[60.4518,22.2666], oulu:[65.0121,25.4651],
+  "jyväskylä":[62.2426,25.7473], kuopio:[62.8924,27.6770], lahti:[60.9827,25.6612],
+  pori:[61.4851,21.7974], kouvola:[60.8679,26.7042], joensuu:[62.6010,29.7636],
+  lappeenranta:[61.0587,28.1887], "hämeenlinna":[60.9960,24.4643], vaasa:[63.0951,21.6165],
+  "seinäjoki":[62.7903,22.8403], rovaniemi:[66.5039,25.7294], mikkeli:[61.6887,27.2721],
+  porvoo:[60.3932,25.6651], salo:[60.3831,23.1338], kotka:[60.4664,26.9458],
+  kokkola:[63.8385,23.1307], "hyvinkää":[60.6310,24.8617], lohja:[60.2486,24.0653],
+  "järvenpää":[60.4737,25.0899], rauma:[61.1272,21.5113], kajaani:[64.2222,27.7278],
+  savonlinna:[61.8688,28.8800], tornio:[65.8481,24.1466], kemi:[65.7364,24.5637],
+  imatra:[61.1719,28.7717], "riihimäki":[60.7377,24.7773], kerava:[60.4034,25.1050],
+  iisalmi:[63.5592,27.1907], ylivieska:[64.0725,24.5333], maarianhamina:[60.0973,19.9348],
+  "sodankylä":[67.4150,26.5880], inari:[68.9060,27.0275], ivalo:[68.6599,27.5389],
+  "kittilä":[67.6547,24.9114], kuusamo:[65.9667,29.1833], utsjoki:[69.9089,27.0281]
+};
 async function handleGetDeals(request, url, env) {
   const today = getHelsinkiDate();
   const mode = url.searchParams.get("mode") || "simppeli";
   const chainFilter = url.searchParams.get("chain");
   const categoryFilter = url.searchParams.get("category");
-  const radiusKm = Math.min(Number(url.searchParams.get("radius")) || 15, 50);
-  const CITY_COORDS = {
-    vantaa: [60.2934, 25.0378],
-    helsinki: [60.1699, 24.9384],
-    tampere: [61.4978, 23.7610],
-    turku: [60.4518, 22.2666],
-    oulu: [65.0121, 25.4651],
-    salo: [60.3831, 23.1338],
-    "jyväskylä": [62.2426, 25.7473],
-    kuopio: [62.8924, 27.6770],
-    lahti: [60.9827, 25.6612]
-  };
-  const qCity = (url.searchParams.get("city") || "").trim().toLowerCase();
-  const cityCoord = CITY_COORDS[qCity] || null;
-  const lat = Number(url.searchParams.get("lat")) || cityCoord?.[0] || Number(request.cf?.latitude) || 60.2934;
-  const lon = Number(url.searchParams.get("lon")) || cityCoord?.[1] || Number(request.cf?.longitude) || 25.0378;
-  const city = url.searchParams.get("city") || request.cf?.city || "Suomi";
+  const rawRadius = Number(url.searchParams.get("radius"));
+  const radiusKm = rawRadius > 0 ? Math.min(rawRadius, 500) : 15;
+  const rawCity = (url.searchParams.get("city") || "").trim();
+  const qCity = rawCity && !/^(automaattinen|suomi)$/i.test(rawCity) ? rawCity.toLowerCase() : "";
+  const allStores = await getAllStores(env);
 
-  const latDelta = radiusKm / 111;
-  const lonDelta = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
-  const { results: nearbyStores } = await env.DB.prepare(
-    `SELECT chain, name, city, lat, lon FROM stores WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?`
-  ).bind(lat - latDelta, lat + latDelta, lon - lonDelta, lon + lonDelta).all();
+  const laS = url.searchParams.get("lat"), loS = url.searchParams.get("lon");
+  const qLat = Number(laS), qLon = Number(loS);
+  const hasGps = laS !== null && loS !== null && laS !== "" && loS !== "" &&
+    Number.isFinite(qLat) && Number.isFinite(qLon) && Math.abs(qLat) <= 90 && Math.abs(qLon) <= 180 && (qLat !== 0 || qLon !== 0);
 
-  const nearestByChain = {};
-  for (const s of nearbyStores) {
-    const dist = haversineKm(lat, lon, s.lat, s.lon);
-    if (dist <= radiusKm && (!nearestByChain[s.chain] || dist < nearestByChain[s.chain].distance_km)) {
-      nearestByChain[s.chain] = nearestByChain[s.chain.toLowerCase()] = { name: s.name, city: s.city, distance_km: Math.round(dist * 10) / 10 };
+  let lat = null, lon = null, locationSource = "none";
+  if (hasGps) { lat = qLat; lon = qLon; locationSource = "gps"; }
+  else if (qCity && FI_CITY_COORDS[qCity]) { [lat, lon] = FI_CITY_COORDS[qCity]; locationSource = "city"; }
+  else if (qCity) {
+    const hits = allStores.filter((st) => String(st.city || "").trim().toLowerCase() === qCity);
+    if (hits.length) {
+      lat = hits.reduce((a, st) => a + Number(st.lat), 0) / hits.length;
+      lon = hits.reduce((a, st) => a + Number(st.lon), 0) / hits.length;
+      locationSource = "city";
     }
   }
-
-  let q = `SELECT * FROM deals WHERE valid_from <= ? AND valid_until >= ?`;
+  if (lat === null || lon === null) {
+    const cfLa = Number(request.cf?.latitude), cfLo = Number(request.cf?.longitude);
+    if (Number.isFinite(cfLa) && Number.isFinite(cfLo) && (cfLa !== 0 || cfLo !== 0)) {
+      lat = cfLa; lon = cfLo; locationSource = "ip";
+    }
+  }
+  const city = hasGps ? (qCity ? rawCity : (request.cf?.city || "GPS-sijainti")) : (qCity ? rawCity : (request.cf?.city || "Suomi"));
+  const nearest = Object.create(null), best = Object.create(null);
+  if (lat !== null && lon !== null) {
+    for (const st of allStores) {
+      const sLa = Number(st.lat), sLo = Number(st.lon);
+      if (!Number.isFinite(sLa) || !Number.isFinite(sLo)) continue;
+      const dist = haversineKm(lat, lon, sLa, sLo), key = String(st.chain || "").toLowerCase();
+      if (best[key] === undefined || dist < best[key]) {
+        best[key] = dist;
+        nearest[st.chain] = nearest[key] = { name: st.name, city: st.city, distance_km: Math.round(dist * 10) / 10, within_radius: dist <= radiusKm, distance_type: "linnuntie" };
+      }
+    }
+  }
+  let q = "SELECT * FROM deals WHERE valid_from <= ? AND valid_until >= ?";
   const params = [today, today];
-  if (mode === "simppeli") q += ` AND is_star_deal = 1`;
-  if (chainFilter && chainFilter !== "Kaikki") { q += ` AND chain = ?`; params.push(chainFilter); }
-  if (categoryFilter && categoryFilter !== "Kaikki") { q += ` AND category = ?`; params.push(categoryFilter); }
-  q += ` ORDER BY is_star_deal DESC, score DESC, discount_pct DESC`;
-
+  if (mode === "simppeli") q += " AND is_star_deal = 1";
+  if (chainFilter && chainFilter !== "Kaikki") { q += " AND chain = ?"; params.push(chainFilter); }
+  if (categoryFilter && categoryFilter !== "Kaikki") { q += " AND category = ?"; params.push(categoryFilter); }
+  q += " ORDER BY is_star_deal DESC, score DESC, discount_pct DESC";
   const { results: rawDeals } = await env.DB.prepare(q).bind(...params).all();
-  const hasStores = nearbyStores.length > 0;
-  const deals = rawDeals
-    
-    .map((d) => ({
-      ...d,
-      is_star_deal: Boolean(d.is_star_deal),
-      is_last_day: d.valid_until === today,
-      nearest_store: (nearestByChain[d.chain] || nearestByChain[String(d.chain || "").toLowerCase()]) || null,
-    }));
-
-  const metaRow = await env.DB.prepare(`SELECT MAX(last_success_at) AS last_updated FROM sync_meta`).first();
-  return json({
-    meta: { date: today, city, lat, lon, radius_km: radiusKm, last_updated: metaRow?.last_updated || null, total_deals: deals.length },
-    deals,
-  });
+  const deals = (rawDeals || []).map((d) => ({
+    ...d, is_star_deal: Boolean(d.is_star_deal), is_last_day: d.valid_until === today,
+    nearest_store: nearest[d.chain] || nearest[String(d.chain || "").toLowerCase()] || null,
+  }));
+  const metaRow = await env.DB.prepare("SELECT MAX(last_success_at) AS last_updated FROM sync_meta").first();
+  return json({ meta: { date: today, city, lat, lon, location_source: locationSource, distance_type: "linnuntie", stores_count: allStores.length, radius_km: radiusKm, last_updated: metaRow?.last_updated || null, total_deals: deals.length }, deals });
 }
 async function handleReport(request, env) {
   const body = await request.json().catch(() => null);

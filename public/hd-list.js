@@ -70,7 +70,7 @@
   function dealsSync() { return typeof state !== "undefined" && state && Array.isArray(state.deals) && state.deals.length ? state.deals : (fbDeals || []); }
   async function ensureDeals() {
     var c = dealsSync(); if (c.length) return c;
-    try { var d = await (await fetch(apiBase() + "/api/deals?city=Vantaa&radius=15&mode=kaikki")).json(); fbDeals = Array.isArray(d.deals) ? d.deals : []; return fbDeals; } catch (e) { return []; }
+    try { var d = await (await fetch(apiBase() + "/api/deals?mode=kaikki&radius=15" + (typeof state !== "undefined" && state && state.userCoords ? ("&lat=" + encodeURIComponent(state.userCoords.lat) + "&lon=" + encodeURIComponent(state.userCoords.lon)) : (typeof state !== "undefined" && state && state.city && !/^(automaattinen|suomi)$/i.test(state.city) ? ("&city=" + encodeURIComponent(state.city)) : "")))).json(); fbDeals = Array.isArray(d.deals) ? d.deals : []; return fbDeals; } catch (e) { return []; }
   }
   function fmtP(p) { return typeof formatPrice === "function" ? formatPrice(p) : (Number.isFinite(Number(p)) ? Number(p).toFixed(2).replace(".", ",") + " €" : ""); }
   function fmtV(d) {

@@ -1547,7 +1547,7 @@
             loadDeals();
           },
           () => showToast('GPS-lupa evätty – käytetän valittua kaupunkia'),
-          { timeout: 6000 }
+          { timeout: 10000, maximumAge: 300000 }
         );
       });
 
@@ -1694,7 +1694,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=1" defer></script>
+<script src="/hd-list.js?v=20261216173006" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
