@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216185206">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216185206">
+<link rel="stylesheet" href="/hd-list.css?v=20261216185325">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216185325">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
     window.hdCategoryBadge = function (category, title, cls) {
@@ -1772,7 +1772,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216185206" defer></script>
+<script src="/hd-list.js?v=20261216185325" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </div>
 <script>
@@ -1785,7 +1785,8 @@
   function refreshFloatingPwaBtn() {
     const btn = document.getElementById('pwaInstallBtn');
     if (!btn) return;
-    btn.style.display = isStandaloneMode() ? 'none' : 'inline-flex';
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    btn.style.display = isStandalone ? 'none' : 'inline-flex';
   }
   function openPwaGuideModal() {
     const modal = document.getElementById('pwaInstallModal');
