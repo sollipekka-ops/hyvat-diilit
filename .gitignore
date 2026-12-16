@@ -1,3 +1,6 @@
-﻿node_modules/
+node_modules/
 stores.sql
 .wrangler/
+finland-latest.osm.pbf
+stores-fi.sql
+parse-osm-pbf.cjs
