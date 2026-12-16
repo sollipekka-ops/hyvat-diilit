@@ -139,11 +139,11 @@
         ["Ã‚", ""]
       ];
       for (const [k, val] of map) s = s.split(k).join(val);
-      return s.replace(/�+/g, "").replace(/s+/g, " ").trim();
+      return s.replace(/�+/g, "").replace(/\s+/g, " ").trim();
     };
     window.hdDealImgHtml = function (obj, cls) {
       const src = obj && (obj.image_url || obj.image || obj.img) ? String(obj.image_url || obj.image || obj.img).trim() : "";
-      if (!src || !/^https?:///i.test(src)) return "";
+      if (!src || !/^https?:\/\//i.test(src)) return "";
       const alt = window.hdCleanText((obj && (obj.title || obj.name)) || "").replace(/"/g, "&quot;");
       const safeSrc = src.replace(/"/g, "&quot;");
       return '<img src="' + safeSrc + '" alt="' + alt + '" loading="lazy" class="' + (cls || "w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100 dark:bg-slate-800") + '" onerror="this.style.display=\'none\'" />';
