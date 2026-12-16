@@ -162,6 +162,49 @@ async function fetchKCitymarketImages() {
   return images;
 }
 
+async function fetchSokosText() {
+  const urls = [
+    "https://www.sokos.fi/kategoria/kampanjat",
+    "https://www.sokos.fi/kampanjat/outlet"
+  ];
+  const jsonParts = [];
+  const textParts = [];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!res.ok) continue;
+      const html = await res.text();
+
+      const ldMatches = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+      for (const m of ldMatches) {
+        if (m[1] && m[1].trim().length > 50) jsonParts.push(m[1].trim().slice(0, 12000));
+      }
+
+      const nextMatch = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+      if (nextMatch && nextMatch[1]) {
+        jsonParts.push(nextMatch[1].trim().slice(0, 14000));
+      }
+
+      const clean = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      console.log("GET (fetch) " + url + " -> teksti " + clean.length + " merkkiä, JSON-lohkoja " + jsonParts.length);
+      if (clean.length > 250) textParts.push(clean.slice(0, 12000));
+    } catch (e) {
+      console.warn("Sokos fetch-huomautus (" + url + "):", e.message);
+    }
+  }
+
+  return (jsonParts.join("\n").slice(0, 18000) + "\n" + textParts.join("\n").slice(0, 18000)).trim().slice(0, 32000);
+}
+
 async function askGemini(models, label, text, images = []) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
@@ -271,14 +314,7 @@ async function main() {
     await sleep(2500);
 
     try {
-      const sokosText = await scrapeUrls(
-        browser,
-        [
-          "https://www.sokos.fi/kategoria/kampanjat",
-          "https://www.sokos.fi/kampanjat/outlet"
-        ],
-        null
-      );
+      const sokosText = await fetchSokosText();
       if (sokosText.length > 200) {
         await pushDeals("Sokos", await askGemini(models, "Sokos", sokosText));
       } else {
