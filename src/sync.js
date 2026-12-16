@@ -161,47 +161,186 @@ async function fetchKimbinoImages(slug, label) {
   return images;
 }
 
-async function fetchSokosText() {
-  const urls = [
-    "https://www.sokos.fi/kategoria/kampanjat",
-    "https://www.sokos.fi/kampanjat/outlet"
-  ];
-  const jsonParts = [];
-  const textParts = [];
-
-  for (const url of urls) {
+async function fetchSokosHtml(url, state) {
+  if (!state.directBlocked) {
     try {
       const res = await fetch(url, {
         headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
         signal: AbortSignal.timeout(15000)
       });
-      if (!res.ok) continue;
-      const html = await res.text();
-
-      const ldMatches = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
-      for (const m of ldMatches) {
-        if (m[1] && m[1].trim().length > 50) jsonParts.push(m[1].trim().slice(0, 12000));
+      if (res.ok) {
+        const html = await res.text();
+        if (html.includes("__NEXT_DATA__")) return { html, via: "direct" };
+        console.warn("Sokos direct 200 ilman __NEXT_DATA__ (" + url + ", len=" + html.length + ")");
+      } else {
+        console.warn("Sokos direct HTTP " + res.status + " (" + url + ")");
+        if (res.status === 403 || res.status === 429) state.directBlocked = true;
       }
-
-      const nextMatch = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
-      if (nextMatch && nextMatch[1]) {
-        jsonParts.push(nextMatch[1].trim().slice(0, 14000));
-      }
-
-      const clean = html
-        .replace(/<script[\s\S]*?<\/script>/gi, " ")
-        .replace(/<style[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      console.log("GET (fetch) " + url + " -> teksti " + clean.length + " merkkiä, JSON-lohkoja " + jsonParts.length);
-      if (clean.length > 250) textParts.push(clean.slice(0, 12000));
     } catch (e) {
-      console.warn("Sokos fetch-huomautus (" + url + "):", e.message);
+      console.warn("Sokos direct virhe (" + url + "): " + e.message);
+      state.directBlocked = true;
     }
   }
 
-  return (jsonParts.join("\n").slice(0, 18000) + "\n" + textParts.join("\n").slice(0, 18000)).trim().slice(0, 32000);
+  if (state.proxyBlocked) return { html: "", via: "none" };
+  const apiBase = (process.env.API_URL || "https://hyvat-diilit-api.s-ollipekka.workers.dev").replace(/\/$/, "");
+  const secret = process.env.SYNC_SECRET || "";
+  if (!secret) {
+    state.proxyBlocked = true;
+    return { html: "", via: "none" };
+  }
+
+  try {
+    const pr = await fetch(apiBase + "/api/admin/proxy", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + secret
+      },
+      body: JSON.stringify({ url }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const data = await pr.json().catch(() => ({}));
+    if (pr.ok && data.status === 200 && typeof data.text === "string" && data.text.includes("__NEXT_DATA__")) {
+      return { html: data.text, via: "proxy" };
+    }
+    console.warn("Sokos proxy HTTP " + pr.status + " / Sokos " + (data.status ?? "?") + " len=" + ((data.text || "").length) + " (" + url + ")");
+    if (pr.status === 401 || data.status === 403 || data.status === 429) state.proxyBlocked = true;
+  } catch (e) {
+    console.warn("Sokos proxy virhe (" + url + "): " + e.message);
+    state.proxyBlocked = true;
+  }
+  return { html: "", via: "none" };
+}
+
+function parseSokosProducts(html, sourceLabel) {
+  const m = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) return [];
+  let nextData;
+  try { nextData = JSON.parse(m[1]); } catch { return []; }
+
+  const queries = nextData?.props?.pageProps?.dehydratedState?.queries || [];
+  const rawProducts = [];
+  for (const q of queries) {
+    const list = q?.state?.data?.products;
+    if (Array.isArray(list) && list.length > 0) rawProducts.push(...list);
+  }
+
+  const parsed = [];
+  for (const item of rawProducts) {
+    if (!item || typeof item !== "object") continue;
+    if (item.stockStatus === "OUT_OF_STOCK") continue;
+
+    const pd = item.priceData || {};
+    const regularCents = Number(pd.regular?.priceEuroCents) || 0;
+    const discountedCents = Number(pd.discounted?.priceEuroCents) || 0;
+    const coopCents = Number(pd.coop?.priceEuroCents) || 0;
+
+    const options = [];
+    if (discountedCents > 0 && regularCents > 0 && discountedCents < regularCents) {
+      options.push({
+        cents: discountedCents,
+        pct: Number(pd.discounted?.discountPercent) || Math.round(((regularCents - discountedCents) / regularCents) * 100),
+        isCoop: false
+      });
+    }
+    if (coopCents > 0 && regularCents > 0 && coopCents < regularCents) {
+      options.push({
+        cents: coopCents,
+        pct: Number(pd.coop?.discountPercent) || Math.round(((regularCents - coopCents) / regularCents) * 100),
+        isCoop: true
+      });
+    }
+    if (options.length === 0) continue;
+
+    options.sort((a, b) => a.cents - b.cents);
+    const best = options[0];
+    if (best.pct <= 0) continue;
+
+    const fiName = Array.isArray(item.names)
+      ? (item.names.find((n) => n?.languageId === "fi")?.value || item.names[0]?.value || "")
+      : "";
+    const rawTitle = String(fiName || item.name || item.title || "").replace(/\s+/g, " ").trim();
+    if (!rawTitle) continue;
+
+    const brandStr = typeof item.brand === "string"
+      ? item.brand.trim()
+      : (typeof item.brand?.name === "string" ? item.brand.name.trim() : "");
+    const title = brandStr && !rawTitle.toLowerCase().startsWith(brandStr.toLowerCase())
+      ? brandStr + " " + rawTitle
+      : rawTitle;
+
+    const condition_text = best.isCoop
+      ? (sourceLabel === "S-Etukorttietu" ? "S-Etukortilla" : "S-Etukortilla · " + sourceLabel)
+      : sourceLabel;
+
+    parsed.push({
+      sokId: String(item.sokId || item.slug || title),
+      title,
+      category: "Muut",
+      price: Math.round(best.cents) / 100,
+      regular_price: Math.round(regularCents) / 100,
+      discount_pct: best.pct,
+      unit_price: null,
+      condition_text,
+      limit_text: null,
+      _source: sourceLabel
+    });
+  }
+  return parsed;
+}
+
+async function fetchSokosDeals() {
+  const sources = [
+    { url: "https://www.sokos.fi/kategoria/kampanjat/kuvastotarjoukset", label: "Kuvastotarjous", maxPages: 2 },
+    { url: "https://www.sokos.fi/kategoria/kampanjat/kampanjaera", label: "Kampanjaerä", maxPages: 2 },
+    { url: "https://www.sokos.fi/kategoria/kampanjat/s-etutuotteet", label: "S-Etukorttietu", maxPages: 3 },
+    { url: "https://www.sokos.fi/kategoria/kampanjat/outlet", label: "Outlet", maxPages: 3 }
+  ];
+
+  const state = { directBlocked: false, proxyBlocked: false };
+  const byId = new Map();
+  const seenPageIds = new Set();
+
+  for (const src of sources) {
+    let addedForSrc = 0;
+    for (let page = 1; page <= src.maxPages; page++) {
+      if (state.directBlocked && state.proxyBlocked) break;
+      const pageUrl = page === 1 ? src.url : src.url + "?sivu=" + page;
+      const { html, via } = await fetchSokosHtml(pageUrl, state);
+      if (!html) break;
+
+      const items = parseSokosProducts(html, src.label);
+      console.log("Sokos [" + src.label + " s." + page + ", " + via + "]: " + items.length + " alennustuotetta");
+      if (items.length === 0) break;
+
+      let newOnPage = 0;
+      for (const it of items) {
+        const pageKey = src.label + ":" + it.sokId;
+        if (!seenPageIds.has(pageKey)) {
+          seenPageIds.add(pageKey);
+          newOnPage++;
+        }
+        const prev = byId.get(it.sokId);
+        if (!prev || it.discount_pct > prev.discount_pct || (it.discount_pct === prev.discount_pct && it.price < prev.price)) {
+          byId.set(it.sokId, it);
+          if (!prev) addedForSrc++;
+        }
+      }
+      if (newOnPage === 0) break;
+    }
+    if (addedForSrc > 0) console.log("Sokos " + src.label + ": lisättiin " + addedForSrc + " uniikkia");
+    if (state.directBlocked && state.proxyBlocked) break;
+  }
+
+  const all = [...byId.values()];
+  const isPriority = (d) => d._source === "Kuvastotarjous" || d._source === "Kampanjaerä";
+  const priority = all.filter(isPriority).sort((a, b) => b.discount_pct - a.discount_pct || a.price - b.price).slice(0, 75);
+  const rest = all.filter((d) => !isPriority(d)).sort((a, b) => b.discount_pct - a.discount_pct || a.price - b.price);
+  const selected = [...priority, ...rest.slice(0, Math.max(0, 120 - priority.length))];
+
+  console.log("Sokos yhteensä: " + all.length + " uniikkia alennustuotetta, tallennetaan " + selected.length);
+  return selected.map(({ sokId, _source, ...clean }) => clean);
 }
 
 async function askGemini(models, label, text, images = []) {
@@ -253,7 +392,7 @@ async function pushDeals(chain, items) {
     id: `${chain.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now()}-${i}`,
     ...scoreDeal(d)
   })).sort((a, b) => b.score - a.score);
-  deals.slice(0, 8).forEach((d) => { d.is_star_deal = true; });
+  deals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
   const push = await fetch(`${API_URL}/api/admin/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
@@ -313,20 +452,12 @@ async function main() {
     await sleep(2500);
 
     try {
-      const sokosText = await fetchSokosText();
-      let sokosItems = sokosText.length > 200 ? await askGemini(models, "Sokos", sokosText) : [];
-      if (!Array.isArray(sokosItems) || sokosItems.length === 0) {
-        const sokosImages = await fetchKimbinoImages("sokos", "Sokos");
-        if (sokosImages.length > 0) {
-          sokosItems = await askGemini(
-            models,
-            "Sokos",
-            "Poimi kaikki tarjoukset ja euromääräiset hinnat liitteenä olevista Sokoksen tarjouslehden sivuista.",
-            sokosImages
-          );
-        }
+      const sokosItems = await fetchSokosDeals();
+      if (sokosItems.length > 0) {
+        await pushDeals("Sokos", sokosItems);
+      } else {
+        console.warn("Sokos: JSON-tarjouksia ei saatu (nykyiset D1-rivien tiedot jätetään ennalleen).");
       }
-      await pushDeals("Sokos", sokosItems);
     } catch (e) { console.error("Sokos virhe:", e.message); }
   } finally {
     await browser.close().catch(() => {});
