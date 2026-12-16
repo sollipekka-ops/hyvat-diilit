@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216182046">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216182046">
+<link rel="stylesheet" href="/hd-list.css?v=20261216182257">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216182257">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
     window.hdCategoryBadge = function (category, title, cls) {
@@ -119,12 +119,24 @@
       if (v === null || v === undefined) return "";
       let s = String(v);
       const map = [
-        ["ÃƒÂ¤", "ä"], ["ÃƒÂ¶", "ö"], ["ÃƒÂ¥", "å"],
-        ["Ã¤", "ä"], ["Ã¶", "ö"], ["Ã¥", "å"],
-        ["Ã„", "Ä"], ["Ã–", "Ö"], ["Ã…", "Å"],
-        ["â€“", "–"], ["â€”", "—"], ["â€¢", "•"],
-        ["â€¦", "…"], ["â‚¬", "€"], ["ðŸ›’", "🛒"],
-        ["âœ•", "✕"], ["âœ“", "✓"], ["Ã‚", ""]
+        ["ÃƒÂ¤", "ä"],
+        ["ÃƒÂ¶", "ö"],
+        ["ÃÂ¥", "å"],
+        ["Ã¤", "ä"],
+        ["Ã¶", "ö"],
+        ["Ã¥", "å"],
+        ["Ã„", "Ä"],
+        ["Ã–", "Ö"],
+        ["Ã…", "Å"],
+        ["â€“", "–"],
+        ["â€”", "—"],
+        ["â€₢", "•"],
+        ["â€₦", "…"],
+        ["â‚¬", "€"],
+        ["ðŸ›’", "🛒"],
+        ["âœ•", "✕"],
+        ["âœ“", "✓"],
+        ["Ã‚", ""]
       ];
       for (const [k, val] of map) s = s.split(k).join(val);
       return s.replace(/�+/g, "").replace(/s+/g, " ").trim();
@@ -1736,7 +1748,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216182046" defer></script>
+<script src="/hd-list.js?v=20261216182257" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
