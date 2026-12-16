@@ -1,6 +1,6 @@
 :root {
   --hd-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --hd-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --hd-font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, -apple-system, sans-serif;
   --hd-wordmark: linear-gradient(110deg, #0b0b0e 0%, #1c1c1e 32%, #007aff 48%, #1ea849 56%, #1c1c1e 68%, #0b0b0e 100%);
   --hd-price-grad: linear-gradient(180deg, #0a0a0c 0%, #2c2c30 100%);
   --hd-glow-a: rgba(52, 199, 89, 0.14);
@@ -64,7 +64,7 @@ header h1 {
   font-family: var(--hd-font-display) !important;
   font-size: 24px !important;
   font-weight: 800 !important;
-  letter-spacing: -0.042em !important;
+  letter-spacing: -0.015em !important;
   line-height: 1.2 !important;
   padding: 2px 3px 3px 0 !important;
   color: #1c1c1e;
@@ -91,7 +91,7 @@ header h1 {
   font-family: var(--hd-font-display) !important;
   font-size: 22px !important;
   font-weight: 800 !important;
-  letter-spacing: -0.032em !important;
+  letter-spacing: -0.015em !important;
   line-height: 1.18 !important;
 }
 #hdListBanner {
@@ -178,7 +178,7 @@ article.apple-card > div:nth-child(2) .text-right > div:first-child {
   font-family: var(--hd-font-display) !important;
   font-size: 26px !important;
   font-weight: 800 !important;
-  letter-spacing: -0.045em !important;
+  letter-spacing: -0.015em !important;
   line-height: 1.05 !important;
   padding-right: 1px;
   font-variant-numeric: tabular-nums !important;
