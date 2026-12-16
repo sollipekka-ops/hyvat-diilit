@@ -104,9 +104,32 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216180441">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216180441">
+<link rel="stylesheet" href="/hd-list.css?v=20261216180721">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216180721">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
+<script>
+    window.hdCleanText = function (v) {
+      if (v === null || v === undefined) return "";
+      let s = String(v);
+      const map = [
+        ["ÃƒÂ¤", "ä"], ["ÃƒÂ¶", "ö"], ["ÃƒÂ¥", "å"],
+        ["Ã¤", "ä"], ["Ã¶", "ö"], ["Ã¥", "å"],
+        ["Ã„", "Ä"], ["Ã–", "Ö"], ["Ã…", "Å"],
+        ["â€“", "–"], ["â€”", "—"], ["â€¢", "•"],
+        ["â€¦", "…"], ["â‚¬", "€"], ["ðŸ›’", "🛒"],
+        ["âœ•", "✕"], ["âœ“", "✓"], ["Ã‚", ""]
+      ];
+      for (const [k, val] of map) s = s.split(k).join(val);
+      return s.replace(/�+/g, "").replace(/s+/g, " ").trim();
+    };
+    window.hdDealImgHtml = function (obj, cls) {
+      const src = obj && (obj.image_url || obj.image || obj.img) ? String(obj.image_url || obj.image || obj.img).trim() : "";
+      if (!src || !/^https?:///i.test(src)) return "";
+      const alt = window.hdCleanText((obj && (obj.title || obj.name)) || "").replace(/"/g, "&quot;");
+      const safeSrc = src.replace(/"/g, "&quot;");
+      return '<img src="' + safeSrc + '" alt="' + alt + '" loading="lazy" class="' + (cls || "w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100 dark:bg-slate-800") + '" onerror="this.style.display=\'none\'" />';
+    };
+  </script>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1083,7 +1106,7 @@
 
             <div class="flex-1 min-w-0">
               <h3 class="text-[16.5px] sm:text-[17px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7] leading-[1.3] tracking-[-0.015em]">
-                ${deal.title}
+                ${window.hdCleanText(deal.title)}
               </h3>
 
               ${
@@ -1372,7 +1395,7 @@
                   <div class="px-3.5 py-2.5 flex items-center gap-3">
                     <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCartChecked('${item.id}')" class="w-4 h-4 rounded accent-dealGreen cursor-pointer shrink-0" />
                     <div class="flex-1 min-w-0 ${item.checked ? 'line-through opacity-50' : ''}">
-                      <div class="text-xs font-semibold truncate">${item.title}</div>
+                      <div class="text-xs font-semibold truncate">${window.hdCleanText(item.title)}</div>
                       <div class="text-[11px] text-slate-500 dark:text-slate-400">${item.condition_text || 'Kaikille'}</div>
                     </div>
                     <div class="text-right shrink-0">
@@ -1484,7 +1507,7 @@
       const deal = state.deals.find((d) => d.id === dealId);
       if (!deal) return;
       state.reportingDeal = deal;
-      document.getElementById('reportDealInfo').textContent = `${deal.title} • ${deal.chain}`;
+      document.getElementById('reportDealInfo').textContent = `${window.hdCleanText(deal.title)} • ${deal.chain}`;
       document.getElementById('reportSubmitting').classList.add('hidden');
       document.getElementById('reportModal').classList.remove('hidden');
     };
@@ -1706,7 +1729,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216180441" defer></script>
+<script src="/hd-list.js?v=20261216180721" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
