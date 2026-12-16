@@ -2,9 +2,9 @@
 <html lang="fi" class="antialiased">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <title>Hyvät Diilit – Ruokakauppojen tarjoustutka</title>
 
   <!-- Google Fonts: Inter -->
@@ -20,20 +20,20 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', 'Inter', '"Helvetica Neue"', 'Arial', 'sans-serif'],
           },
           colors: {
-            lightBg: '#F7F8FA',
-            darkBg: '#0B0C0E',
-            darkCard: '#16181D',
-            darkBorder: '#262932',
-            starGold: '#F59E0B',
-            dealGreen: '#10B981',
-            urgentRed: '#EF4444',
+            lightBg: '#F2F2F7',
+            darkBg: '#000000',
+            darkCard: '#1C1C1E',
+            darkBorder: '#2C2C2E',
+            starGold: '#FF9F0A',
+            dealGreen: '#34C759',
+            urgentRed: '#FF3B30',
             chainK: '#FF6600',
             chainS: '#00A651',
             chainLidl: '#0050AA',
-      chainSokos: '#E30613',
+            chainSokos: '#E30613',
           },
         },
       },
@@ -41,12 +41,27 @@
   </script>
 
   <style>
-    /* Tasalevyiset numerot hinnoille, prosenteille ja etäisyyksille */
+    :root {
+      color-scheme: light dark;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      padding-bottom: max(4rem, env(safe-area-inset-bottom));
+    }
+
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
 
-    /* Piilota vaakasuuntainen vierityspalkki suodatinpillereistä */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -55,36 +70,54 @@
       scrollbar-width: none;
     }
 
-    /* Pehmeät animaatiot */
+    /* Apple-tyylinen segmented control myös JS:n päivittäessä luokkia */
+    #tabSimppeli,
+    #tabTaysi {
+      font-size: 15px !important;
+      line-height: 1.25 !important;
+      font-weight: 600 !important;
+      letter-spacing: -0.01em;
+      padding-top: 9px !important;
+      padding-bottom: 9px !important;
+      border-radius: 10px !important;
+    }
+
+    /* Korttien pehmeä painallustuntuma ja selkeät reunaviivat */
+    .apple-card {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+    .dark .apple-card {
+      box-shadow: none;
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in {
-      animation: fadeIn 0.2s ease-out forwards;
+      animation: fadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
   <link rel="manifest" href="/manifest-hd.json">
-  <meta name="theme-color" content="#10b981">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
 </head>
-<body class="bg-lightBg text-slate-900 dark:bg-darkBg dark:text-slate-100 transition-colors duration-200 min-h-screen pb-16">
+<body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
   <!-- ========================================== -->
   <!-- YLÄPALKKI (Sticky)                         -->
   <!-- ========================================== -->
-  <header class="sticky top-0 z-30 bg-lightBg/90 dark:bg-darkBg/90 backdrop-blur-md border-b border-slate-200/70 dark:border-darkBorder">
+  <header class="sticky top-0 z-30 bg-[#F2F2F7]/85 dark:bg-black/80 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.12]">
     <div class="max-w-2xl mx-auto px-4 pt-3 pb-2.5">
       <!-- Ylärivi: Logo & sijainti vasemmalla, napit oikealla -->
       <div class="flex items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-2xl bg-slate-900 dark:bg-white flex items-center justify-center shrink-0 shadow-sm">
+          <div class="w-10 h-10 rounded-[13px] bg-[#1C1C1E] dark:bg-white flex items-center justify-center shrink-0 shadow-sm">
             <span class="text-starGold text-lg font-extrabold leading-none">★</span>
           </div>
           <div class="min-w-0">
-            <h1 class="text-[15px] font-bold tracking-tight leading-tight truncate">Hyvät Diilit</h1>
+            <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight truncate text-[#1C1C1E] dark:text-[#F5F5F7]">Hyvät Diilit</h1>
             <!-- Sijaintipilleri -->
             <div class="flex items-center gap-1 mt-0.5">
               <button id="gpsBtn" type="button" title="Paikanna GPS:llä" class="inline-flex items-center justify-center text-dealGreen hover:opacity-80 transition-opacity p-0.5 -ml-0.5">
@@ -93,7 +126,7 @@
                   <circle cx="12" cy="11" r="2" fill="currentColor" />
                 </svg>
               </button>
-              <select id="citySelect" aria-label="Valitse sijainti" class="bg-transparent text-xs font-medium text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer pr-1 max-w-[140px] truncate">
+              <select id="citySelect" aria-label="Valitse sijainti" class="bg-transparent text-[13.5px] font-medium text-[#48484A] dark:text-[#D1D1D6] focus:outline-none cursor-pointer pr-1 max-w-[160px] truncate">
                 <option value="Automaattinen" class="bg-white dark:bg-darkCard">Automaattinen</option>
                 <option value="Vantaa" class="bg-white dark:bg-darkCard">Vantaa</option>
                 <option value="Helsinki" class="bg-white dark:bg-darkCard">Helsinki</option>
@@ -102,7 +135,7 @@
                 <option value="Salo" class="bg-white dark:bg-darkCard">Salo</option>
                 <option value="Oulu" class="bg-white dark:bg-darkCard">Oulu</option>
               </select>
-              <span id="gpsBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-dealGreen/15 text-dealGreen leading-none">GPS</span>
+              <span id="gpsBadge" class="hidden text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-dealGreen/15 text-[#1D7F37] dark:text-[#30D158] leading-none">GPS</span>
             </div>
           </div>
         </div>
@@ -129,7 +162,7 @@
           </button>
 
           <!-- Ostoslista -->
-          <button id="openCartBtn" type="button" class="relative h-9 px-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold flex items-center gap-1.5 shadow-sm hover:opacity-90 transition-opacity">
+          <button id="openCartBtn" type="button" class="relative h-10 px-3.5 rounded-[12px] bg-[#1C1C1E] dark:bg-white text-white dark:text-[#1C1C1E] text-[14px] font-semibold flex items-center gap-1.5 shadow-sm hover:opacity-90 transition-opacity">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
@@ -140,7 +173,7 @@
       </div>
 
       <!-- Segmented Control: Simppeli | Täysi -->
-      <div class="bg-slate-200/70 dark:bg-darkCard p-1 rounded-xl grid grid-cols-2 gap-1 border border-slate-200/60 dark:border-darkBorder">
+      <div class="bg-[#E5E5EA]/90 dark:bg-[#1C1C1E] p-1 rounded-[13px] grid grid-cols-2 gap-1 border border-black/[0.04] dark:border-white/[0.08]">
         <button id="tabSimppeli" type="button" class="py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all">
           Simppeli
         </button>
@@ -151,13 +184,13 @@
     </div>
 
     <!-- Hienovarainen Live / Demo -tilapalkki -->
-    <div class="border-t border-slate-200/60 dark:border-darkBorder/80 bg-white/60 dark:bg-darkCard/60">
-      <div class="max-w-2xl mx-auto px-4 py-1.5 flex items-center justify-between text-[11px]">
+    <div class="border-t border-black/[0.05] dark:border-white/[0.08] bg-white/55 dark:bg-[#1C1C1E]/75">
+      <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-between text-[12.5px]">
         <button id="statusBarBtn" type="button" class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors text-left">
           <span id="statusDot" class="w-2 h-2 rounded-full bg-starGold shrink-0"></span>
           <span id="statusText" class="font-medium truncate">Demo-tila • Yhdistä Worker asetuksista</span>
         </button>
-        <span id="activeDealsSummary" class="tabular-nums text-slate-400 dark:text-slate-500 shrink-0 ml-2">–</span>
+        <span id="activeDealsSummary" class="tabular-nums font-medium text-[#636366] dark:text-[#AEAEB2] shrink-0 ml-2">–</span>
       </div>
     </div>
   </header>
@@ -205,11 +238,11 @@
       <!-- Omat tärpit -->
       <div>
         <div class="flex items-center justify-between mb-2.5">
-          <h2 class="text-sm font-bold tracking-tight flex items-center gap-1.5">
+          <h2 class="text-[19px] sm:text-[20px] font-bold tracking-[-0.02em] flex items-center gap-2 text-[#1C1C1E] dark:text-[#F5F5F7]">
             <span>Omat tärpit</span>
-            <span id="myPicksCount" class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-darkCard text-slate-700 dark:text-slate-300">0</span>
+            <span id="myPicksCount" class="tabular-nums text-[13px] font-semibold px-2.5 py-0.5 rounded-full bg-black/[0.07] dark:bg-white/[0.12] text-[#3A3A3C] dark:text-[#E5E5EA]">0</span>
           </h2>
-          <button id="openKeywordsModalBtn" type="button" class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder transition-colors">
+          <button id="openKeywordsModalBtn" type="button" class="text-[13.5px] font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:opacity-80 px-3 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] transition-opacity">
             Muokkaa tärppejä
           </button>
         </div>
@@ -218,28 +251,28 @@
         <div id="keywordsPreviewBar" class="flex flex-wrap items-center gap-1.5 mb-3"></div>
 
         <!-- Omat tärpit -kortit -->
-        <div id="myPicksList" class="space-y-2.5"></div>
+        <div id="myPicksList" class="space-y-3.5"></div>
       </div>
 
       <!-- Viikon Tähtitarjoukset -->
       <div>
         <div class="flex items-center justify-between mb-2.5">
           <div>
-            <h2 class="text-sm font-bold tracking-tight flex items-center gap-1.5">
+            <h2 class="text-[19px] sm:text-[20px] font-bold tracking-[-0.02em] flex items-center gap-2 text-[#1C1C1E] dark:text-[#F5F5F7]">
               <span class="text-starGold">★</span>
               <span>Viikon Tähtitarjoukset</span>
             </h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Vain parhaat poiminnat • ei turhia -10 % tarjouksia
+            <p class="text-[13px] text-[#636366] dark:text-[#AEAEB2] mt-0.5">
+              Parhaat poiminnat • voimassaolopäivä näkyy joka kortissa
             </p>
           </div>
-          <span id="starDealsCount" class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded-full bg-starGold/15 text-amber-700 dark:text-starGold">0 kpl</span>
+          <span id="starDealsCount" class="tabular-nums text-[13px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#A85500] dark:text-[#FFD60A]">0 kpl</span>
         </div>
 
-        <div id="starDealsList" class="space-y-2.5"></div>
+        <div id="starDealsList" class="space-y-3.5"></div>
 
         <div class="mt-5 text-center">
-          <button id="switchToFullBtn" type="button" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-4">
+          <button id="switchToFullBtn" type="button" class="text-[15px] font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:opacity-80 px-4 py-2.5 rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] transition-opacity">
             Selaa kaikkia viikon tarjouksia Täysi-näkymässä →
           </button>
         </div>
@@ -257,12 +290,12 @@
             <circle cx="11" cy="11" r="7" />
             <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
           </svg>
-          <input id="searchInput" type="search" placeholder="Hae tuotetta, merkkiä tai kauppaa..." class="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:focus:ring-white/20" />
+          <input id="searchInput" type="search" placeholder="Hae tuotetta, merkkiä tai kauppaa..." class="w-full h-11 pl-10 pr-3.5 text-[15px] rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-[#1C1C1E] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35" />
         </div>
-        <select id="sortSelect" aria-label="Järjestä tarjoukset" class="h-10 px-3 text-xs font-semibold rounded-xl bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+        <select id="sortSelect" aria-label="Järjestä tarjoukset" class="h-11 px-3.5 text-[14px] font-semibold rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-[#1C1C1E] dark:text-[#F5F5F7] focus:outline-none cursor-pointer">
           <option value="score">Järjestys: Paras diili</option>
           <option value="price">Halvin hinta</option>
-          <option value="ending">Pättyy pian</option>
+          <option value="ending">Päättyy pian</option>
           <option value="distance">Lähin kauppa</option>
         </select>
       </div>
@@ -274,13 +307,13 @@
       <div id="categoryFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
 
       <!-- Tulosten märä & nollaus -->
-      <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+      <div class="flex items-center justify-between text-[13.5px] font-medium text-[#636366] dark:text-[#AEAEB2] pt-0.5">
         <span id="fullResultsCount" class="tabular-nums">0 tarjousta</span>
-        <button id="resetFiltersBtn" type="button" class="hidden text-xs font-semibold text-starGold hover:underline">Tyhjennä suodattimet</button>
+        <button id="resetFiltersBtn" type="button" class="hidden text-[13.5px] font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:opacity-80">Tyhjennä suodattimet</button>
       </div>
 
       <!-- Korttilista -->
-      <div id="fullDealsList" class="space-y-3"></div>
+      <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
 
@@ -304,7 +337,7 @@
           <div id="cartTotalPrice" class="text-xl font-extrabold tabular-nums">0,00 €</div>
         </div>
         <div class="text-right">
-          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Arvioitu sästö</div>
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Arvioitu säästö</div>
           <div id="cartTotalSavings" class="text-lg font-bold text-dealGreen tabular-nums">0,00 €</div>
         </div>
       </div>
@@ -334,8 +367,8 @@
 
       <div class="p-5 space-y-4">
         <form id="addKeywordForm" class="flex gap-2">
-          <input id="newKeywordInput" type="text" placeholder="Esim. lohi, rahka, banaani, kahvi..." class="flex-1 h-10 px-3 text-sm rounded-xl bg-lightBg dark:bg-darkBg border border-slate-200 dark:border-darkBorder focus:outline-none focus:ring-2 focus:ring-starGold/50" />
-          <button type="submit" class="h-10 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shrink-0">Lisä</button>
+          <input id="newKeywordInput" type="text" placeholder="Esim. lohi, rahka, banaani, kahvi..." class="flex-1 h-11 px-3.5 text-[15px] rounded-xl bg-lightBg dark:bg-darkBg border border-slate-200 dark:border-darkBorder focus:outline-none focus:ring-2 focus:ring-starGold/50" />
+          <button type="submit" class="h-10 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shrink-0">Lisää</button>
         </form>
 
         <div>
@@ -366,7 +399,7 @@
 
       <div class="p-5 space-y-2.5">
         <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">Valitse virheen syy:</p>
-        <button type="button" data-reason="Hinta ei täsmä kassalla" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
+        <button type="button" data-reason="Hinta ei täsmää kassalla" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
           <span>Hinta ei täsmä kassalla</span>
           <span class="text-slate-400 text-xs">→</span>
         </button>
@@ -374,17 +407,17 @@
           <span>Tuote loppu myymälästä</span>
           <span class="text-slate-400 text-xs">→</span>
         </button>
-        <button type="button" data-reason="Tarjous ei ole enä voimassa" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
+        <button type="button" data-reason="Tarjous ei ole enää voimassa" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
           <span>Tarjous ei ole enä voimassa</span>
           <span class="text-slate-400 text-xs">→</span>
         </button>
-        <button type="button" data-reason="Värä ehto tai myymälä" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
+        <button type="button" data-reason="Väärä ehto tai myymälä" class="report-reason-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200/80 dark:border-darkBorder hover:border-starGold dark:hover:border-starGold bg-lightBg dark:bg-darkBg text-sm font-medium transition-colors flex items-center justify-between">
           <span>Värä ehto tai myymälä</span>
           <span class="text-slate-400 text-xs">→</span>
         </button>
 
         <div id="reportSubmitting" class="hidden pt-2 text-center text-xs font-semibold text-starGold">
-          Lähetetän ilmoitusta...
+          Lähetetään ilmoitusta...
         </div>
       </div>
     </div>
@@ -416,7 +449,7 @@
             class="w-full h-10 px-3 text-sm rounded-xl bg-lightBg dark:bg-darkBg border border-slate-200 dark:border-darkBorder focus:outline-none focus:ring-2 focus:ring-dealGreen/50"
           />
           <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-            Jätä tyhjäksi käyttäksesi paikallista demo-dataa. Älä lisä loppuun vinoviivaa.
+            Jätä tyhjäksi käyttääksesi paikallista demo-dataa. Älä lisää loppuun vinoviivaa.
           </p>
         </div>
 
@@ -844,11 +877,32 @@
 
     function formatDateFi(isoDate) {
       if (!isoDate) return '';
-      const parts = isoDate.split('-');
+      const clean = String(isoDate).slice(0, 10);
+      const parts = clean.split('-');
       if (parts.length !== 3) return isoDate;
       const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (Number.isNaN(d.getTime())) return isoDate;
       const days = ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'];
       return `${days[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`;
+    }
+
+    function formatValidityText(deal) {
+      const from = deal?.valid_from ? String(deal.valid_from).slice(0, 10) : '';
+      const until = deal?.valid_until ? String(deal.valid_until).slice(0, 10) : '';
+      if (!until && !from) return 'Voimassaolo ei tiedossa';
+      if (!until && from) return `Alkaen ${formatDateFi(from)}`;
+      const untilLabel = formatDateFi(until);
+      const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      if (deal?.is_last_day || until === todayIso) {
+        return `Viimeinen päivä (${untilLabel})`;
+      }
+      if (from && from !== until) {
+        if (from > todayIso) {
+          return `Alkaa ${formatDateFi(from)} – ${untilLabel}`;
+        }
+        return `Voimassa ${formatDateFi(from)} – ${untilLabel}`;
+      }
+      return `Voimassa ${untilLabel} asti`;
     }
 
     function formatTimestampFi(isoStr) {
@@ -984,107 +1038,125 @@
       const dotClass = getChainDotClass(deal.chain);
       const emoji = getCategoryEmoji(deal.category, deal.title);
       const distText = deal.nearest_store?.distance_km != null ? formatDistance(deal.nearest_store.distance_km) : '';
+      const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      const untilIso = deal?.valid_until ? String(deal.valid_until).slice(0, 10) : '';
+      const isUrgent = Boolean(deal.is_last_day) || (untilIso !== '' && untilIso === todayIso);
+      const validityText = formatValidityText(deal);
+      const showConditionInline = !isTaysi && deal.condition_text;
+      const showRegular = deal.regular_price != null && Number(deal.regular_price) > Number(deal.price);
+
+      const calendarSvg = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path stroke-linecap="round" d="M8 2.5v3M16 2.5v3M3 9.5h18" />
+      </svg>`;
 
       return `
-        <article class="bg-white dark:bg-darkCard rounded-2xl p-3.5 border ${
+        <article class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-4 border ${
           deal.is_star_deal && isTaysi
-            ? 'border-starGold/40 dark:border-starGold/30'
-            : 'border-slate-200/70 dark:border-darkBorder'
-        } shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all">
+            ? 'border-[#FF9F0A]/45 dark:border-[#FF9F0A]/40'
+            : 'border-black/[0.06] dark:border-white/[0.09]'
+        } transition-colors">
+          <!-- Ylärivi: Kauppaketju + etäisyys + alennusprosentti -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-semibold bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}"></span>
+                <span>${deal.chain}</span>
+                ${distText ? `<span class="text-[#8E8E93]">·</span><span class="tabular-nums font-medium text-[#636366] dark:text-[#AEAEB2]">${distText}</span>` : ''}
+              </span>
+            </div>
+            ${
+              deal.discount_pct > 0
+                ? `<span class="tabular-nums text-[13px] font-bold px-2.5 py-1 rounded-full bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#1D7F37] dark:text-[#30D158] shrink-0">-${deal.discount_pct} %</span>`
+                : ''
+            }
+          </div>
+
+          <!-- Päärivi: Kuvake + otsikko + selkeä iso hinta -->
           <div class="flex items-start gap-3">
-            <!-- Tuote-ikoni -->
-            <div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-xl shrink-0 select-none">
+            <div class="w-12 h-12 rounded-[14px] bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[24px] shrink-0 select-none">
               ${emoji}
             </div>
 
-            <!-- Keskiosa -->
             <div class="flex-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                  <span class="w-2 h-2 rounded-full ${dotClass}"></span>
-                  <span>${deal.chain}</span>
-                  ${distText ? `<span class="text-slate-400 dark:text-slate-500">•</span><span class="tabular-nums text-slate-500 dark:text-slate-400">${distText}</span>` : ''}
-                </span>
-                ${
-                  deal.is_last_day
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-urgentRed/10 text-urgentRed">Viimeinen päivä!</span>`
-                    : ''
-                }
-              </div>
-
-              <h3 class="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+              <h3 class="text-[16.5px] sm:text-[17px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7] leading-[1.3] tracking-[-0.015em]">
                 ${deal.title}
               </h3>
 
               ${
                 deal.is_star_deal && deal.star_reason
-                  ? `<p class="text-[11px] font-medium text-amber-700 dark:text-starGold mt-0.5">★ ${deal.star_reason}</p>`
+                  ? `<p class="text-[13px] font-medium text-[#A85500] dark:text-[#FFD60A] mt-1 leading-snug">★ ${deal.star_reason}</p>`
                   : ''
               }
 
               ${
-                isTaysi
-                  ? `
-                <div class="mt-2 pt-2 border-t border-slate-100 dark:border-darkBorder/80 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  ${deal.unit_price ? `<span class="tabular-nums font-semibold text-slate-600 dark:text-slate-300">${deal.unit_price}</span>` : ''}
-                  ${deal.condition_text ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${deal.condition_text}</span>` : ''}
-                  ${deal.limit_text ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-medium">${deal.limit_text}</span>` : ''}
-                  <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 tabular-nums">${deal.score} p</span>
-                  <span class="text-slate-400 dark:text-slate-500 ml-auto">Voimassa ${formatDateFi(deal.valid_until)} asti</span>
-                </div>
-              `
+                showConditionInline
+                  ? `<p class="text-[12.5px] font-medium text-[#636366] dark:text-[#AEAEB2] mt-1">${deal.condition_text}</p>`
                   : ''
               }
             </div>
 
-            <!-- Oikea reuna: Hinta + napit -->
-            <div class="flex flex-col items-end shrink-0 gap-1.5">
-              <div class="text-right">
-                <div class="text-lg font-extrabold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
-                  ${formatPrice(deal.price)}
-                </div>
-                <div class="flex items-center justify-end gap-1 mt-1">
-                  ${
-                    isTaysi && deal.regular_price
-                      ? `<span class="text-[11px] text-slate-400 line-through tabular-nums">${formatPrice(deal.regular_price)}</span>`
-                      : ''
-                  }
-                  ${
-                    deal.discount_pct > 0
-                      ? `<span class="tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-dealGreen/15 text-emerald-700 dark:text-dealGreen">-${deal.discount_pct} %</span>`
-                      : ''
-                  }
-                </div>
+            <div class="text-right shrink-0 pl-1">
+              <div class="text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] tabular-nums leading-none text-[#1C1C1E] dark:text-white">
+                ${formatPrice(deal.price)}
               </div>
+              ${
+                showRegular
+                  ? `<div class="text-[13px] font-medium text-[#8E8E93] line-through tabular-nums mt-1.5">${formatPrice(deal.regular_price)}</div>`
+                  : ''
+              }
+            </div>
+          </div>
 
-              <div class="flex items-center gap-1 mt-0.5">
-                <!-- Ilmoita virheestä -->
-                <button
-                  type="button"
-                  onclick="openReportModal('${deal.id}')"
-                  title="Ilmoita virheestä"
-                  aria-label="Ilmoita virheestä"
-                  class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-urgentRed hover:bg-urgentRed/10 transition-colors"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
-                  </svg>
-                </button>
+          ${
+            isTaysi
+              ? `
+            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px]">
+              ${deal.unit_price ? `<span class="tabular-nums font-semibold px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#3A3A3C] dark:text-[#E5E5EA]">${deal.unit_price}</span>` : ''}
+              ${deal.condition_text ? `<span class="font-medium px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#3A3A3C] dark:text-[#E5E5EA]">${deal.condition_text}</span>` : ''}
+              ${deal.limit_text ? `<span class="font-medium px-2.5 py-1 rounded-[8px] bg-[#FF9F0A]/15 text-[#A85500] dark:text-[#FFD60A]">${deal.limit_text}</span>` : ''}
+              <span class="tabular-nums font-medium px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#636366] dark:text-[#AEAEB2]">${deal.score} p</span>
+            </div>
+          `
+              : ''
+          }
 
-                <!-- Lisä ostoslistalle -->
-                <button
-                  type="button"
-                  onclick="toggleCartItem('${deal.id}')"
-                  aria-label="${inCart ? 'Poista ostoslistalta' : 'Lisä ostoslistalle'}"
-                  class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold transition-colors ${
-                    inCart
-                      ? 'bg-dealGreen text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }"
-                >
-                  ${inCart ? '✓' : '+'}
-                </button>
-              </div>
+          <!-- Alarivi: Voimassaolopäivä selkeästi näkyvissä + toiminnot -->
+          <div class="mt-3.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.09] flex items-center justify-between gap-2.5">
+            <div class="inline-flex items-center gap-1.5 min-w-0 ${
+              isUrgent
+                ? 'px-2.5 py-1 rounded-full bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#C80014] dark:text-[#FF6961] font-semibold'
+                : 'text-[#3A3A3C] dark:text-[#D1D1D6] font-semibold'
+            } text-[13px] leading-tight">
+              ${calendarSvg}
+              <span class="tabular-nums truncate">${validityText}</span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="openReportModal('${deal.id}')"
+                title="Ilmoita virheestä"
+                aria-label="Ilmoita virheestä"
+                class="w-9 h-9 rounded-[11px] flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onclick="toggleCartItem('${deal.id}')"
+                aria-label="${inCart ? 'Poista ostoslistalta' : 'Lisää ostoslistalle'}"
+                class="w-10 h-10 rounded-[12px] flex items-center justify-center text-[18px] font-bold transition-colors ${
+                  inCart
+                    ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                }"
+              >
+                ${inCart ? '✓' : '+'}
+              </button>
             </div>
           </div>
         </article>
@@ -1101,11 +1173,11 @@
       const settingsMode = document.getElementById('settingsCurrentMode');
 
       if (state.isLive) {
-        dot.className = 'w-2 h-2 rounded-full bg-dealGreen shrink-0';
-        text.textContent = `Live-data • Päivitetty ${formatTimestampFi(state.lastUpdated)}`;
+        dot.className = 'w-2 h-2 rounded-full bg-[#34C759] dark:bg-[#30D158] shrink-0';
+        text.textContent = `Päivitetty ${formatTimestampFi(state.lastUpdated)}`;
         settingsMode.textContent = `Live-data (${state.apiBaseUrl})`;
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-starGold shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-[#FF9F0A] shrink-0';
         text.textContent = 'Demo-tila • Yhdistä Worker asetuksista';
         settingsMode.textContent = 'Demo-tila (paikallinen testidata)';
       }
@@ -1114,16 +1186,14 @@
     }
 
     function renderSimppeli() {
-      // Avainsanapillerit
       const kwPreview = document.getElementById('keywordsPreviewBar');
       kwPreview.innerHTML = state.keywords
         .map(
           (kw) =>
-            `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder text-slate-600 dark:text-slate-300">${kw}</span>`
+            `<span class="px-3 py-1 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]">${kw}</span>`
         )
         .join('');
 
-      // Omat tärpit
       const myPicks = state.deals
         .filter((d) =>
           state.keywords.some((kw) => {
@@ -1137,15 +1207,14 @@
       const myPicksEl = document.getElementById('myPicksList');
       if (myPicks.length === 0) {
         myPicksEl.innerHTML = `
-          <div class="bg-white dark:bg-darkCard rounded-2xl p-4 border border-slate-200/70 dark:border-darkBorder text-center text-xs text-slate-500 dark:text-slate-400">
-            Ei aktiivisia tarjouksia valituilla sanoilla. Lisä sanoja "Muokkaa tärppejä" -napista.
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-5 border border-black/[0.06] dark:border-white/[0.09] text-center text-[14px] text-[#636366] dark:text-[#AEAEB2]">
+            Ei aktiivisia tarjouksia valituilla sanoilla. Lisää sanoja ”Muokkaa tärppejä” -napista.
           </div>
         `;
       } else {
         myPicksEl.innerHTML = myPicks.map((d) => renderDealCard(d, 'simppeli')).join('');
       }
 
-      // Viikon Tähtitarjoukset
       const starDeals = state.deals
         .filter((d) => d.is_star_deal)
         .sort((a, b) => (b.score || 0) - (a.score || 0));
@@ -1154,7 +1223,7 @@
       const starEl = document.getElementById('starDealsList');
       if (starDeals.length === 0) {
         starEl.innerHTML = `
-          <div class="bg-white dark:bg-darkCard rounded-2xl p-5 border border-slate-200/70 dark:border-darkBorder text-center text-xs text-slate-500 dark:text-slate-400">
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-6 border border-black/[0.06] dark:border-white/[0.09] text-center text-[14px] text-[#636366] dark:text-[#AEAEB2]">
             Ei Tähtitarjouksia tällä alueella juuri nyt.
           </div>
         `;
@@ -1170,10 +1239,10 @@
       document.getElementById('chainFilters').innerHTML = chains
         .map((c) => {
           const active = state.filters.chain === c;
-          return `<button type="button" onclick="setChainFilter('${c}')" class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors ${
+          return `<button type="button" onclick="setChainFilter('${c}')" class="px-3.5 py-2 rounded-full text-[14px] font-semibold shrink-0 transition-colors ${
             active
-              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-              : 'bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder text-slate-600 dark:text-slate-300'
+              ? 'bg-[#1C1C1E] dark:bg-white text-white dark:text-[#1C1C1E] shadow-sm'
+              : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
           }">${c}</button>`;
         })
         .join('');
@@ -1182,10 +1251,10 @@
         .map((cat) => {
           const active = state.filters.category === cat;
           const label = cat === 'Tähtitarjoukset' ? '★ Tähtitarjoukset' : cat;
-          return `<button type="button" onclick="setCategoryFilter('${cat}')" class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors ${
+          return `<button type="button" onclick="setCategoryFilter('${cat}')" class="px-3.5 py-2 rounded-full text-[14px] font-semibold shrink-0 transition-colors ${
             active
-              ? 'bg-starGold text-slate-950'
-              : 'bg-white dark:bg-darkCard border border-slate-200/80 dark:border-darkBorder text-slate-600 dark:text-slate-300'
+              ? 'bg-[#FF9F0A] text-[#1C1C1E] shadow-sm'
+              : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
           }">${label}</button>`;
         })
         .join('');
@@ -1228,7 +1297,7 @@
       const listEl = document.getElementById('fullDealsList');
       if (filtered.length === 0) {
         listEl.innerHTML = `
-          <div class="bg-white dark:bg-darkCard rounded-2xl p-8 border border-slate-200/70 dark:border-darkBorder text-center text-sm text-slate-500 dark:text-slate-400">
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-8 border border-black/[0.06] dark:border-white/[0.09] text-center text-[15px] text-[#636366] dark:text-[#AEAEB2]">
             Ei hakuehtoja vastaavia tarjouksia.
           </div>
         `;
