@@ -31,9 +31,13 @@ export default {
     if (url.pathname === "/api/stats") return handleStats(request, env, url);
     if (url.pathname === "/api/push-sub") return handlePushSub(request, env);
     if (request.method === "GET" && url.pathname === "/api/deals") {
-      const fp = recordFallbackHit(request, env, url);
-      if (typeof ctx !== "undefined" && ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(fp);
-      else fp.catch(() => {});
+      try {
+        const fp = recordFallbackHit(request, env, url);
+        if (fp && typeof fp.catch === "function") {
+          if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(fp.catch(() => {}));
+          else fp.catch(() => {});
+        }
+      } catch (_) {}
     }
     if (request.method === "GET" && url.pathname === "/") return json({ status: "ok", service: "hyvat-diilit-api" });
     if (request.method === "GET" && url.pathname === "/api/deals") return handleGetDeals(request, url, env);
