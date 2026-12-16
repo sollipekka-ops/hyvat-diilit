@@ -1,3 +1,4 @@
+import { runScanList } from "./scan-list.js";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -28,6 +29,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/") return json({ status: "ok", service: "hyvat-diilit-api" });
     if (request.method === "GET" && url.pathname === "/api/deals") return handleGetDeals(request, url, env);
     if (request.method === "POST" && url.pathname === "/api/report") return handleReport(request, env);
+    if (request.method === "POST" && url.pathname === "/api/scan-list") { const o = await runScanList(request, env); return json(o.body, o.status); }
         if (request.method === "POST" && url.pathname === "/api/admin/proxy") {
       if (request.headers.get("Authorization") !== `Bearer ${env.SYNC_SECRET}`) return json({ error: "Unauthorized" }, 401);
       const { url: targetUrl } = await request.json();

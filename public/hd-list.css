@@ -1,0 +1,35 @@
+#hdListBanner{width:100%;padding:14px;margin-bottom:16px;border-radius:18px;background:#fff;border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.03);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif}
+.dark #hdListBanner{background:#1c1c1e;border-color:rgba(255,255,255,.1);box-shadow:none}
+#hdListBannerHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0;margin-bottom:10px;border:0;background:0;color:inherit;text-align:left;cursor:pointer}
+#hdListQuickRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#hdListQuickInput{flex:1 1 160px;min-width:0;height:42px;padding:0 13px;font-size:16px;border-radius:12px;background:#f2f2f7;color:#1c1c1e;border:1px solid rgba(0,0,0,.08);outline:0}
+#hdListQuickInput:focus{border-color:#007aff;background:#fff;box-shadow:0 0 0 3px rgba(0,122,255,.16)}
+.dark #hdListQuickInput{background:#2c2c2e;color:#f5f5f7;border-color:rgba(255,255,255,.12)}
+.dark #hdListQuickInput:focus{border-color:#0a84ff;background:#1c1c1e}
+#hdListModal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif}
+#hdListModal.is-open{display:flex}
+@media(min-width:640px){#hdListModal.is-open{align-items:center;padding:16px}#hdListSheet{border-radius:22px!important;max-height:88vh!important}}
+#hdListBackdrop{position:absolute;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#hdListSheet{position:relative;width:100%;max-width:560px;max-height:92vh;background:#f2f2f7;color:#1c1c1e;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.25)}
+.dark #hdListSheet{background:#000;color:#f5f5f7;border:1px solid rgba(255,255,255,.12)}
+.hd-lm-card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:16px}
+.dark .hd-lm-card{background:#1c1c1e;border-color:rgba(255,255,255,.1)}
+.hd-lm-input{width:100%;font-size:16px;line-height:1.45;padding:12px 14px;border-radius:14px;background:#fff;color:#1c1c1e;border:1px solid rgba(0,0,0,.1);outline:0;resize:vertical}
+.hd-lm-input:focus{border-color:#007aff;box-shadow:0 0 0 3px rgba(0,122,255,.18)}
+.dark .hd-lm-input{background:#1c1c1e;color:#f5f5f7;border-color:rgba(255,255,255,.14)}
+.hd-lm-btn{border-radius:12px;font-size:14.5px;font-weight:600;height:42px;padding:0 14px;cursor:pointer;border:0;white-space:nowrap}
+.hd-lm-btn:disabled{opacity:.55;cursor:wait}
+.hd-lm-btn-primary{background:#007aff;color:#fff}.dark .hd-lm-btn-primary{background:#0a84ff;color:#fff}
+.hd-lm-btn-cam{background:#1c1c1e;color:#fff}.dark .hd-lm-btn-cam{background:#fff;color:#1c1c1e}
+.hd-lm-btn-soft{background:#fff;color:#1c1c1e;border:1px solid rgba(0,0,0,.08)}.dark .hd-lm-btn-soft{background:#1c1c1e;color:#f5f5f7;border-color:rgba(255,255,255,.12)}
+.hd-lm-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#fff;color:#1c1c1e;border:1px solid rgba(0,0,0,.08);cursor:pointer;white-space:nowrap}
+.dark .hd-lm-chip{background:#1c1c1e;color:#f5f5f7;border-color:rgba(255,255,255,.12)}
+.hd-lm-chip.is-active{background:#1c1c1e;color:#fff;border-color:transparent}.dark .hd-lm-chip.is-active{background:#fff;color:#1c1c1e}
+.hd-lm-dot{width:9px;height:9px;border-radius:999px;flex-shrink:0}
+.hd-scan-status{display:none;font-size:13.5px;font-weight:600;padding:10px 12px;border-radius:12px;margin-bottom:12px}
+.hd-scan-info{background:rgba(0,122,255,.12);color:#0062cc}.dark .hd-scan-info{background:rgba(10,132,255,.22);color:#64d2ff}
+.hd-scan-ok{background:rgba(52,199,89,.15);color:#1d7f37}.dark .hd-scan-ok{background:rgba(48,209,88,.22);color:#30d158}
+.hd-scan-err{background:rgba(255,59,48,.14);color:#c80014}.dark .hd-scan-err{background:rgba(255,69,58,.22);color:#ff6961}
+.hd-badge-blue{background:rgba(0,122,255,.12);color:#007aff}.dark .hd-badge-blue{background:rgba(10,132,255,.24);color:#64d2ff}
+.hd-badge-green{background:rgba(52,199,89,.16);color:#1d7f37}.dark .hd-badge-green{background:rgba(48,209,88,.24);color:#30d158}
+.hd-badge-muted{background:rgba(142,142,147,.18);color:#636366}.dark .hd-badge-muted{background:rgba(142,142,147,.28);color:#d1d1d6}
