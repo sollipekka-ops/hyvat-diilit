@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216175811">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216175811">
+<link rel="stylesheet" href="/hd-list.css?v=20261216180021">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216180021">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
@@ -929,14 +929,14 @@
     function getCategoryEmoji(category, title = '') {
       const t = title.toLowerCase();
       if (category === 'Kahvi' || t.includes('kahvi')) return 'â˜•';
-      if (t.includes('lohi') || t.includes('kala')) return 'Ãƒ°Å¸Ã‚Å¸';
-      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Å¸Ã‚â€â€';
+      if (t.includes('lohi') || t.includes('kala')) return 'Ãƒ°ŸŸ';
+      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Ÿâ€”';
       if (category === 'Liha & Kala' || t.includes('jauheliha')) return 'ðŸ¥©';
       if (t.includes('juusto') || t.includes('oltermanni')) return 'ðŸ§€';
       if (category === 'Maito & Juusto') return 'ðŸ¥›';
-      if (t.includes('banaani')) return 'Ãƒ°Å¸Ã‚Åâ€™';
+      if (t.includes('banaani')) return 'Ãƒ°ŸÅ’';
       if (category === 'HeVi') return 'ðŸ¥—';
-      if (t.includes('suklaa')) return 'Ãƒ°Å¸Ã‚Ã‚«';
+      if (t.includes('suklaa')) return 'Ãƒ°Ÿ«';
       return 'ðŸ›’';
     }
 
@@ -1158,7 +1158,7 @@
                     : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
                 }"
               >
-                ${inCart ? 'âœ“' : '+'}
+                ${inCart ? '✓' : '+'}
               </button>
             </div>
           </div>
@@ -1211,7 +1211,7 @@
       if (myPicks.length === 0) {
         myPicksEl.innerHTML = `
           <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-5 border border-black/[0.06] dark:border-white/[0.09] text-center text-[14px] text-[#636366] dark:text-[#AEAEB2]">
-            Ei aktiivisia tarjouksia valituilla sanoilla. Lisää sanoja â€Muokkaa tärppejäâ€ -napista.
+            Ei aktiivisia tarjouksia valituilla sanoilla. Lisää sanoja ”Muokkaa tärppejä” -napista.
           </div>
         `;
       } else {
@@ -1706,7 +1706,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216175811" defer></script>
+<script src="/hd-list.js?v=20261216180021" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
