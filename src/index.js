@@ -50,8 +50,21 @@ async function handleGetDeals(request, url, env) {
   const chainFilter = url.searchParams.get("chain");
   const categoryFilter = url.searchParams.get("category");
   const radiusKm = Math.min(Number(url.searchParams.get("radius")) || 15, 50);
-  const lat = Number(url.searchParams.get("lat")) || Number(request.cf?.latitude) || 60.2934;
-  const lon = Number(url.searchParams.get("lon")) || Number(request.cf?.longitude) || 25.0378;
+  const CITY_COORDS = {
+    vantaa: [60.2934, 25.0378],
+    helsinki: [60.1699, 24.9384],
+    tampere: [61.4978, 23.7610],
+    turku: [60.4518, 22.2666],
+    oulu: [65.0121, 25.4651],
+    salo: [60.3831, 23.1338],
+    "jyväskylä": [62.2426, 25.7473],
+    kuopio: [62.8924, 27.6770],
+    lahti: [60.9827, 25.6612]
+  };
+  const qCity = (url.searchParams.get("city") || "").trim().toLowerCase();
+  const cityCoord = CITY_COORDS[qCity] || null;
+  const lat = Number(url.searchParams.get("lat")) || cityCoord?.[0] || Number(request.cf?.latitude) || 60.2934;
+  const lon = Number(url.searchParams.get("lon")) || cityCoord?.[1] || Number(request.cf?.longitude) || 25.0378;
   const city = url.searchParams.get("city") || request.cf?.city || "Suomi";
 
   const latDelta = radiusKm / 111;
