@@ -971,15 +971,25 @@
     function getCategoryEmoji(category, title = '') {
       const cat = String(category || '').toLowerCase();
       const t = String(title || '').toLowerCase();
-      if (cat === 'kahvi' || t.includes('kahvi')) return '☕';
-      if (t.includes('lohi') || t.includes('kala')) return '🐟';
-      if (t.includes('kana') || t.includes('broiler')) return '🍗';
-      if (cat === 'liha & kala' || t.includes('jauheliha')) return '🥩';
-      if (t.includes('juusto') || t.includes('oltermanni')) return '🧀';
-      if (cat === 'maito & juusto') return '🥛';
-      if (t.includes('banaani')) return '🍌';
-      if (cat === 'hevi') return '🥗';
-      if (t.includes('suklaa')) return '🍫';
+      const all = cat + ' ' + t;
+      if (all.includes('kahvi') || all.includes('espresso') || all.includes('juhla mokka') || all.includes('paulig') || all.includes('presidentti')) return '☕';
+      if (all.includes('lohi') || all.includes('kirjolohi') || all.includes('kala') || all.includes('tonnikala') || all.includes('silakka') || all.includes('katkarapu')) return '🐟';
+      if (all.includes('kana') || all.includes('broiler') || all.includes('kalkkuna') || all.includes('siipi')) return '🍗';
+      if (all.includes('jauheliha') || all.includes('makkara') || all.includes('nakki') || all.includes('pekoni') || all.includes('kinkku') || all.includes('liha') || cat.includes('liha')) return '🥩';
+      if (all.includes('juusto') || all.includes('oltermanni') || all.includes('raejuusto') || all.includes('mozzarella') || cat.includes('juusto')) return '🧀';
+      if (all.includes('kananmuna') || all.includes('munat') || all.includes('muna')) return '🥚';
+      if (all.includes('maito') || all.includes('jugurtti') || all.includes('jogurtti') || all.includes('rahka') || all.includes('viili') || all.includes('kerma') || all.includes('voi') || all.includes('margariini') || cat.includes('maito') || cat.includes('meijeri')) return '🥛';
+      if (all.includes('banaani')) return '🍌';
+      if (all.includes('klementiini') || all.includes('mandariini') || all.includes('appelsiini') || all.includes('omena') || all.includes('päärynä') || all.includes('viinirypäle') || all.includes('mansikka') || all.includes('hedelm')) return '🍎';
+      if (all.includes('kurkku') || all.includes('tomaatti') || all.includes('paprika') || all.includes('peruna') || all.includes('porkkana') || all.includes('sipuli') || all.includes('salaatti') || all.includes('kurpitsa') || all.includes('vihannes') || all.includes('kasvis') || cat.includes('hedelm') || cat.includes('vihannekset') || cat.includes('hevi')) return '🥗';
+      if (all.includes('leipä') || all.includes('rieska') || all.includes('sämpylä') || all.includes('patonki') || all.includes('pulla') || all.includes('munkki') || all.includes('croissant') || cat.includes('leip')) return '🍞';
+      if (all.includes('olut') || all.includes('siideri') || all.includes('lonkero') || all.includes('olvi') || all.includes('karhu') || all.includes('sandels')) return '🍺';
+      if (all.includes('mehu') || all.includes('limu') || all.includes('limsa') || all.includes('cola') || all.includes('vissy') || all.includes('vesi') || all.includes('juoma') || cat.includes('juoma')) return '🥤';
+      if (all.includes('suklaa') || all.includes('karkki') || all.includes('makeinen') || all.includes('keksi') || all.includes('jäätelö') || all.includes('sipsi') || cat.includes('herk')) return '🍫';
+      if (all.includes('pakaste') || all.includes('pizza') || cat.includes('pakaste')) return '🧊';
+      if (all.includes('pasta') || all.includes('makaroni') || all.includes('riisi') || all.includes('hiutale') || all.includes('puuro') || cat.includes('kuiva-aineet') || cat.includes('kuiva')) return '🍚';
+      if (all.includes('kynsilakka') || all.includes('geelilakka') || all.includes('cream') || all.includes('shampoo') || all.includes('saippua') || all.includes('pikkuhousunsuoja') || all.includes('hygienia')) return '💄';
+      if (all.includes('pesuaine') || all.includes('wc-paperi') || all.includes('talouspaperi') || all.includes('hammastahna') || cat.includes('kodin')) return '🧼';
       return '🛒';
     }
 
