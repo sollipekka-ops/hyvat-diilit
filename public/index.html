@@ -33,6 +33,7 @@
             chainK: '#FF6600',
             chainS: '#00A651',
             chainLidl: '#0050AA',
+      chainSokos: '#E30613',
           },
         },
       },
@@ -482,6 +483,7 @@
           'Prisma': { name: 'Prisma Tikkurila', city: 'Vantaa', lat: 60.2921, lon: 25.0441 },
           'S-Market': { name: 'S-Market Tikkurila', city: 'Vantaa', lat: 60.2950, lon: 25.0365 },
           'Lidl': { name: 'Lidl Tikkurila', city: 'Vantaa', lat: 60.2902, lon: 25.0330 },
+        'Sokos': { name: 'Sokos Jumbo', city: 'Vantaa', lat: 60.2925, lon: 24.9648 },
         }
       },
       Helsinki: {
@@ -491,6 +493,7 @@
           'Prisma': { name: 'Prisma Tripla', city: 'Helsinki', lat: 60.1982, lon: 24.9317 },
           'S-Market': { name: 'S-Market Sokos', city: 'Helsinki', lat: 60.1710, lon: 24.9380 },
           'Lidl': { name: 'Lidl Kamppi', city: 'Helsinki', lat: 60.1691, lon: 24.9331 },
+        'Sokos': { name: 'Sokos Helsinki', city: 'Helsinki', lat: 60.1712, lon: 24.9412 },
         }
       },
       Tampere: {
@@ -500,6 +503,7 @@
           'Prisma': { name: 'Prisma Kaleva', city: 'Tampere', lat: 61.4988, lon: 23.7990 },
           'S-Market': { name: 'S-Market Pendolino', city: 'Tampere', lat: 61.4985, lon: 23.7735 },
           'Lidl': { name: 'Lidl Hämeenkatu', city: 'Tampere', lat: 61.4981, lon: 23.7625 },
+        'Sokos': { name: 'Sokos Tampere', city: 'Tampere', lat: 61.4982, lon: 23.7638 },
         }
       },
       Turku: {
@@ -509,6 +513,7 @@
           'Prisma': { name: 'Prisma Itäharju', city: 'Turku', lat: 60.4510, lon: 22.3120 },
           'S-Market': { name: 'S-Market Wiklund', city: 'Turku', lat: 60.4512, lon: 22.2675 },
           'Lidl': { name: 'Lidl Keskusta', city: 'Turku', lat: 60.4501, lon: 22.2610 },
+        'Sokos': { name: 'Sokos Wiklund', city: 'Turku', lat: 60.4514, lon: 22.2672 },
         }
       },
       Salo: {
@@ -527,6 +532,7 @@
           'Prisma': { name: 'Prisma Raksila', city: 'Oulu', lat: 65.0115, lon: 25.4910 },
           'S-Market': { name: 'S-Market Valkea', city: 'Oulu', lat: 65.0118, lon: 25.4715 },
           'Lidl': { name: 'Lidl Keskusta', city: 'Oulu', lat: 65.0140, lon: 25.4690 },
+        'Sokos': { name: 'Sokos Oulu', city: 'Oulu', lat: 65.0124, lon: 25.4718 },
         }
       }
     };
@@ -859,6 +865,7 @@
       if (c.includes('k-')) return 'bg-chainK';
       if (c.includes('prisma') || c.includes('s-market')) return 'bg-chainS';
       if (c.includes('lidl')) return 'bg-chainLidl';
+      if (c.includes('sokos')) return 'bg-chainSokos';
       return 'bg-slate-400';
     }
 
@@ -1157,7 +1164,7 @@
     }
 
     function renderTaysi() {
-      const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl'];
+      const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
       const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Liha & Kala', 'Maito & Juusto', 'HeVi', 'Muut'];
 
       document.getElementById('chainFilters').innerHTML = chains
