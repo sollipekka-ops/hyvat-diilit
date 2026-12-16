@@ -118,16 +118,15 @@ function scoreDeal(d) {
   return { score: Math.min(100, score), is_star_deal: score >= 45, star_reason: pct > 0 ? `-${pct}% alennus` : "Viikon poiminta" };
 }
 
-async function fetchKCitymarketImages() {
-  const listRes = await fetch("https://www.kimbino.fi/k-citymarket/", {
+async function fetchKimbinoImages(slug, label) {
+  const listRes = await fetch("https://www.kimbino.fi/" + slug + "/", {
     headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
     signal: AbortSignal.timeout(15000)
   });
   if (!listRes.ok) return [];
   const listHtml = await listRes.text();
-  const flyerPaths = [...new Set(
-    [...listHtml.matchAll(/href=["'](\/k-citymarket\/k-citymarket-[^"'#?]+)["']/gi)].map((m) => m[1])
-  )].slice(0, 2);
+  const re = new RegExp("(?:https?:\\/\\/www\\.kimbino\\.fi)?(\\/" + slug + "\\/" + slug + "-[^\"'#?]+)", "gi");
+  const flyerPaths = [...new Set([...listHtml.matchAll(re)].map((m) => m[1]))].slice(0, 2);
 
   const imgUrls = [];
   for (const fp of flyerPaths) {
@@ -145,7 +144,7 @@ async function fetchKCitymarketImages() {
     }
   }
 
-  console.log("K-Citymarket: ladataan " + imgUrls.length + " tarjouslehden sivukuvaa");
+  console.log(label + ": ladataan " + imgUrls.length + " tarjouslehden sivukuvaa");
   const images = [];
   for (const u of imgUrls) {
     try {
@@ -286,7 +285,7 @@ async function main() {
     await sleep(2500);
 
     try {
-      const kImages = await fetchKCitymarketImages();
+      const kImages = await fetchKimbinoImages("k-citymarket", "K-Citymarket");
       if (kImages.length > 0) {
         const kItems = await askGemini(
           models,
@@ -315,11 +314,19 @@ async function main() {
 
     try {
       const sokosText = await fetchSokosText();
-      if (sokosText.length > 200) {
-        await pushDeals("Sokos", await askGemini(models, "Sokos", sokosText));
-      } else {
-        console.warn("Sokos: liian vähän tekstiä (" + sokosText.length + " merkkiä)");
+      let sokosItems = sokosText.length > 200 ? await askGemini(models, "Sokos", sokosText) : [];
+      if (!Array.isArray(sokosItems) || sokosItems.length === 0) {
+        const sokosImages = await fetchKimbinoImages("sokos", "Sokos");
+        if (sokosImages.length > 0) {
+          sokosItems = await askGemini(
+            models,
+            "Sokos",
+            "Poimi kaikki tarjoukset ja euromääräiset hinnat liitteenä olevista Sokoksen tarjouslehden sivuista.",
+            sokosImages
+          );
+        }
       }
+      await pushDeals("Sokos", sokosItems);
     } catch (e) { console.error("Sokos virhe:", e.message); }
   } finally {
     await browser.close().catch(() => {});
