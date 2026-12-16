@@ -969,16 +969,17 @@
     }
 
     function getCategoryEmoji(category, title = '') {
-      const t = title.toLowerCase();
-      if (category === 'Kahvi' || t.includes('kahvi')) return '☕';
-      if (t.includes('lohi') || t.includes('kala')) return 'Ãƒ°ŸŸ';
-      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Ÿ—';
-      if (category === 'Liha & Kala' || t.includes('jauheliha')) return '🥩';
+      const cat = String(category || '').toLowerCase();
+      const t = String(title || '').toLowerCase();
+      if (cat === 'kahvi' || t.includes('kahvi')) return '☕';
+      if (t.includes('lohi') || t.includes('kala')) return '🐟';
+      if (t.includes('kana') || t.includes('broiler')) return '🍗';
+      if (cat === 'liha & kala' || t.includes('jauheliha')) return '🥩';
       if (t.includes('juusto') || t.includes('oltermanni')) return '🧀';
-      if (category === 'Maito & Juusto') return '🥛';
-      if (t.includes('banaani')) return 'Ãƒ°ŸŒ';
-      if (category === 'HeVi') return '🥗';
-      if (t.includes('suklaa')) return 'Ãƒ°Ÿ«';
+      if (cat === 'maito & juusto') return '🥛';
+      if (t.includes('banaani')) return '🍌';
+      if (cat === 'hevi') return '🥗';
+      if (t.includes('suklaa')) return '🍫';
       return '🛒';
     }
 
