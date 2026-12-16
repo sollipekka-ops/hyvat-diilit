@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216183530">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216183530">
+<link rel="stylesheet" href="/hd-list.css?v=20261216183824">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216183824">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
     window.hdCategoryBadge = function (category, title, cls) {
@@ -971,25 +971,38 @@
     function getCategoryEmoji(category, title = '') {
       const cat = String(category || '').toLowerCase();
       const t = String(title || '').toLowerCase();
-      const all = cat + ' ' + t;
-      if (all.includes('kahvi') || all.includes('espresso') || all.includes('juhla mokka') || all.includes('paulig') || all.includes('presidentti')) return '☕';
-      if (all.includes('lohi') || all.includes('kirjolohi') || all.includes('kala') || all.includes('tonnikala') || all.includes('silakka') || all.includes('katkarapu')) return '🐟';
-      if (all.includes('kana') || all.includes('broiler') || all.includes('kalkkuna') || all.includes('siipi')) return '🍗';
-      if (all.includes('jauheliha') || all.includes('makkara') || all.includes('nakki') || all.includes('pekoni') || all.includes('kinkku') || all.includes('liha') || cat.includes('liha')) return '🥩';
-      if (all.includes('juusto') || all.includes('oltermanni') || all.includes('raejuusto') || all.includes('mozzarella') || cat.includes('juusto')) return '🧀';
-      if (all.includes('kananmuna') || all.includes('munat') || all.includes('muna')) return '🥚';
-      if (all.includes('maito') || all.includes('jugurtti') || all.includes('jogurtti') || all.includes('rahka') || all.includes('viili') || all.includes('kerma') || all.includes('voi') || all.includes('margariini') || cat.includes('maito') || cat.includes('meijeri')) return '🥛';
-      if (all.includes('banaani')) return '🍌';
-      if (all.includes('klementiini') || all.includes('mandariini') || all.includes('appelsiini') || all.includes('omena') || all.includes('päärynä') || all.includes('viinirypäle') || all.includes('mansikka') || all.includes('hedelm')) return '🍎';
-      if (all.includes('kurkku') || all.includes('tomaatti') || all.includes('paprika') || all.includes('peruna') || all.includes('porkkana') || all.includes('sipuli') || all.includes('salaatti') || all.includes('kurpitsa') || all.includes('vihannes') || all.includes('kasvis') || cat.includes('vihannekset') || cat.includes('hevi')) return '🥗';
-      if (all.includes('leipä') || all.includes('rieska') || all.includes('sämpylä') || all.includes('patonki') || all.includes('pulla') || all.includes('munkki') || all.includes('croissant') || cat.includes('leip')) return '🍞';
-      if (all.includes('olut') || all.includes('siideri') || all.includes('lonkero') || all.includes('olvi') || all.includes('karhu') || all.includes('sandels')) return '🍺';
-      if (all.includes('mehu') || all.includes('limu') || all.includes('limsa') || all.includes('cola') || all.includes('vissy') || all.includes('vesi') || all.includes('juoma') || cat.includes('juoma')) return '🥤';
-      if (all.includes('suklaa') || all.includes('karkki') || all.includes('makeinen') || all.includes('keksi') || all.includes('jäätelö') || all.includes('sipsi') || cat.includes('herk')) return '🍫';
-      if (all.includes('pakaste') || all.includes('pizza') || cat.includes('pakaste')) return '🧊';
-      if (all.includes('pasta') || all.includes('makaroni') || all.includes('riisi') || all.includes('hiutale') || all.includes('kaurahiutale') || all.includes('puuro') || cat.includes('kuiva-aineet') || cat.includes('kuiva')) return '🍚';
-      if (all.includes('saippua') || all.includes('shampoo') || all.includes('kynsilakka') || all.includes('geelilakka') || all.includes('cream') || all.includes('pikkuhousunsuoja') || all.includes('hygienia')) return '💄';
-      if (all.includes('pesuaine') || all.includes('wc-paperi') || all.includes('talouspaperi') || all.includes('hammastahna') || cat.includes('kodin')) return '🧼';
+      if (t.includes('kynsilakka') || t.includes('geelilakka') || t.includes('cream') || t.includes('meikki') || t.includes('huulipuna')) return '💄';
+      if (t.includes('kauluspaita') || t.includes('paita') || t.includes('housu')) return '👔';
+      if (t.includes('kahvi') || t.includes('espresso') || t.includes('juhla mokka') || t.includes('paulig') || t.includes('presidentti')) return '☕';
+      if (t.includes('lohi') || t.includes('kirjolohi') || t.includes('tonnikala') || t.includes('silakka') || t.includes('katkarapu') || /\bkala\b/.test(t)) return '🐟';
+      if (t.includes('nakki') || t.includes('makkara') || t.includes('pekoni')) return '🌭';
+      if (t.includes('kana') || t.includes('broiler') || t.includes('kalkkuna') || t.includes('siipi')) return '🍗';
+      if (t.includes('jauheliha') || t.includes('kinkku') || /\bliha\b/.test(t)) return '🥩';
+      if (t.includes('voi') || t.includes('margariini') || t.includes('levite')) return '🧈';
+      if (t.includes('juusto') || t.includes('oltermanni') || t.includes('raejuusto') || t.includes('mozzarella')) return '🧀';
+      if (t.includes('kananmuna') || t.includes('munat')) return '🥚';
+      if (t.includes('maito') || t.includes('jugurtti') || t.includes('jogurtti') || t.includes('rahka') || t.includes('viili') || t.includes('kerma')) return '🥛';
+      if (t.includes('banaani')) return '🍌';
+      if (t.includes('mango')) return '🥭';
+      if (t.includes('omena') || t.includes('klementiini') || t.includes('mandariini') || t.includes('appelsiini') || t.includes('päärynä') || t.includes('mansikka')) return '🍎';
+      if (t.includes('sipuli')) return '🧅';
+      if (t.includes('kurpitsa')) return '🎃';
+      if (t.includes('kurkku') || t.includes('tomaatti') || t.includes('paprika') || t.includes('peruna') || t.includes('porkkana') || t.includes('salaatti')) return '🥗';
+      if (t.includes('kaurapalat') || t.includes('leipä') || t.includes('rieska') || t.includes('sämpylä') || t.includes('patonki') || t.includes('pulla') || t.includes('munkki') || t.includes('croissant')) return '🍞';
+      if (t.includes('brûlée') || t.includes('kakku') || t.includes('leivos') || t.includes('jäätelö')) return '🍰';
+      if (t.includes('suklaa') || t.includes('karkki') || t.includes('makeinen') || t.includes('keksi') || t.includes('sipsi')) return '🍫';
+      if (t.includes('olut') || t.includes('siideri') || t.includes('lonkero')) return '🍺';
+      if (t.includes('mehu') || t.includes('limu') || t.includes('limsa') || t.includes('cola') || t.includes('vissy') || t.includes('vesi')) return '🥤';
+      if (t.includes('pakaste') || t.includes('pizza')) return '🧊';
+      if (t.includes('pasta') || t.includes('makaroni') || t.includes('riisi') || t.includes('hiutale') || t.includes('puuro')) return '🍚';
+      if (t.includes('saippua') || t.includes('shampoo') || t.includes('pesuaine') || t.includes('wc-paperi') || t.includes('talouspaperi') || t.includes('hammastahna')) return '🧼';
+      if (cat.includes('hedelm') || cat.includes('vihannekset') || cat.includes('hevi')) return '🥗';
+      if (cat.includes('maito') || cat.includes('juusto')) return '🥛';
+      if (cat.includes('liha')) return '🥩';
+      if (cat.includes('leip')) return '🍞';
+      if (cat.includes('juoma')) return '🥤';
+      if (cat.includes('herk')) return '🍫';
+      if (cat.includes('kuiva')) return '🍚';
       return '🛒';
     }
 
@@ -1759,7 +1772,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216183530" defer></script>
+<script src="/hd-list.js?v=20261216183824" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
