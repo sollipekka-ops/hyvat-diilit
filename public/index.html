@@ -104,10 +104,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216180721">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216180721">
+<link rel="stylesheet" href="/hd-list.css?v=20261216181000">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216181000">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
+    window.hdCategoryBadge = function (category, title, cls) {
+      const em = (typeof getCategoryEmoji === "function")
+        ? window.hdCleanText(getCategoryEmoji(category, title))
+        : "🏷️";
+      const safe = (em || "🏷️").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return '<span class="' + (cls || "inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg shrink-0 select-none") + '" aria-hidden="true">' + safe + '</span>';
+    };
     window.hdCleanText = function (v) {
       if (v === null || v === undefined) return "";
       let s = String(v);
@@ -1729,7 +1736,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216180721" defer></script>
+<script src="/hd-list.js?v=20261216181000" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
