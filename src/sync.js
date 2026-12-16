@@ -214,6 +214,12 @@ async function fetchSokosHtml(url, state) {
 }
 
 function parseSokosProducts(html, sourceLabel) {
+  const fmtFiDate = (days) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(
+      new Date(Date.now() + days * 86400000)
+    );
+  const validFrom = fmtFiDate(0);
+  const validUntil = fmtFiDate(6);
   const m = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
   if (!m) return [];
   let nextData;
@@ -284,6 +290,8 @@ function parseSokosProducts(html, sourceLabel) {
       unit_price: null,
       condition_text,
       limit_text: null,
+      valid_from: validFrom,
+      valid_until: validUntil,
       _source: sourceLabel
     });
   }
@@ -393,6 +401,13 @@ async function pushDeals(chain, items) {
     ...scoreDeal(d)
   })).sort((a, b) => b.score - a.score);
   deals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
+  if (chain === "Sokos") {
+    let starCount = 0;
+    for (const d of deals) {
+      if (d.is_star_deal && starCount < 15) starCount++;
+      else d.is_star_deal = false;
+    }
+  }
   const push = await fetch(`${API_URL}/api/admin/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
