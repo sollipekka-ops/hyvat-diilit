@@ -104,8 +104,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
   <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216180021">
-<link rel="stylesheet" href="/hd-wow.css?v=20261216180021">
+<link rel="stylesheet" href="/hd-list.css?v=20261216180239">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216180239">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
@@ -331,7 +331,7 @@
           <h2 class="text-base font-bold tracking-tight">Ostoslista</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Ryhmitelty kauppaketjuittain</p>
         </div>
-        <button id="closeCartBtn" type="button" aria-label="Sulje ostoslista" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">âœ•</button>
+        <button id="closeCartBtn" type="button" aria-label="Sulje ostoslista" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">✕</button>
       </div>
 
       <div class="px-5 py-3.5 bg-slate-900 dark:bg-darkCard text-white border-b border-slate-800 dark:border-darkBorder flex items-center justify-between">
@@ -365,7 +365,7 @@
           <h2 class="text-base font-bold tracking-tight">Omat tärpit</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Nostaa vastaavat tarjoukset Simppeli-näkymän kärkeen</p>
         </div>
-        <button id="closeKeywordsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">âœ•</button>
+        <button id="closeKeywordsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">✕</button>
       </div>
 
       <div class="p-5 space-y-4">
@@ -397,7 +397,7 @@
           <h2 class="text-base font-bold tracking-tight">Ilmoita virheestä</h2>
           <p id="reportDealInfo" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[260px]">Tuote • Kauppa</p>
         </div>
-        <button id="closeReportBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">âœ•</button>
+        <button id="closeReportBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">✕</button>
       </div>
 
       <div class="p-5 space-y-2.5">
@@ -437,7 +437,7 @@
           <h2 class="text-base font-bold tracking-tight">Cloudflare Worker -yhteys</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Yhdistä oikeaan /api/deals -rajapintaan</p>
         </div>
-        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">âœ•</button>
+        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">✕</button>
       </div>
 
       <form id="settingsForm" class="p-5 space-y-4">
@@ -930,14 +930,14 @@
       const t = title.toLowerCase();
       if (category === 'Kahvi' || t.includes('kahvi')) return 'â˜•';
       if (t.includes('lohi') || t.includes('kala')) return 'Ãƒ°ŸŸ';
-      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Ÿâ€”';
+      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Ÿ—';
       if (category === 'Liha & Kala' || t.includes('jauheliha')) return 'ðŸ¥©';
       if (t.includes('juusto') || t.includes('oltermanni')) return 'ðŸ§€';
       if (category === 'Maito & Juusto') return 'ðŸ¥›';
       if (t.includes('banaani')) return 'Ãƒ°ŸÅ’';
       if (category === 'HeVi') return 'ðŸ¥—';
       if (t.includes('suklaa')) return 'Ãƒ°Ÿ«';
-      return 'ðŸ›’';
+      return '🛒';
     }
 
     let toastTimer = null;
@@ -1343,7 +1343,7 @@
       if (cartDeals.length === 0) {
         container.innerHTML = `
           <div class="text-center py-12 px-4">
-            <div class="text-3xl mb-2">ðŸ›’</div>
+            <div class="text-3xl mb-2">🛒</div>
             <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Ostoslistasi on tyhjä</p>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Napauta "+"-painiketta tarjouskortista lisätäksesi tuotteen tänne.</p>
           </div>
@@ -1383,7 +1383,7 @@
                           : ''
                       }
                     </div>
-                    <button type="button" onclick="toggleCartItem('${item.id}')" aria-label="Poista" class="text-slate-400 hover:text-urgentRed text-xs px-1">âœ•</button>
+                    <button type="button" onclick="toggleCartItem('${item.id}')" aria-label="Poista" class="text-slate-400 hover:text-urgentRed text-xs px-1">✕</button>
                   </div>
                 `
                   )
@@ -1706,7 +1706,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216180021" defer></script>
+<script src="/hd-list.js?v=20261216180239" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
