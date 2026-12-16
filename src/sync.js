@@ -69,7 +69,7 @@ async function scrapeUrls(browser, urls, followPattern = null) {
     page.on("response", async (resp) => {
       try {
         const ct = resp.headers()["content-type"] || "";
-        if (ct.includes("json") && /lidl|k-citymarket|k-ruoka|s-kaupat|kimbino|tarjous|kr-api|_next\/data/i.test(resp.url())) {
+        if (ct.includes("json") && /lidl|k-citymarket|k-ruoka|s-kaupat|sokos|kimbino|tarjous|kr-api|_next\/data/i.test(resp.url())) {
           const body = await resp.text();
           if (body.length > 400 && /price|hinta|offer|tarjous|product|tuote|eur|€/i.test(body)) {
             jsonChunks.push(body.slice(0, 14000));
@@ -118,11 +118,55 @@ function scoreDeal(d) {
   return { score: Math.min(100, score), is_star_deal: score >= 45, star_reason: pct > 0 ? `-${pct}% alennus` : "Viikon poiminta" };
 }
 
-async function askGemini(models, label, text) {
+async function fetchKCitymarketImages() {
+  const listRes = await fetch("https://www.kimbino.fi/k-citymarket/", {
+    headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!listRes.ok) return [];
+  const listHtml = await listRes.text();
+  const flyerPaths = [...new Set(
+    [...listHtml.matchAll(/href=["'](\/k-citymarket\/k-citymarket-[^"'#?]+)["']/gi)].map((m) => m[1])
+  )].slice(0, 2);
+
+  const imgUrls = [];
+  for (const fp of flyerPaths) {
+    const flyerUrl = "https://www.kimbino.fi" + fp;
+    const fRes = await fetch(flyerUrl, {
+      headers: { "User-Agent": UA, "Accept-Language": "fi-FI,fi;q=0.9" },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!fRes.ok) continue;
+    const fHtml = await fRes.text();
+    const matches = [...fHtml.matchAll(/https?:\/\/eu\.kimbicdn\.com\/thumbor\/[^"'\s>]+\/0x0\/[^"'\s>]+\.(?:jpg|jpeg|webp|png)/gi)]
+      .map((m) => m[0]);
+    for (const u of [...new Set(matches)]) {
+      if (!imgUrls.includes(u) && imgUrls.length < 6) imgUrls.push(u);
+    }
+  }
+
+  console.log("K-Citymarket: ladataan " + imgUrls.length + " tarjouslehden sivukuvaa");
+  const images = [];
+  for (const u of imgUrls) {
+    try {
+      const r = await fetch(u, {
+        headers: { "User-Agent": UA, "Referer": "https://www.kimbino.fi/" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!r.ok) continue;
+      const mimeType = (r.headers.get("content-type") || "image/webp").split(";")[0].trim();
+      const data = Buffer.from(await r.arrayBuffer()).toString("base64");
+      images.push({ mimeType, data });
+    } catch {}
+  }
+  return images;
+}
+
+async function askGemini(models, label, text, images = []) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
   const dealType = label === "Sokos" ? "kampanja-, kosmetiikka-, koti-, pukeutumis- ja päivittäistavaratarjoukset" : "ruoka- ja päivittäistavaratarjoukset";
-  const prompt = `Poimi tekstistä tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
+  const prompt = `Poimi tekstistä, kuvista tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -132,7 +176,7 @@ async function askGemini(models, label, text) {
           headers: { "Content-Type": "application/json" },
           signal: AbortSignal.timeout(55000),
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts: [{ text: prompt }, ...images.map((img) => ({ inlineData: { mimeType: img.mimeType, data: img.data } }))] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
           })
         });
@@ -199,26 +243,18 @@ async function main() {
     await sleep(2500);
 
     try {
-      const kText = await scrapeUrls(
-        browser,
-        [
-          "https://www.k-ruoka.fi/tarjoukset",
-          "https://www.k-ruoka.fi/kauppa/k-citymarket-jumbo/tarjoukset",
-          "https://www.k-ruoka.fi/kauppa/k-citymarket-salo/tarjoukset"
-        ],
-        /(k-ruoka\.fi\/(tarjoukset|kauppa\/k-citymarket[^"'#?]*\/tarjoukset))/i
-      );
-      let kItems = kText.length > 200 ? await askGemini(models, "K-Citymarket", kText) : [];
-      if (!Array.isArray(kItems) || kItems.length === 0) {
-        console.log("K-Citymarket: ensisijainen haku tyhjä, kokeillaan K-Citymarket-myymäläsivuja...");
-        const fallbackK = await scrapeUrls(
-          browser,
-          ["https://www.k-ruoka.fi/kauppa/k-citymarket-jumbo", "https://www.k-ruoka.fi/kauppa/k-citymarket-ruoholahti"],
-          null
+      const kImages = await fetchKCitymarketImages();
+      if (kImages.length > 0) {
+        const kItems = await askGemini(
+          models,
+          "K-Citymarket",
+          "Poimi kaikki elintarvike- ja päivittäistavaratarjoukset sekä euromääräiset hinnat liitteenä olevista K-Citymarketin tarjouslehden sivuista.",
+          kImages
         );
-        if (fallbackK.length > 200) kItems = await askGemini(models, "K-Citymarket", fallbackK);
+        await pushDeals("K-Citymarket", kItems);
+      } else {
+        console.warn("K-Citymarket: tarjouslehden kuvia ei löytynyt");
       }
-      await pushDeals("K-Citymarket", kItems);
     } catch (e) { console.error("K-Citymarket virhe:", e.message); }
 
     await sleep(2500);
@@ -238,11 +274,10 @@ async function main() {
       const sokosText = await scrapeUrls(
         browser,
         [
-          "https://www.sokos.fi/kampanjat",
-          "https://www.sokos.fi/tarjoukset",
-          "https://www.sokos.fi/fi/fi/kampanjat"
+          "https://www.sokos.fi/kategoria/kampanjat",
+          "https://www.sokos.fi/kampanjat/outlet"
         ],
-        /(sokos\.fi\/(fi\/fi\/)?(kampanjat|tarjoukset))/i
+        null
       );
       if (sokosText.length > 200) {
         await pushDeals("Sokos", await askGemini(models, "Sokos", sokosText));
