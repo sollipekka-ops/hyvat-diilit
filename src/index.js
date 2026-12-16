@@ -114,31 +114,67 @@ async function handleReport(request, env) {
 }
 
 async function handleAdminSync(request, env) {
-  if (!env.SYNC_SECRET || request.headers.get("Authorization") !== `Bearer ${env.SYNC_SECRET}`) {
-    return json({ error: "Unauthorized" }, 401);
-  }
-  const { chain, deals } = (await request.json().catch(() => null)) || {};
-  if (!chain || !Array.isArray(deals) || deals.length === 0) return json({ error: "TyhjÃ¤ data" }, 400);
+  try {
+    if (!env.SYNC_SECRET || request.headers.get("Authorization") !== `Bearer ${env.SYNC_SECRET}`) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+    const { chain, deals } = (await request.json().catch(() => null)) || {};
+    if (!chain || !Array.isArray(deals) || deals.length === 0) return json({ error: "Tyhjä data" }, 400);
 
-  const now = new Date().toISOString();
-  const stmts = [env.DB.prepare(`DELETE FROM deals WHERE chain = ?`).bind(chain)];
-  const ins = env.DB.prepare(
-    `INSERT INTO deals (id, chain, title, category, price, regular_price, discount_pct, unit_price, condition_text, limit_text, valid_from, valid_until, score, is_star_deal, star_reason, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  );
-  for (const d of deals) {
-    stmts.push(ins.bind(
-      d.id, chain, d.title, d.category || "Muut", d.price, d.regular_price ?? null,
-      d.discount_pct ?? 0, d.unit_price ?? null, d.condition_text ?? null, d.limit_text ?? null,
-      d.valid_from, d.valid_until, d.score ?? 0, d.is_star_deal ? 1 : 0, d.star_reason ?? null, now
-    ));
+    const now = new Date().toISOString();
+    const today = getHelsinkiDate();
+    const cleanDeals = deals.slice(0, 200).map((d, i) => ({
+      id: String(d.id || `${chain.toLowerCase()}-${Date.now()}-${i}`),
+      title: String(d.title || "Tarjous").slice(0, 200),
+      category: String(d.category || "Muut"),
+      price: Number.isFinite(Number(d.price)) ? Number(d.price) : 0,
+      regular_price: d.regular_price !== null && d.regular_price !== undefined && Number.isFinite(Number(d.regular_price))
+        ? Number(d.regular_price)
+        : null,
+      discount_pct: Number.isFinite(Number(d.discount_pct)) ? Math.round(Number(d.discount_pct)) : 0,
+      unit_price: d.unit_price ? String(d.unit_price) : null,
+      condition_text: d.condition_text ? String(d.condition_text) : null,
+      limit_text: d.limit_text ? String(d.limit_text) : null,
+      valid_from: String(d.valid_from || today),
+      valid_until: String(d.valid_until || today),
+      score: Number.isFinite(Number(d.score)) ? Math.round(Number(d.score)) : 0,
+      is_star_deal: d.is_star_deal ? 1 : 0,
+      star_reason: d.star_reason ? String(d.star_reason) : null,
+    }));
+
+    const stmts = [env.DB.prepare(`DELETE FROM deals WHERE chain = ?`).bind(chain)];
+    const ROW_CHUNK = 5;
+    const rowPlaceholders = "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+    for (let i = 0; i < cleanDeals.length; i += ROW_CHUNK) {
+      const chunk = cleanDeals.slice(i, i + ROW_CHUNK);
+      const valuesSql = chunk.map(() => rowPlaceholders).join(", ");
+      const binds = [];
+      for (const d of chunk) {
+        binds.push(
+          d.id, chain, d.title, d.category, d.price, d.regular_price,
+          d.discount_pct, d.unit_price, d.condition_text, d.limit_text,
+          d.valid_from, d.valid_until, d.score, d.is_star_deal, d.star_reason, now
+        );
+      }
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO deals (id, chain, title, category, price, regular_price, discount_pct, unit_price, condition_text, limit_text, valid_from, valid_until, score, is_star_deal, star_reason, updated_at)
+           VALUES ${valuesSql}`
+        ).bind(...binds)
+      );
+    }
+
+    stmts.push(
+      env.DB.prepare(
+        `INSERT INTO sync_meta (chain, last_success_at, deal_count) VALUES (?, ?, ?)
+         ON CONFLICT(chain) DO UPDATE SET last_success_at = excluded.last_success_at, deal_count = excluded.deal_count`
+      ).bind(chain, now, cleanDeals.length)
+    );
+
+    await env.DB.batch(stmts);
+    return json({ ok: true, chain, inserted: cleanDeals.length, updated_at: now });
+  } catch (err) {
+    return json({ error: String(err?.message || err), stack: String(err?.stack || "").slice(0, 400) }, 500);
   }
-  stmts.push(
-    env.DB.prepare(
-      `INSERT INTO sync_meta (chain, last_success_at, deal_count) VALUES (?, ?, ?)
-       ON CONFLICT(chain) DO UPDATE SET last_success_at = excluded.last_success_at, deal_count = excluded.deal_count`
-    ).bind(chain, now, deals.length)
-  );
-  await env.DB.batch(stmts);
-  return json({ ok: true, chain, inserted: deals.length, updated_at: now });
 }
