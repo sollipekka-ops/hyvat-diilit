@@ -15,48 +15,128 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-(function () {
-  if (typeof window.hdCleanText !== "function") {
-    window.hdCleanText = function (v) {
-      if (v === null || v === undefined) return "";
-      var s = String(v);
-      var pairs = [
-        ["ÃƒÂ¤", "ä"],
-        ["ÃƒÂ¶", "ö"],
-        ["ÃÂ¥", "å"],
-        ["Ã¤", "ä"],
-        ["Ã¶", "ö"],
-        ["Ã¥", "å"],
-        ["Ã„", "Ä"],
-        ["Ã–", "Ö"],
-        ["Ã…", "Å"],
-        ["â€“", "–"],
-        ["â€”", "—"],
-        ["â€¢", "•"],
-        ["â€¦", "…"],
-        ["â‚¬", "€"],
-        ["ðŸ›’", "🛒"],
-        ["âœ•", "✕"],
-        ["âœ“", "✓"],
-        ["Ã‚", ""]
-      ];
-      for (var i = 0; i < pairs.length; i++) {
-        s = s.split(pairs[i][0]).join(pairs[i][1]);
-      }
-      return s.replace(/�+/g, "").replace(/s+/g, " ").trim();
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            lightBg: '#F2F2F7',
+            darkBg: '#000000',
+            darkCard: '#1C1C1E',
+            darkBorder: '#2C2C2E',
+            starGold: '#FF9F0A',
+            dealGreen: '#34C759',
+            urgentRed: '#FF3B30',
+            chainK: '#FF6600',
+            chainS: '#00A651',
+            chainLidl: '#0050AA',
+            chainSokos: '#E30613',
+          },
+        },
+      },
     };
-  }
-  if (typeof window.hdCategoryBadge !== "function") {
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    *, *::before, *::after, button, input, select, textarea { font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body, *, *::before, *::after, button, input, select, textarea { font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      padding-bottom: max(4rem, env(safe-area-inset-bottom));
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Apple-tyylinen segmented control myös JS:n päivittäessä luokkia */
+    #tabSimppeli,
+    #tabTaysi {
+      font-size: 15px !important;
+      line-height: 1.25 !important;
+      font-weight: 600 !important;
+      letter-spacing: -0.01em;
+      padding-top: 9px !important;
+      padding-bottom: 9px !important;
+      border-radius: 10px !important;
+    }
+
+    /* Korttien pehmeä painallustuntuma ja selkeät reunaviivat */
+    .apple-card {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+    .dark .apple-card {
+      box-shadow: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+  <link rel="manifest" href="/manifest-hd.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
+  <link rel="apple-touch-icon" href="/hd-icon-192.png">
+<link rel="stylesheet" href="/hd-list.css?v=20261216182046">
+<link rel="stylesheet" href="/hd-wow.css?v=20261216182046">
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
+<script>
     window.hdCategoryBadge = function (category, title, cls) {
-      var em = (typeof getCategoryEmoji === "function")
+      const em = (typeof getCategoryEmoji === "function")
         ? window.hdCleanText(getCategoryEmoji(category, title))
         : "🏷️";
-      var safe = (em || "🏷️").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      return '<span class="' + (cls || "inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg shrink-0 select-none") + '" aria-hidden="true">' + safe + "</span>";
+      const safe = (em || "🏷️").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return '<span class="' + (cls || "inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg shrink-0 select-none") + '" aria-hidden="true">' + safe + '</span>';
     };
-  }
-})();
-</script>
+    window.hdCleanText = function (v) {
+      if (v === null || v === undefined) return "";
+      let s = String(v);
+      const map = [
+        ["ÃƒÂ¤", "ä"], ["ÃƒÂ¶", "ö"], ["ÃƒÂ¥", "å"],
+        ["Ã¤", "ä"], ["Ã¶", "ö"], ["Ã¥", "å"],
+        ["Ã„", "Ä"], ["Ã–", "Ö"], ["Ã…", "Å"],
+        ["â€“", "–"], ["â€”", "—"], ["â€¢", "•"],
+        ["â€¦", "…"], ["â‚¬", "€"], ["ðŸ›’", "🛒"],
+        ["âœ•", "✕"], ["âœ“", "✓"], ["Ã‚", ""]
+      ];
+      for (const [k, val] of map) s = s.split(k).join(val);
+      return s.replace(/�+/g, "").replace(/s+/g, " ").trim();
+    };
+    window.hdDealImgHtml = function (obj, cls) {
+      const src = obj && (obj.image_url || obj.image || obj.img) ? String(obj.image_url || obj.image || obj.img).trim() : "";
+      if (!src || !/^https?:///i.test(src)) return "";
+      const alt = window.hdCleanText((obj && (obj.title || obj.name)) || "").replace(/"/g, "&quot;");
+      const safeSrc = src.replace(/"/g, "&quot;");
+      return '<img src="' + safeSrc + '" alt="' + alt + '" loading="lazy" class="' + (cls || "w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100 dark:bg-slate-800") + '" onerror="this.style.display=\'none\'" />';
+    };
+  </script>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -430,6 +510,1195 @@
   <!-- ========================================== -->
   <!-- SOVELLUKSEN LOGIIKKA (JavaScript)          -->
   <!-- ========================================== -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // ASETUKSET: Aseta oman Cloudflare Workerisi osoite tähän, kun julkaiset
+    // sovelluksen (esim. "https://hyvat-diilit-api.omatunnus.workers.dev").
+    // Kun tämä on tyhjä "", sovellus käynnistyy demo-tilassa, ja osoitteen voi
+    // syöttä myös suoraan sovelluksen Asetukset-ikkunasta.
+    // =========================================================================
+    const DEFAULT_API_BASE_URL = "https://hyvat-diilit-api.s-ollipekka.workers.dev";
+
+    const STORAGE_KEYS = {
+      THEME: 'hd_v2_theme',
+      CITY: 'hd_v2_city',
+      KEYWORDS: 'hd_v2_keywords',
+      CART: 'hd_v2_cart',
+      API_URL: 'hd_v2_api_url',
+    };
+
+    const TODAY_ISO = '2026-12-15';
+
+    // Kaupunkien koordinaatit ja lähikaupat demo-tilan Haversine-laskentaa varten
+    const CITIES = {
+      Automaattinen: {
+        label: 'Salo', lat: 60.3831, lon: 23.1338,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Salo', city: 'Salo', lat: 60.3852, lon: 23.1285 },
+          'Prisma': { name: 'Prisma Halikko', city: 'Salo', lat: 60.3985, lon: 23.0760 },
+          'S-Market': { name: 'S-Market Plaza', city: 'Salo', lat: 60.3838, lon: 23.1322 },
+          'Lidl': { name: 'Lidl Salo', city: 'Salo', lat: 60.3878, lon: 23.1225 },
+        }
+      },
+      Vantaa: {
+        label: 'Vantaa', lat: 60.2934, lon: 25.0378,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Jumbo', city: 'Vantaa', lat: 60.2908, lon: 24.9665 },
+          'Prisma': { name: 'Prisma Tikkurila', city: 'Vantaa', lat: 60.2921, lon: 25.0441 },
+          'S-Market': { name: 'S-Market Tikkurila', city: 'Vantaa', lat: 60.2950, lon: 25.0365 },
+          'Lidl': { name: 'Lidl Tikkurila', city: 'Vantaa', lat: 60.2902, lon: 25.0330 },
+        'Sokos': { name: 'Sokos Jumbo', city: 'Vantaa', lat: 60.2925, lon: 24.9648 },
+        }
+      },
+      Helsinki: {
+        label: 'Helsinki', lat: 60.1699, lon: 24.9384,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Ruoholahti', city: 'Helsinki', lat: 60.1636, lon: 24.9125 },
+          'Prisma': { name: 'Prisma Tripla', city: 'Helsinki', lat: 60.1982, lon: 24.9317 },
+          'S-Market': { name: 'S-Market Sokos', city: 'Helsinki', lat: 60.1710, lon: 24.9380 },
+          'Lidl': { name: 'Lidl Kamppi', city: 'Helsinki', lat: 60.1691, lon: 24.9331 },
+        'Sokos': { name: 'Sokos Helsinki', city: 'Helsinki', lat: 60.1712, lon: 24.9412 },
+        }
+      },
+      Tampere: {
+        label: 'Tampere', lat: 61.4978, lon: 23.7610,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Turtola', city: 'Tampere', lat: 61.4770, lon: 23.8165 },
+          'Prisma': { name: 'Prisma Kaleva', city: 'Tampere', lat: 61.4988, lon: 23.7990 },
+          'S-Market': { name: 'S-Market Pendolino', city: 'Tampere', lat: 61.4985, lon: 23.7735 },
+          'Lidl': { name: 'Lidl Hämeenkatu', city: 'Tampere', lat: 61.4981, lon: 23.7625 },
+        'Sokos': { name: 'Sokos Tampere', city: 'Tampere', lat: 61.4982, lon: 23.7638 },
+        }
+      },
+      Turku: {
+        label: 'Turku', lat: 60.4518, lon: 22.2666,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Kupittaa', city: 'Turku', lat: 60.4480, lon: 22.2905 },
+          'Prisma': { name: 'Prisma Itäharju', city: 'Turku', lat: 60.4510, lon: 22.3120 },
+          'S-Market': { name: 'S-Market Wiklund', city: 'Turku', lat: 60.4512, lon: 22.2675 },
+          'Lidl': { name: 'Lidl Keskusta', city: 'Turku', lat: 60.4501, lon: 22.2610 },
+        'Sokos': { name: 'Sokos Wiklund', city: 'Turku', lat: 60.4514, lon: 22.2672 },
+        }
+      },
+      Salo: {
+        label: 'Salo', lat: 60.3831, lon: 23.1338,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Salo', city: 'Salo', lat: 60.3852, lon: 23.1285 },
+          'Prisma': { name: 'Prisma Halikko', city: 'Salo', lat: 60.3985, lon: 23.0760 },
+          'S-Market': { name: 'S-Market Plaza', city: 'Salo', lat: 60.3838, lon: 23.1322 },
+          'Lidl': { name: 'Lidl Salo', city: 'Salo', lat: 60.3878, lon: 23.1225 },
+        }
+      },
+      Oulu: {
+        label: 'Oulu', lat: 65.0121, lon: 25.4651,
+        stores: {
+          'K-Citymarket': { name: 'K-Citymarket Raksila', city: 'Oulu', lat: 65.0110, lon: 25.4895 },
+          'Prisma': { name: 'Prisma Raksila', city: 'Oulu', lat: 65.0115, lon: 25.4910 },
+          'S-Market': { name: 'S-Market Valkea', city: 'Oulu', lat: 65.0118, lon: 25.4715 },
+          'Lidl': { name: 'Lidl Keskusta', city: 'Oulu', lat: 65.0140, lon: 25.4690 },
+        'Sokos': { name: 'Sokos Oulu', city: 'Oulu', lat: 65.0124, lon: 25.4718 },
+        }
+      }
+    };
+
+    // Realistinen suomalainen fallback-demodata täsmälleen Workerin JSON-skeemassa
+    const DEMO_DEALS_RAW = [
+      {
+        id: 'kcm-w51-juhlamokka',
+        chain: 'K-Citymarket',
+        title: 'Paulig Juhla Mokka kahvi 500 g',
+        category: 'Kahvi',
+        price: 3.99,
+        regular_price: 6.49,
+        discount_pct: 39,
+        unit_price: '7,98 €/kg',
+        condition_text: 'Plussa-kortilla',
+        limit_text: 'Max 2 pkt / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 96,
+        is_star_deal: true,
+        star_reason: 'Huippuhinta kahville • Sisänheittotarjous',
+        is_last_day: false,
+      },
+      {
+        id: 'prisma-w51-lohi',
+        chain: 'Prisma',
+        title: 'Tuore kirjolohifilee C-leikattu',
+        category: 'Liha & Kala',
+        price: 9.90,
+        regular_price: 16.90,
+        discount_pct: 41,
+        unit_price: '9,90 €/kg',
+        condition_text: 'S-Etukortilla',
+        limit_text: 'Max 2 fileetä / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-15',
+        score: 95,
+        is_star_deal: true,
+        star_reason: 'Huippuhinta lohelle • Iso alennus (-41 %)',
+        is_last_day: true,
+      },
+      {
+        id: 'lidl-w51-kana',
+        chain: 'Lidl',
+        title: 'Kariniemen Kananpojan fileesuikale 300 g',
+        category: 'Liha & Kala',
+        price: 2.49,
+        regular_price: 3.99,
+        discount_pct: 38,
+        unit_price: '8,30 €/kg',
+        condition_text: 'Lidl Plus',
+        limit_text: 'Max 3 rs / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-17',
+        score: 90,
+        is_star_deal: true,
+        star_reason: 'Halpa kilohinta kanalle • Sisänheittotarjous',
+        is_last_day: false,
+      },
+      {
+        id: 'smarket-w51-jauheliha',
+        chain: 'S-Market',
+        title: 'Atria Naudan jauheliha 10 % 400 g',
+        category: 'Liha & Kala',
+        price: 3.29,
+        regular_price: 4.89,
+        discount_pct: 33,
+        unit_price: '8,23 €/kg',
+        condition_text: 'S-Etukortilla',
+        limit_text: 'Max 2 rs / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-16',
+        score: 88,
+        is_star_deal: true,
+        star_reason: 'Halpa kilohinta jauhelihalle • -33 %',
+        is_last_day: false,
+      },
+      {
+        id: 'kcm-w51-oltermanni',
+        chain: 'K-Citymarket',
+        title: 'Valio Oltermanni kermajuusto 1 kg',
+        category: 'Maito & Juusto',
+        price: 5.99,
+        regular_price: 8.89,
+        discount_pct: 33,
+        unit_price: '5,99 €/kg',
+        condition_text: 'Plussa-kortilla',
+        limit_text: 'Max 2 kpl / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 87,
+        is_star_deal: true,
+        star_reason: 'Halpa kilohinta juustolle • Sisänheittotarjous',
+        is_last_day: false,
+      },
+      {
+        id: 'prisma-w51-ikaffe',
+        chain: 'Prisma',
+        title: 'Oatly iKaffe kaurajuoma 1 l',
+        category: 'Maito & Juusto',
+        price: 1.59,
+        regular_price: 2.59,
+        discount_pct: 39,
+        unit_price: '1,59 €/l',
+        condition_text: 'Kaikille',
+        limit_text: 'Max 4 tlk / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 86,
+        is_star_deal: true,
+        star_reason: 'Halpa kaurajuoma • -39 %',
+        is_last_day: false,
+      },
+      {
+        id: 'lidl-w51-banaani',
+        chain: 'Lidl',
+        title: 'Banaani 1. lk irtomyynti',
+        category: 'HeVi',
+        price: 0.99,
+        regular_price: 1.69,
+        discount_pct: 41,
+        unit_price: '0,99 €/kg',
+        condition_text: 'Kaikille',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-15',
+        score: 82,
+        is_star_deal: true,
+        star_reason: 'Iso alennus (-41 %)',
+        is_last_day: true,
+      },
+      {
+        id: 'kcm-w51-fazer',
+        chain: 'K-Citymarket',
+        title: 'Fazer Sininen maitosuklaalevy 200 g',
+        category: 'Muut',
+        price: 2.29,
+        regular_price: 3.69,
+        discount_pct: 38,
+        unit_price: '11,45 €/kg',
+        condition_text: 'Plussa-kortilla',
+        limit_text: 'Max 3 levyä / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 79,
+        is_star_deal: true,
+        star_reason: 'Sisänheittotarjous • -38 %',
+        is_last_day: false,
+      },
+      {
+        id: 'lidl-w51-presidentti',
+        chain: 'Lidl',
+        title: 'Paulig Presidentti kahvi 500 g',
+        category: 'Kahvi',
+        price: 4.49,
+        regular_price: 6.99,
+        discount_pct: 36,
+        unit_price: '8,98 €/kg',
+        condition_text: 'Lidl Plus',
+        limit_text: 'Max 2 pkt / talous',
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-17',
+        score: 84,
+        is_star_deal: true,
+        star_reason: 'Huippuhinta kahville • -36 %',
+        is_last_day: false,
+      },
+      // Tavallisia -10 % tarjouksia (näkyvät vain Täysi-näkymässä)
+      {
+        id: 'smarket-w51-jogurtti',
+        chain: 'S-Market',
+        title: 'Valio A+ maustamaton jogurtti 1 kg',
+        category: 'Maito & Juusto',
+        price: 2.15,
+        regular_price: 2.39,
+        discount_pct: 10,
+        unit_price: '2,15 €/kg',
+        condition_text: 'Kaikille',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 18,
+        is_star_deal: false,
+        star_reason: null,
+        is_last_day: false,
+      },
+      {
+        id: 'kcm-w51-ruispalat',
+        chain: 'K-Citymarket',
+        title: 'Vaasan Ruispalat 12 kpl 660 g',
+        category: 'Muut',
+        price: 2.39,
+        regular_price: 2.69,
+        discount_pct: 11,
+        unit_price: '3,62 €/kg',
+        condition_text: 'Plussa-kortilla',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 20,
+        is_star_deal: false,
+        star_reason: null,
+        is_last_day: false,
+      },
+      {
+        id: 'prisma-w51-pasta',
+        chain: 'Prisma',
+        title: 'Barilla Spaghetti n.5 500 g',
+        category: 'Muut',
+        price: 1.69,
+        regular_price: 1.89,
+        discount_pct: 11,
+        unit_price: '3,38 €/kg',
+        condition_text: 'Kaikille',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 19,
+        is_star_deal: false,
+        star_reason: null,
+        is_last_day: false,
+      },
+      {
+        id: 'lidl-w51-kurkku',
+        chain: 'Lidl',
+        title: 'Kotimainen kurkku irtomyynti',
+        category: 'HeVi',
+        price: 2.79,
+        regular_price: 3.19,
+        discount_pct: 13,
+        unit_price: '2,79 €/kg',
+        condition_text: 'Kaikille',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-17',
+        score: 22,
+        is_star_deal: false,
+        star_reason: null,
+        is_last_day: false,
+      },
+      {
+        id: 'smarket-w51-mehu',
+        chain: 'S-Market',
+        title: 'Tropicana appelsiinitäysmehu 900 ml',
+        category: 'Muut',
+        price: 3.49,
+        regular_price: 3.89,
+        discount_pct: 10,
+        unit_price: '3,88 €/l',
+        condition_text: 'S-Etukortilla',
+        limit_text: null,
+        valid_from: '2026-12-14',
+        valid_until: '2026-12-20',
+        score: 17,
+        is_star_deal: false,
+        star_reason: null,
+        is_last_day: false,
+      },
+    ];
+
+    // =========================================================================
+    // SOVELLUKSEN TILA
+    // =========================================================================
+    const state = {
+      apiBaseUrl: (localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_BASE_URL).replace(/\/+$/, ''),
+      isLive: false,
+      isLoading: false,
+      lastUpdated: null,
+      view: 'simppeli', // 'simppeli' | 'taysi'
+      city: localStorage.getItem(STORAGE_KEYS.CITY) || 'Automaattinen',
+      userCoords: null, // { lat, lon }
+      deals: [],
+      keywords: JSON.parse(localStorage.getItem(STORAGE_KEYS.KEYWORDS) || '["Kahvi", "Kana", "Jauheliha", "Kaurajuoma", "Juusto"]'),
+      cart: JSON.parse(localStorage.getItem(STORAGE_KEYS.CART) || '[]'), // [{ id, checked }]
+      reportingDeal: null,
+      filters: {
+        search: '',
+        chain: 'Kaikki',
+        category: 'Kaikki',
+        sort: 'score',
+      },
+    };
+
+    // =========================================================================
+    // APUFUNKTIOT
+    // =========================================================================
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatPrice(num) {
+      return Number(num || 0).toFixed(2).replace('.', ',') + ' €';
+    }
+
+    function formatDistance(km) {
+      if (km === null || km === undefined || Number.isNaN(km)) return '';
+      if (km < 1) return `${Math.round(km * 1000)} m`;
+      return `${Number(km).toFixed(1).replace('.', ',')} km`;
+    }
+
+    function formatDateFi(isoDate) {
+      if (!isoDate) return '';
+      const clean = String(isoDate).slice(0, 10);
+      const parts = clean.split('-');
+      if (parts.length !== 3) return isoDate;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (Number.isNaN(d.getTime())) return isoDate;
+      const days = ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'];
+      return `${days[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`;
+    }
+
+    function formatValidityText(deal) {
+      const from = deal?.valid_from ? String(deal.valid_from).slice(0, 10) : '';
+      const until = deal?.valid_until ? String(deal.valid_until).slice(0, 10) : '';
+      if (!until && !from) return 'Voimassaolo ei tiedossa';
+      if (!until && from) return `Alkaen ${formatDateFi(from)}`;
+      const untilLabel = formatDateFi(until);
+      const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      if (deal?.is_last_day || until === todayIso) {
+        return `Viimeinen päivä (${untilLabel})`;
+      }
+      if (from && from !== until) {
+        if (from > todayIso) {
+          return `Alkaa ${formatDateFi(from)} – ${untilLabel}`;
+        }
+        return `Voimassa ${formatDateFi(from)} – ${untilLabel}`;
+      }
+      return `Voimassa ${untilLabel} asti`;
+    }
+
+    function formatTimestampFi(isoStr) {
+      if (!isoStr) return 'äskettäin';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return 'äskettäin';
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${d.getDate()}.${d.getMonth() + 1}. klo ${hh}:${mm}`;
+    }
+
+    function getChainDotClass(chain) {
+      const c = (chain || '').toLowerCase();
+      if (c.includes('k-')) return 'bg-chainK';
+      if (c.includes('prisma') || c.includes('s-market')) return 'bg-chainS';
+      if (c.includes('lidl')) return 'bg-chainLidl';
+      if (c.includes('sokos')) return 'bg-chainSokos';
+      return 'bg-slate-400';
+    }
+
+    function getCategoryEmoji(category, title = '') {
+      const t = title.toLowerCase();
+      if (category === 'Kahvi' || t.includes('kahvi')) return '☕';
+      if (t.includes('lohi') || t.includes('kala')) return 'Ãƒ°ŸŸ';
+      if (t.includes('kana') || t.includes('broiler')) return 'Ãƒ°Ÿ—';
+      if (category === 'Liha & Kala' || t.includes('jauheliha')) return '🥩';
+      if (t.includes('juusto') || t.includes('oltermanni')) return '🧀';
+      if (category === 'Maito & Juusto') return '🥛';
+      if (t.includes('banaani')) return 'Ãƒ°ŸŒ';
+      if (category === 'HeVi') return '🥗';
+      if (t.includes('suklaa')) return 'Ãƒ°Ÿ«';
+      return '🛒';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    }
+
+    function getActiveOriginCoords() {
+      if (state.userCoords) return state.userCoords;
+      const c = CITIES[state.city] || CITIES.Automaattinen;
+      return { lat: c.lat, lon: c.lon };
+    }
+
+    // =========================================================================
+    // CLOUDFLARE WORKER -HAKU + FALLBACK DEMODATAAN
+    // =========================================================================
+    function buildDemoDeals() {
+      const cityObj = CITIES[state.city] || CITIES.Automaattinen;
+      const origin = getActiveOriginCoords();
+
+      return DEMO_DEALS_RAW.map((d) => {
+        const store = cityObj.stores[d.chain];
+        const distKm = store ? haversineKm(origin.lat, origin.lon, store.lat, store.lon) : 1.4;
+        return {
+          ...d,
+          nearest_store: {
+            name: store ? store.name : d.chain,
+            city: store ? store.city : cityObj.label,
+            distance_km: Math.round(distKm * 10) / 10,
+          },
+        };
+      });
+    }
+
+    async function loadDeals() {
+      setLoading(true);
+      const origin = getActiveOriginCoords();
+
+      if (state.apiBaseUrl) {
+        try {
+          const params = new URLSearchParams({
+            mode: 'taysi',
+            lat: origin.lat.toFixed(5),
+            lon: origin.lon.toFixed(5),
+            radius: '15',
+          });
+          if (state.city !== 'Automaattinen') {
+            params.set('city', state.city);
+          }
+
+          const res = await fetch(`${state.apiBaseUrl}/api/deals?${params.toString()}`, {
+            headers: { Accept: 'application/json' },
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          if (!Array.isArray(data.deals)) {
+            throw new Error('Virheellinen API-vastaus');
+          }
+
+          state.deals = data.deals;
+          state.isLive = true;
+          state.lastUpdated = data.meta?.last_updated || null;
+          setLoading(false);
+          renderAll();
+          return;
+        } catch (err) {
+          console.warn('Worker-haku epäonnistui, siirrytään demo-dataan:', err.message);
+          showToast('Worker-yhteys epäonnistui – näytetään demo-data');
+        }
+      }
+
+      // Fallback demo-dataan
+      state.deals = buildDemoDeals();
+      state.isLive = false;
+      state.lastUpdated = null;
+      setLoading(false);
+      renderAll();
+    }
+
+    function setLoading(loading) {
+      state.isLoading = loading;
+      document.getElementById('loadingSkeleton').classList.toggle('hidden', !loading);
+      if (loading) {
+        document.getElementById('viewSimppeli').classList.add('hidden');
+        document.getElementById('viewTaysi').classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // KORTTIEN RENDERÖINTI
+    // =========================================================================
+    function renderDealCard(deal, mode = 'simppeli') {
+      const inCart = state.cart.some((i) => i.id === deal.id);
+      const isTaysi = mode === 'taysi';
+      const dotClass = getChainDotClass(deal.chain);
+      const emoji = getCategoryEmoji(deal.category, deal.title);
+      const distText = deal.nearest_store?.distance_km != null ? formatDistance(deal.nearest_store.distance_km) : '';
+      const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      const untilIso = deal?.valid_until ? String(deal.valid_until).slice(0, 10) : '';
+      const isUrgent = Boolean(deal.is_last_day) || (untilIso !== '' && untilIso === todayIso);
+      const validityText = formatValidityText(deal);
+      const showConditionInline = !isTaysi && deal.condition_text;
+      const showRegular = deal.regular_price != null && Number(deal.regular_price) > Number(deal.price);
+
+      const calendarSvg = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path stroke-linecap="round" d="M8 2.5v3M16 2.5v3M3 9.5h18" />
+      </svg>`;
+
+      return `
+        <article class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-4 border ${
+          deal.is_star_deal && isTaysi
+            ? 'border-[#FF9F0A]/45 dark:border-[#FF9F0A]/40'
+            : 'border-black/[0.06] dark:border-white/[0.09]'
+        } transition-colors">
+          <!-- Ylärivi: Kauppaketju + etäisyys + alennusprosentti -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-semibold bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}"></span>
+                <span>${deal.chain}</span>
+                ${distText ? `<span class="text-[#8E8E93]">·</span><span class="tabular-nums font-medium text-[#636366] dark:text-[#AEAEB2]">${distText}</span>` : ''}
+              </span>
+            </div>
+            ${
+              deal.discount_pct > 0
+                ? `<span class="tabular-nums text-[13px] font-bold px-2.5 py-1 rounded-full bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#1D7F37] dark:text-[#30D158] shrink-0">-${deal.discount_pct} %</span>`
+                : ''
+            }
+          </div>
+
+          <!-- Päärivi: Kuvake + otsikko + selkeä iso hinta -->
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-[14px] bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[24px] shrink-0 select-none">
+              ${emoji}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <h3 class="text-[16.5px] sm:text-[17px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7] leading-[1.3] tracking-[-0.015em]">
+                ${window.hdCleanText(deal.title)}
+              </h3>
+
+              ${
+                deal.is_star_deal && deal.star_reason
+                  ? `<p class="text-[13px] font-medium text-[#A85500] dark:text-[#FFD60A] mt-1 leading-snug">★ ${deal.star_reason}</p>`
+                  : ''
+              }
+
+              ${
+                showConditionInline
+                  ? `<p class="text-[12.5px] font-medium text-[#636366] dark:text-[#AEAEB2] mt-1">${deal.condition_text}</p>`
+                  : ''
+              }
+            </div>
+
+            <div class="text-right shrink-0 pl-1">
+              <div class="text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] tabular-nums leading-none text-[#1C1C1E] dark:text-white">
+                ${formatPrice(deal.price)}
+              </div>
+              ${
+                showRegular
+                  ? `<div class="text-[13px] font-medium text-[#8E8E93] line-through tabular-nums mt-1.5">${formatPrice(deal.regular_price)}</div>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          ${
+            isTaysi
+              ? `
+            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px]">
+              ${deal.unit_price ? `<span class="tabular-nums font-semibold px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#3A3A3C] dark:text-[#E5E5EA]">${deal.unit_price}</span>` : ''}
+              ${deal.condition_text ? `<span class="font-medium px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#3A3A3C] dark:text-[#E5E5EA]">${deal.condition_text}</span>` : ''}
+              ${deal.limit_text ? `<span class="font-medium px-2.5 py-1 rounded-[8px] bg-[#FF9F0A]/15 text-[#A85500] dark:text-[#FFD60A]">${deal.limit_text}</span>` : ''}
+              <span class="tabular-nums font-medium px-2.5 py-1 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#636366] dark:text-[#AEAEB2]">${deal.score} p</span>
+            </div>
+          `
+              : ''
+          }
+
+          <!-- Alarivi: Voimassaolopäivä selkeästi näkyvissä + toiminnot -->
+          <div class="mt-3.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.09] flex items-center justify-between gap-2.5">
+            <div class="inline-flex items-center gap-1.5 min-w-0 ${
+              isUrgent
+                ? 'px-2.5 py-1 rounded-full bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 text-[#C80014] dark:text-[#FF6961] font-semibold'
+                : 'text-[#3A3A3C] dark:text-[#D1D1D6] font-semibold'
+            } text-[13px] leading-tight">
+              ${calendarSvg}
+              <span class="tabular-nums truncate">${validityText}</span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="openReportModal('${deal.id}')"
+                title="Ilmoita virheestä"
+                aria-label="Ilmoita virheestä"
+                class="w-9 h-9 rounded-[11px] flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onclick="toggleCartItem('${deal.id}')"
+                aria-label="${inCart ? 'Poista ostoslistalta' : 'Lisää ostoslistalle'}"
+                class="w-10 h-10 rounded-[12px] flex items-center justify-center text-[18px] font-bold transition-colors ${
+                  inCart
+                    ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                }"
+              >
+                ${inCart ? '✓' : '+'}
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // NÄKYMIEN RENDERÖINTI
+    // =========================================================================
+    function renderStatusBar() {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const summary = document.getElementById('activeDealsSummary');
+      const settingsMode = document.getElementById('settingsCurrentMode');
+
+      if (state.isLive) {
+        dot.className = 'w-2 h-2 rounded-full bg-[#34C759] dark:bg-[#30D158] shrink-0';
+        text.textContent = `Päivitetty ${formatTimestampFi(state.lastUpdated)}`;
+        settingsMode.textContent = `Live-data (${state.apiBaseUrl})`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-[#FF9F0A] shrink-0';
+        text.textContent = 'Demo-tila • Yhdistä Worker asetuksista';
+        settingsMode.textContent = 'Demo-tila (paikallinen testidata)';
+      }
+
+      summary.textContent = `${state.deals.length} tarjousta`;
+    }
+
+    function renderSimppeli() {
+      const kwPreview = document.getElementById('keywordsPreviewBar');
+      kwPreview.innerHTML = state.keywords
+        .map(
+          (kw) =>
+            `<span class="px-3 py-1 rounded-full text-[13px] font-medium bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]">${kw}</span>`
+        )
+        .join('');
+
+      const myPicks = state.deals
+        .filter((d) =>
+          state.keywords.some((kw) => {
+            const q = kw.toLowerCase();
+            return (d.title || '').toLowerCase().includes(q) || (d.category || '').toLowerCase().includes(q);
+          })
+        )
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+      document.getElementById('myPicksCount').textContent = myPicks.length;
+      const myPicksEl = document.getElementById('myPicksList');
+      if (myPicks.length === 0) {
+        myPicksEl.innerHTML = `
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-5 border border-black/[0.06] dark:border-white/[0.09] text-center text-[14px] text-[#636366] dark:text-[#AEAEB2]">
+            Ei aktiivisia tarjouksia valituilla sanoilla. Lisää sanoja ”Muokkaa tärppejä” -napista.
+          </div>
+        `;
+      } else {
+        myPicksEl.innerHTML = myPicks.map((d) => renderDealCard(d, 'simppeli')).join('');
+      }
+
+      const listMatchActive = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+      const listMatchSetS = listMatchActive ? new Set(window.__hdMatchedDealIds) : null;
+      const baseDealsS = listMatchSetS ? state.deals.filter((d) => listMatchSetS.has(d.id)) : state.deals;
+      const starDeals = baseDealsS
+        .filter((d) => d.is_star_deal)
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+      document.getElementById('starDealsCount').textContent = `${starDeals.length} kpl`;
+      const starEl = document.getElementById('starDealsList');
+      if (starDeals.length === 0) {
+        starEl.innerHTML = `
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-6 border border-black/[0.06] dark:border-white/[0.09] text-center text-[14px] text-[#636366] dark:text-[#AEAEB2]">
+            Ei Tähtitarjouksia tällä alueella juuri nyt.
+          </div>
+        `;
+      } else {
+        starEl.innerHTML = starDeals.map((d) => renderDealCard(d, 'simppeli')).join('');
+      }
+    }
+
+    function renderTaysi() {
+      const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
+      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Liha & Kala', 'Maito & Juusto', 'HeVi', 'Muut'];
+
+      document.getElementById('chainFilters').innerHTML = chains
+        .map((c) => {
+          const active = state.filters.chain === c;
+          return `<button type="button" onclick="setChainFilter('${c}')" class="px-3.5 py-2 rounded-full text-[14px] font-semibold shrink-0 transition-colors ${
+            active
+              ? 'bg-[#1C1C1E] dark:bg-white text-white dark:text-[#1C1C1E] shadow-sm'
+              : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
+          }">${c}</button>`;
+        })
+        .join('');
+
+      document.getElementById('categoryFilters').innerHTML = categories
+        .map((cat) => {
+          const active = state.filters.category === cat;
+          const label = cat === 'Tähtitarjoukset' ? '★ Tähtitarjoukset' : cat;
+          return `<button type="button" onclick="setCategoryFilter('${cat}')" class="px-3.5 py-2 rounded-full text-[14px] font-semibold shrink-0 transition-colors ${
+            active
+              ? 'bg-[#FF9F0A] text-[#1C1C1E] shadow-sm'
+              : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
+          }">${label}</button>`;
+        })
+        .join('');
+
+      const q = state.filters.search.trim().toLowerCase();
+      const hasListMatchFilter = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+      const listMatchSet = hasListMatchFilter ? new Set(window.__hdMatchedDealIds) : null;
+      const filtered = state.deals.filter((d) => {
+        if (listMatchSet && !listMatchSet.has(d.id)) return false;
+        if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
+        if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
+        if (
+          state.filters.category !== 'Kaikki' &&
+          state.filters.category !== 'Tähtitarjoukset' &&
+          d.category !== state.filters.category
+        ) {
+          return false;
+        }
+        if (q) {
+          const hay = `${d.title} ${d.chain} ${d.category} ${d.condition_text || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const s = state.filters.sort;
+      filtered.sort((a, b) => {
+        if (s === 'score') return (b.score || 0) - (a.score || 0);
+        if (s === 'price') return (a.price || 0) - (b.price || 0);
+        if (s === 'ending') return (a.valid_until || '').localeCompare(b.valid_until || '');
+        if (s === 'distance') {
+          const da = a.nearest_store?.distance_km ?? 999;
+          const db = b.nearest_store?.distance_km ?? 999;
+          return da - db;
+        }
+        return 0;
+      });
+
+      document.getElementById('fullResultsCount').textContent = `${filtered.length} tarjousta`;
+      const hasFilters = q !== '' || state.filters.chain !== 'Kaikki' || state.filters.category !== 'Kaikki';
+      document.getElementById('resetFiltersBtn').classList.toggle('hidden', !hasFilters);
+
+      const listEl = document.getElementById('fullDealsList');
+      const matchBarHtml = hasListMatchFilter
+        ? '<div id="hdListActiveFilterBar" class="flex items-center justify-between gap-3 px-4 py-2.5 mb-3 rounded-[14px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/15 border border-[#007AFF]/25 text-[13.5px] font-medium"><span>Näytetään vain kauppalistan osumat (' + filtered.length + ' kpl)</span><button type="button" id="hdClearListMatchBtn" class="px-3 py-1 rounded-full bg-white dark:bg-[#2C2C2E] font-semibold text-[#007AFF] dark:text-[#0A84FF] shadow-xs cursor-pointer">Näytä kaikki</button></div>'
+        : '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-8 border border-black/[0.06] dark:border-white/[0.09] text-center text-[15px] text-[#636366] dark:text-[#AEAEB2]">
+            Ei hakuehtoja vastaavia tarjouksia.
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = matchBarHtml + filtered.map((d) => renderDealCard(d, 'taysi')).join(''); const clrBtn = document.getElementById('hdClearListMatchBtn'); if (clrBtn) clrBtn.addEventListener('click', () => { window.__hdMatchedDealIds = null; renderAll(); });
+      }
+    }
+
+    function renderCartModal() {
+      const cartDeals = state.cart
+        .map((c) => {
+          const d = state.deals.find((item) => item.id === c.id);
+          return d ? { ...d, checked: c.checked } : null;
+        })
+        .filter(Boolean);
+
+      const totalPrice = cartDeals.reduce((sum, d) => sum + (d.price || 0), 0);
+      const totalSavings = cartDeals.reduce((sum, d) => {
+        const reg = d.regular_price && d.regular_price > d.price ? d.regular_price : d.price;
+        return sum + (reg - d.price);
+      }, 0);
+
+      document.getElementById('cartTotalPrice').textContent = formatPrice(totalPrice);
+      document.getElementById('cartTotalSavings').textContent = formatPrice(totalSavings);
+
+      const badge = document.getElementById('cartBadge');
+      badge.textContent = cartDeals.length;
+      badge.classList.toggle('hidden', cartDeals.length === 0);
+
+      const container = document.getElementById('cartItemsContainer');
+      if (cartDeals.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4">
+            <div class="text-3xl mb-2">🛒</div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Ostoslistasi on tyhjä</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Napauta "+"-painiketta tarjouskortista lisätäksesi tuotteen tänne.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const chainsInCart = [...new Set(cartDeals.map((d) => d.chain))];
+      container.innerHTML = chainsInCart
+        .map((chain) => {
+          const items = cartDeals.filter((d) => d.chain === chain);
+          const subTotal = items.reduce((s, i) => s + i.price, 0);
+          return `
+            <div class="bg-white dark:bg-darkCard rounded-2xl border border-slate-200/80 dark:border-darkBorder overflow-hidden">
+              <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-darkBorder flex items-center justify-between">
+                <span class="text-xs font-bold flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${getChainDotClass(chain)}"></span>
+                  ${chain}
+                </span>
+                <span class="text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300">${formatPrice(subTotal)}</span>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-darkBorder">
+                ${items
+                  .map(
+                    (item) => `
+                  <div class="px-3.5 py-2.5 flex items-center gap-3">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCartChecked('${item.id}')" class="w-4 h-4 rounded accent-dealGreen cursor-pointer shrink-0" />
+                    <div class="flex-1 min-w-0 ${item.checked ? 'line-through opacity-50' : ''}">
+                      <div class="text-xs font-semibold truncate">${window.hdCleanText(item.title)}</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">${item.condition_text || 'Kaikille'}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-xs font-bold tabular-nums">${formatPrice(item.price)}</div>
+                      ${
+                        item.regular_price && item.regular_price > item.price
+                          ? `<div class="text-[10px] text-dealGreen tabular-nums">-${formatPrice(item.regular_price - item.price)}</div>`
+                          : ''
+                      }
+                    </div>
+                    <button type="button" onclick="toggleCartItem('${item.id}')" aria-label="Poista" class="text-slate-400 hover:text-urgentRed text-xs px-1">✕</button>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderKeywordsModal() {
+      const container = document.getElementById('keywordsModalList');
+      if (state.keywords.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Ei vielä seurattavia sanoja.</p>`;
+        return;
+      }
+      container.innerHTML = state.keywords
+        .map(
+          (kw) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-lightBg dark:bg-darkBg border border-slate-200 dark:border-darkBorder">
+            <span>${kw}</span>
+            <button type="button" onclick="removeKeyword('${kw.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-urgentRed font-bold">×</button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function renderAll() {
+      renderStatusBar();
+
+      const isSimppeli = state.view === 'simppeli';
+      const tabS = document.getElementById('tabSimppeli');
+      const tabT = document.getElementById('tabTaysi');
+
+      tabS.className = isSimppeli
+        ? 'py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+        : 'py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+
+      tabT.className = !isSimppeli
+        ? 'py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+        : 'py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+
+      if (!state.isLoading) {
+        document.getElementById('viewSimppeli').classList.toggle('hidden', !isSimppeli);
+        document.getElementById('viewTaysi').classList.toggle('hidden', isSimppeli);
+      }
+
+      renderSimppeli();
+      renderTaysi();
+      renderCartModal();
+      renderKeywordsModal();
+    }
+
+    // =========================================================================
+    // TOIMINNOT (Ostoslista, Avainsanat, Virheilmoitus)
+    // =========================================================================
+    window.toggleCartItem = function (dealId) {
+      const idx = state.cart.findIndex((i) => i.id === dealId);
+      if (idx >= 0) {
+        state.cart.splice(idx, 1);
+        showToast('Poistettu ostoslistalta');
+      } else {
+        state.cart.push({ id: dealId, checked: false });
+        showToast('Lisätty ostoslistalle');
+      }
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart));
+      renderAll();
+    };
+
+    window.toggleCartChecked = function (dealId) {
+      const item = state.cart.find((i) => i.id === dealId);
+      if (item) {
+        item.checked = !item.checked;
+        localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart));
+        renderCartModal();
+      }
+    };
+
+    window.removeKeyword = function (kw) {
+      state.keywords = state.keywords.filter((k) => k !== kw);
+      localStorage.setItem(STORAGE_KEYS.KEYWORDS, JSON.stringify(state.keywords));
+      renderAll();
+    };
+
+    window.setChainFilter = function (chain) {
+      state.filters.chain = chain;
+      renderTaysi();
+    };
+
+    window.setCategoryFilter = function (cat) {
+      state.filters.category = cat;
+      renderTaysi();
+    };
+
+    window.openReportModal = function (dealId) {
+      const deal = state.deals.find((d) => d.id === dealId);
+      if (!deal) return;
+      state.reportingDeal = deal;
+      document.getElementById('reportDealInfo').textContent = `${window.hdCleanText(deal.title)} • ${deal.chain}`;
+      document.getElementById('reportSubmitting').classList.add('hidden');
+      document.getElementById('reportModal').classList.remove('hidden');
+    };
+
+    async function submitReport(reason) {
+      if (!state.reportingDeal) return;
+      const submittingEl = document.getElementById('reportSubmitting');
+      submittingEl.classList.remove('hidden');
+
+      if (state.isLive && state.apiBaseUrl) {
+        try {
+          const res = await fetch(`${state.apiBaseUrl}/api/report`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deal_id: state.reportingDeal.id, reason }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          document.getElementById('reportModal').classList.add('hidden');
+          showToast('Kiitos ilmoituksesta! Tarkistamme tarjouksen.');
+        } catch (err) {
+          showToast('Lähetys epäonnistui. Yritä myöhemmin uudelleen.');
+        } finally {
+          submittingEl.classList.add('hidden');
+        }
+      } else {
+        // Demo-tila simuloi lähetyksen
+        setTimeout(() => {
+          submittingEl.classList.add('hidden');
+          document.getElementById('reportModal').classList.add('hidden');
+          showToast('Demo-ilmoitus vastaanotettu! Oikea lähetys aktivoituu Workerilla.');
+        }, 450);
+      }
+    }
+
+    // =========================================================================
+    // ALUSTUS & TAPAHTUMANKÄSITTELIJÄT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Teema
+      if (localStorage.getItem(STORAGE_KEYS.THEME) === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      });
+
+      // Kaupunkivalitsin
+      const citySelect = document.getElementById('citySelect');
+      citySelect.value = state.city;
+      citySelect.addEventListener('change', (e) => {
+        state.city = e.target.value;
+        state.userCoords = null;
+        document.getElementById('gpsBadge').classList.add('hidden');
+        localStorage.setItem(STORAGE_KEYS.CITY, state.city);
+        loadDeals();
+      });
+
+      // GPS-paikannus
+      document.getElementById('gpsBtn').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('Selain ei tue GPS-paikannusta');
+          return;
+        }
+        showToast('Paikannetaan...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            state.userCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            document.getElementById('gpsBadge').classList.remove('hidden');
+            showToast('GPS-sijainti päivitetty');
+            loadDeals();
+          },
+          () => showToast('GPS-lupa evätty – käytetän valittua kaupunkia'),
+          { timeout: 10000, maximumAge: 300000 }
+        );
+      });
+
+      // Näkymäkytkimet
+      document.getElementById('tabSimppeli').addEventListener('click', () => {
+        state.view = 'simppeli';
+        renderAll();
+      });
+      document.getElementById('tabTaysi').addEventListener('click', () => {
+        state.view = 'taysi';
+        renderAll();
+      });
+      document.getElementById('switchToFullBtn').addEventListener('click', () => {
+        state.view = 'taysi';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderAll();
+      });
+
+      // Täysi-näkymän haku & järjestys
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        renderTaysi();
+      });
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.filters.sort = e.target.value;
+        renderTaysi();
+      });
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        window.__hdMatchedDealIds = null;
+        state.filters.search = '';
+        state.filters.chain = 'Kaikki';
+        state.filters.category = 'Kaikki';
+        document.getElementById('searchInput').value = '';
+        renderTaysi();
+      });
+
+      // Ostoslista-modaali
+      const cartModal = document.getElementById('cartModal');
+      document.getElementById('openCartBtn').addEventListener('click', () => cartModal.classList.remove('hidden'));
+      document.getElementById('closeCartBtn').addEventListener('click', () => cartModal.classList.add('hidden'));
+      document.getElementById('doneCartBtn').addEventListener('click', () => cartModal.classList.add('hidden'));
+      document.getElementById('cartBackdrop').addEventListener('click', () => cartModal.classList.add('hidden'));
+      document.getElementById('clearCartBtn').addEventListener('click', () => {
+        state.cart = [];
+        localStorage.setItem(STORAGE_KEYS.CART, '[]');
+        showToast('Ostoslista tyhjennetty');
+        renderAll();
+      });
+
+      // Omat tärpit -modaali
+      const kwModal = document.getElementById('keywordsModal');
+      document.getElementById('openKeywordsModalBtn').addEventListener('click', () => kwModal.classList.remove('hidden'));
+      document.getElementById('closeKeywordsBtn').addEventListener('click', () => kwModal.classList.add('hidden'));
+      document.getElementById('doneKeywordsBtn').addEventListener('click', () => kwModal.classList.add('hidden'));
+      document.getElementById('keywordsBackdrop').addEventListener('click', () => kwModal.classList.add('hidden'));
+      document.getElementById('addKeywordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newKeywordInput');
+        const val = input.value.trim();
+        if (val && !state.keywords.some((k) => k.toLowerCase() === val.toLowerCase())) {
+          state.keywords.push(val);
+          localStorage.setItem(STORAGE_KEYS.KEYWORDS, JSON.stringify(state.keywords));
+          input.value = '';
+          renderAll();
+        }
+      });
+
+      // Virheilmoitusmodaali
+      const reportModal = document.getElementById('reportModal');
+      document.getElementById('closeReportBtn').addEventListener('click', () => reportModal.classList.add('hidden'));
+      document.getElementById('reportBackdrop').addEventListener('click', () => reportModal.classList.add('hidden'));
+      document.querySelectorAll('.report-reason-btn').forEach((btn) => {
+        btn.addEventListener('click', () => submitReport(btn.dataset.reason));
+      });
+
+      // API-asetukset -modaali
+      const settingsModal = document.getElementById('settingsModal');
+      const apiUrlInput = document.getElementById('apiUrlInput');
+      const openSettings = () => {
+        apiUrlInput.value = state.apiBaseUrl;
+        settingsModal.classList.remove('hidden');
+      };
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('statusBarBtn').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+      document.getElementById('settingsBackdrop').addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+      document.getElementById('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.apiBaseUrl = apiUrlInput.value.trim().replace(/\/+$/, '');
+        localStorage.setItem(STORAGE_KEYS.API_URL, state.apiBaseUrl);
+        settingsModal.classList.add('hidden');
+        loadDeals();
+      });
+
+      document.getElementById('clearApiUrlBtn').addEventListener('click', () => {
+        state.apiBaseUrl = '';
+        apiUrlInput.value = '';
+        localStorage.removeItem(STORAGE_KEYS.API_URL);
+        settingsModal.classList.add('hidden');
+        showToast('Siirrytty demo-tilaan');
+        loadDeals();
+      });
+
+      // Käynnistä datahaku
+      loadDeals();
+    });
+  </script>
+  
+  
   <script id="auto-cache-guard">
     (async () => {
       const BUILD_ID = "v13-auto-clean";
@@ -467,7 +1736,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216181843" defer></script>
+<script src="/hd-list.js?v=20261216182046" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>
