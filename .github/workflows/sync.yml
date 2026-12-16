@@ -1,32 +1,68 @@
 name: Paivita viikkotarjoukset
+
 on:
   schedule:
     - cron: "0 4 * * 1,4"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   sync-deals:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
       - name: Asenna Playwright ja Chromium
         run: |
           npm install --no-save playwright && npx playwright install --with-deps chromium || {
             echo '### Playwright-asennus epaonnistui' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           }
+
       - name: Hae ja synkronoi tarjoukset D1-tietokantaan
         env:
           API_URL: https://hyvat-diilit-api.s-ollipekka.workers.dev
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
+          set +e
           echo '### Synkronoinnin loki' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           node src/sync.js 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           STATUS=${PIPESTATUS[0]}
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          exit $STATUS
+          exit "$STATUS"
+
+      - name: Keep-alive (estaa 60 pv ajastuskatko)
+        if: ${{ !cancelled() }}
+        run: |
+          LAST_TS=$(git log -1 --format=%ct)
+          if [ -z "$LAST_TS" ]; then
+            echo "::warning::Viimeisimman commitin aikaleimaa ei saatu."
+            exit 0
+          fi
+          NOW_TS=$(date +%s)
+          AGE_DAYS=$(( (NOW_TS - LAST_TS) / 86400 ))
+          echo "Viimeisin commit: ${AGE_DAYS} pv sitten"
+          if [ "$AGE_DAYS" -ge 40 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep-alive [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME:-main}"; then
+              echo "Keep-alive-commit lahetetty (edellinen commit ${AGE_DAYS} pv sitten)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::Keep-alive git push epaonnistui. Tarkista GitHubin Settings -> Actions -> General -> Workflow permissions."
+              echo "### Huom: keep-alive git push epaonnistui" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "Keep-alive-commitia ei tarvita viela (raja 40 pv, nyt ${AGE_DAYS} pv)."
+          fi
