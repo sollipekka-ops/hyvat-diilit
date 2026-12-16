@@ -1216,7 +1216,10 @@
         myPicksEl.innerHTML = myPicks.map((d) => renderDealCard(d, 'simppeli')).join('');
       }
 
-      const starDeals = state.deals
+      const listMatchActive = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+      const listMatchSetS = listMatchActive ? new Set(window.__hdMatchedDealIds) : null;
+      const baseDealsS = listMatchSetS ? state.deals.filter((d) => listMatchSetS.has(d.id)) : state.deals;
+      const starDeals = baseDealsS
         .filter((d) => d.is_star_deal)
         .sort((a, b) => (b.score || 0) - (a.score || 0));
 
@@ -1261,7 +1264,10 @@
         .join('');
 
       const q = state.filters.search.trim().toLowerCase();
+      const hasListMatchFilter = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+      const listMatchSet = hasListMatchFilter ? new Set(window.__hdMatchedDealIds) : null;
       const filtered = state.deals.filter((d) => {
+        if (listMatchSet && !listMatchSet.has(d.id)) return false;
         if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
         if (
@@ -1296,6 +1302,9 @@
       document.getElementById('resetFiltersBtn').classList.toggle('hidden', !hasFilters);
 
       const listEl = document.getElementById('fullDealsList');
+      const matchBarHtml = hasListMatchFilter
+        ? '<div id="hdListActiveFilterBar" class="flex items-center justify-between gap-3 px-4 py-2.5 mb-3 rounded-[14px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/15 border border-[#007AFF]/25 text-[13.5px] font-medium"><span>Näytetään vain kauppalistan osumat (' + filtered.length + ' kpl)</span><button type="button" id="hdClearListMatchBtn" class="px-3 py-1 rounded-full bg-white dark:bg-[#2C2C2E] font-semibold text-[#007AFF] dark:text-[#0A84FF] shadow-xs cursor-pointer">Näytä kaikki</button></div>'
+        : '';
       if (filtered.length === 0) {
         listEl.innerHTML = `
           <div class="apple-card bg-white dark:bg-[#1C1C1E] rounded-[18px] p-8 border border-black/[0.06] dark:border-white/[0.09] text-center text-[15px] text-[#636366] dark:text-[#AEAEB2]">
@@ -1303,7 +1312,7 @@
           </div>
         `;
       } else {
-        listEl.innerHTML = filtered.map((d) => renderDealCard(d, 'taysi')).join('');
+        listEl.innerHTML = matchBarHtml + filtered.map((d) => renderDealCard(d, 'taysi')).join(''); const clrBtn = document.getElementById('hdClearListMatchBtn'); if (clrBtn) clrBtn.addEventListener('click', () => { window.__hdMatchedDealIds = null; renderAll(); });
       }
     }
 
@@ -1576,6 +1585,7 @@
         renderTaysi();
       });
       document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        window.__hdMatchedDealIds = null;
         state.filters.search = '';
         state.filters.chain = 'Kaikki';
         state.filters.category = 'Kaikki';
@@ -1694,7 +1704,7 @@
       }
     })();
   </script>
-<script src="/hd-list.js?v=20261216173006" defer></script>
+<script src="/hd-list.js?v=20261216174507" defer></script>
 <script src="/hd-stats.js?v=20261216162929" defer></script>
 </body>
 </html>

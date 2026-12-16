@@ -157,6 +157,15 @@
     sub.textContent = r.groups.length && best ? "Paras kauppa: " + best.chain + " (" + best.count + "/" + items.length + " osumaa) · napauta" : items.length + " tuotetta listassa · ei osumia nyt";
     badge.textContent = r.groups.length + " / " + items.length; badge.className = r.groups.length ? "hd-badge-green" : "hd-badge-muted";
   }
+  function collectMatchIds(r) {
+    var ids = [], seen = {};
+    (r.groups || []).forEach(function (g) {
+      (g.matches || []).forEach(function (d) {
+        if (d && d.id != null && !seen[d.id]) { seen[d.id] = 1; ids.push(d.id); }
+      });
+    });
+    return ids;
+  }
   function renderResults() {
     var out = document.getElementById("hdListResults"), inp = document.getElementById("hdListInput"); if (!out || !inp) return;
     lastRaw = inp.value; writeSaved(lastRaw); updateBanner();
@@ -185,6 +194,11 @@
     if (!r.groups.length) h += '<div class="hd-lm-card" style="padding:18px;text-align:center;font-size:14.5px;opacity:.8;margin-bottom:12px">Ei osumia tämänhetkisissä tarjouksissa.</div>';
     else if (!shown) h += '<div class="hd-lm-card" style="padding:16px;text-align:center;font-size:14px;opacity:.8;margin-bottom:12px">Ei osumia valitussa kaupassa.</div>';
     if (r.missed.length) h += '<div style="margin-top:12px"><div style="font-size:13px;font-weight:700;opacity:.65;margin-bottom:7px">Ei tarjouksessa juuri nyt (' + r.missed.length + ')</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + r.missed.map(function (x) { return '<span style="font-size:13px;padding:5px 11px;border-radius:999px;background:rgba(128,128,128,.13);opacity:.82">' + esc(x) + "</span>"; }).join("") + "</div></div>";
+    var allMatchIds = collectMatchIds(r);
+    var activeFilter = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+    if (allMatchIds.length > 0) {
+      h += '<div class="hd-lm-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;margin-bottom:10px;border-radius:14px;background:rgba(0,122,255,.09);border:1px solid rgba(0,122,255,.22)"><div style="font-size:13.5px;font-weight:600">Löytyi ' + allMatchIds.length + ' osumaa listaukseen</div><button type="button" data-hd-apply-matches="1" style="padding:7px 13px;border-radius:999px;border:0;font-size:13px;font-weight:700;cursor:pointer;background:' + (activeFilter ? "#34c759;color:#fff" : "#007aff;color:#fff") + '">' + (activeFilter ? "Suodatin päällä · Näytä kaikki" : "Näytä vain osumat (" + allMatchIds.length + ")") + "</button></div>";
+    }
     out.innerHTML = h;
   }
   async function openModal() {
@@ -248,6 +262,16 @@
     });
     document.getElementById("hdListResults").addEventListener("click", function (e) {
       var c = e.target.closest("[data-hd-chain]"); if (c) { chainFilter = c.getAttribute("data-hd-chain") || "Kaikki"; renderResults(); return; }
+var mBtn = e.target.closest("[data-hd-apply-matches]");
+      if (mBtn) {
+        var cur = summary(document.getElementById("hdListInput")?.value || lastRaw, dealsSync());
+        var ids = collectMatchIds(cur);
+        var already = Array.isArray(window.__hdMatchedDealIds) && window.__hdMatchedDealIds.length > 0;
+        window.__hdMatchedDealIds = already ? null : ids;
+        closeModal();
+        if (typeof renderAll === "function") renderAll();
+        return;
+      }
       var a = e.target.closest("[data-hd-add]"); if (a && typeof toggleCartItem === "function") { toggleCartItem(a.getAttribute("data-hd-add")); renderResults(); }
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && m.classList.contains("is-open")) closeModal(); });
