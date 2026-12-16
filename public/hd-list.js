@@ -54,17 +54,68 @@
     return s.length >= 4 ? s : w;
   }
   function hitPat(h, p) { return p.indexOf("\\b") !== -1 || p.indexOf("[") !== -1 ? new RegExp(p, "i").test(h) : h.indexOf(p) !== -1; }
+  function cleanOcrQuery(raw) {
+    return String(raw || "")
+      .toLowerCase()
+      .replace(/[‐‑–—−]/g, "-")
+      .replace(/\b\d+[.,]?\d*\s*(x|kpl|g|gr|kg|ml|dl|cl|l)\b/gi, " ")
+      .replace(/\b\d+\s*x\b/gi, " ")
+      .replace(/[^a-zäöå0-9\s-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function wordHit(hay, term) {
+    if (!term) return false;
+    var escT = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("(^|[^a-zäöå0-9])" + escT, "i").test(hay);
+  }
   function matchDeals(item, deals) {
-    var q = item.toLowerCase().trim(), syn = null, words = q.split(/\s+/).filter(function (w) { return w.length >= 2; }), hits = [];
-    for (var i = 0; i < SYN.length; i++) if (SYN[i][0].indexOf(q) !== -1) { syn = SYN[i]; break; }
-    for (var d = 0; d < deals.length; d++) {
-      var deal = deals[d], hay = (String(deal.title || "") + " " + String(deal.category || "")).toLowerCase(), ok = false;
-      if (syn) { var blk = syn[2] && syn[2].some(function (x) { return hay.indexOf(x) !== -1; }); if (!blk) ok = syn[1].some(function (p) { return hitPat(hay, p); }); }
-      else if (hay.indexOf(q) !== -1) ok = true;
-      else if (words.length) ok = words.every(function (w) { var st = stem(w); return hay.indexOf(w) !== -1 || (st.length >= 4 && hay.indexOf(st) !== -1); });
-      if (ok) hits.push(deal);
+    var q = cleanOcrQuery(item);
+    if (!q) return [];
+    var syn = null;
+    for (var i = 0; i < SYN.length; i++) {
+      var key = String(SYN[i][0] || "").toLowerCase();
+      if (key.indexOf(q) !== -1 || q.indexOf(key) !== -1 || wordHit(q, key)) { syn = SYN[i]; break; }
     }
-    return hits.sort(function (a, b) { return (Number(b.discount_pct) || 0) - (Number(a.discount_pct) || 0) || (Number(a.price) || 999) - (Number(b.price) || 999); });
+    var words = q.split(/[\s-]+/).filter(function (w) { return w.length >= 3 || (syn && syn[0].toLowerCase().indexOf(w) !== -1); });
+    var hits = [];
+    for (var d = 0; d < deals.length; d++) {
+      var deal = deals[d];
+      var titleLow = String(deal.title || "").toLowerCase();
+      var hay = (titleLow + " " + String(deal.category || "")).toLowerCase();
+      var ok = false, titleRank = 0;
+      if (syn) {
+        var blk = syn[2] && syn[2].some(function (x) { return hay.indexOf(String(x).toLowerCase()) !== -1; });
+        if (!blk) {
+          ok = syn[1].some(function (p) { return hitPat(hay, p); });
+          if (ok && syn[1].some(function (p) { return hitPat(titleLow, p); })) titleRank = 2;
+          else if (ok) titleRank = 1;
+        }
+      } else if (q.length >= 3 && wordHit(hay, q)) {
+        ok = true;
+        titleRank = wordHit(titleLow, q) ? 2 : 1;
+      } else if (words.length) {
+        ok = words.every(function (w) {
+          var st = stem(w);
+          return wordHit(hay, w) || (st.length >= 4 && wordHit(hay, st));
+        });
+        if (ok) {
+          var inTitle = words.every(function (w) {
+            var st = stem(w);
+            return wordHit(titleLow, w) || (st.length >= 4 && wordHit(titleLow, st));
+          });
+          titleRank = inTitle ? 2 : 1;
+        }
+      }
+      if (ok) hits.push({ deal: deal, titleRank: titleRank });
+    }
+    return hits
+      .sort(function (a, b) {
+        return b.titleRank - a.titleRank
+          || (Number(b.deal.discount_pct) || 0) - (Number(a.deal.discount_pct) || 0)
+          || (Number(a.deal.price) || 999) - (Number(b.deal.price) || 999);
+      })
+      .map(function (x) { return x.deal; });
   }
   function apiBase() { return typeof state !== "undefined" && state && state.apiBaseUrl ? String(state.apiBaseUrl).replace(/\/$/, "") : API_FALLBACK; }
   function dealsSync() { return typeof state !== "undefined" && state && Array.isArray(state.deals) && state.deals.length ? state.deals : (fbDeals || []); }
