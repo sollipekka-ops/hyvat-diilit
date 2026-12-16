@@ -121,7 +121,8 @@ function scoreDeal(d) {
 async function askGemini(models, label, text) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
-  const prompt = `Poimi tekstistä tai JSON-datasta kaupan (${label}) ruoka- ja päivittäistavaratarjoukset JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
+  const dealType = label === "Sokos" ? "kampanja-, kosmetiikka-, koti-, pukeutumis- ja päivittäistavaratarjoukset" : "ruoka- ja päivittäistavaratarjoukset";
+  const prompt = `Poimi tekstistä tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -198,25 +199,26 @@ async function main() {
     await sleep(2500);
 
     try {
-      let kText = await scrapeUrls(
+      const kText = await scrapeUrls(
         browser,
-        ["https://www.kimbino.fi/k-citymarket/", "https://tarjouslehti.fi/kaupat/k-citymarket"],
-        /(kimbino\.fi\/.*k-citymarket|tarjouslehti\.fi\/.*k-citymarket|tarjouslehti|flyer|leaflet)/i
+        [
+          "https://www.k-ruoka.fi/tarjoukset",
+          "https://www.k-ruoka.fi/kauppa/k-citymarket-jumbo/tarjoukset",
+          "https://www.k-ruoka.fi/kauppa/k-citymarket-salo/tarjoukset"
+        ],
+        /(k-ruoka\.fi\/(tarjoukset|kauppa\/k-citymarket[^"'#?]*\/tarjoukset))/i
       );
-      if (kText.length < 400) {
-        console.log("K-Citymarket: haetaan varalähteestä (K-Ruoka)...");
+      let kItems = kText.length > 200 ? await askGemini(models, "K-Citymarket", kText) : [];
+      if (!Array.isArray(kItems) || kItems.length === 0) {
+        console.log("K-Citymarket: ensisijainen haku tyhjä, kokeillaan K-Citymarket-myymäläsivuja...");
         const fallbackK = await scrapeUrls(
           browser,
-          ["https://www.k-ruoka.fi/kauppa/k-citymarket", "https://www.k-ruoka.fi/tarjoukset"],
-          /(k-ruoka\.fi\/(tuotteet|tarjoukset|kauppa|kampanja))/i
+          ["https://www.k-ruoka.fi/kauppa/k-citymarket-jumbo", "https://www.k-ruoka.fi/kauppa/k-citymarket-ruoholahti"],
+          null
         );
-        kText = (kText + "\n" + fallbackK).trim();
+        if (fallbackK.length > 200) kItems = await askGemini(models, "K-Citymarket", fallbackK);
       }
-      if (kText.length > 200) {
-        await pushDeals("K-Citymarket", await askGemini(models, "K-Citymarket", kText));
-      } else {
-        console.warn("K-Citymarket: liian vähän tekstiä (" + kText.length + " merkkiä)");
-      }
+      await pushDeals("K-Citymarket", kItems);
     } catch (e) { console.error("K-Citymarket virhe:", e.message); }
 
     await sleep(2500);
@@ -229,6 +231,25 @@ async function main() {
         await pushDeals("S-Market", sItems);
       }
     } catch (e) { console.error("S-ryhma virhe:", e.message); }
+
+    await sleep(2500);
+
+    try {
+      const sokosText = await scrapeUrls(
+        browser,
+        [
+          "https://www.sokos.fi/kampanjat",
+          "https://www.sokos.fi/tarjoukset",
+          "https://www.sokos.fi/fi/fi/kampanjat"
+        ],
+        /(sokos\.fi\/(fi\/fi\/)?(kampanjat|tarjoukset))/i
+      );
+      if (sokosText.length > 200) {
+        await pushDeals("Sokos", await askGemini(models, "Sokos", sokosText));
+      } else {
+        console.warn("Sokos: liian vähän tekstiä (" + sokosText.length + " merkkiä)");
+      }
+    } catch (e) { console.error("Sokos virhe:", e.message); }
   } finally {
     await browser.close().catch(() => {});
   }
