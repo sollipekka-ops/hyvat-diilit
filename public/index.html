@@ -205,6 +205,53 @@
   body.hd-tab-charging #hdChargingView { display: block; }
   body.hd-tab-charging main, body.hd-tab-charging #dealsGrid, body.hd-tab-charging #dealsList, body.hd-tab-charging .deals-grid { display: none !important; }
 </style>
+<style id="hdAppleTabsStyle">
+  :root { --hd-bg: #F5F5F7; --hd-card: #FFFFFF; --hd-ink: #1D1D1F; --hd-muted: #6E6E73; --hd-accent: #0071E3; --hd-line: rgba(0,0,0,0.08); }
+  body { background: var(--hd-bg) !important; color: var(--hd-ink) !important; padding-bottom: 92px !important; -webkit-font-smoothing: antialiased; }
+  #pwaInstallBtn { bottom: 92px !important; background: #1D1D1F !important; color: #FFFFFF !important; border-radius: 999px !important; box-shadow: 0 8px 24px rgba(0,0,0,0.16) !important; }
+  #hdBottomNav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9500;
+    display: flex; justify-content: center;
+    padding: 8px 14px max(10px, env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-top: 0.5px solid var(--hd-line);
+  }
+  .hd-nav-inner { display: flex; gap: 6px; width: 100%; max-width: 560px; }
+  .hd-nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 7px 6px; border: none; border-radius: 12px; background: transparent;
+    color: var(--hd-muted); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    font-size: 11px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; transition: all 160ms ease;
+  }
+  .hd-nav-btn .hd-ico { font-size: 17px; line-height: 1; }
+  .hd-nav-btn.active { color: var(--hd-accent); background: rgba(0, 113, 227, 0.10); }
+  #hdChainsView {
+    display: none; max-width: 1040px; margin: 0 auto; padding: 18px 16px 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  }
+  .hd-seg-wrap {
+    display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(118, 118, 128, 0.12);
+    overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 16px;
+  }
+  .hd-seg-btn {
+    flex: 1 0 auto; padding: 8px 14px; border: none; border-radius: 10px; background: transparent;
+    color: var(--hd-ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 150ms ease;
+  }
+  .hd-seg-btn.active { background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.08); color: var(--hd-ink); }
+  .hd-chain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .hd-deal-card {
+    background: var(--hd-card); border: 0.5px solid var(--hd-line); border-radius: 18px;
+    padding: 15px 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 6px;
+  }
+  .hd-deal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--hd-muted); font-weight: 600; }
+  .hd-deal-title { font-size: 15px; font-weight: 600; color: var(--hd-ink); line-height: 1.35; letter-spacing: -0.01em; }
+  .hd-deal-price { font-size: 16px; font-weight: 700; color: var(--hd-accent); margin-top: 2px; }
+  body.hd-tab-chains #hdChainsView { display: block; }
+  body.hd-tab-chains #hdChargingView, body.hd-tab-chains main, body.hd-tab-chains #dealsGrid, body.hd-tab-chains #dealsList, body.hd-tab-chains .deals-grid { display: none !important; }
+  body.hd-tab-charging #hdChainsView { display: none !important; }
+  .hd-ev-card { border-radius: 20px !important; border: 0.5px solid var(--hd-line) !important; box-shadow: 0 2px 14px rgba(0,0,0,0.03) !important; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2000,8 +2047,12 @@
 <nav id="hdBottomNav" aria-label="Päävalikko">
   <div class="hd-nav-inner">
     <button type="button" class="hd-nav-btn active" data-tab="deals">
-      <span class="hd-ico" aria-hidden="true">🛒</span>
-      <span>Tarjoukset</span>
+      <span class="hd-ico" aria-hidden="true">✦</span>
+      <span>Diilit</span>
+    </button>
+    <button type="button" class="hd-nav-btn" data-tab="chains">
+      <span class="hd-ico" aria-hidden="true">🏪</span>
+      <span>Kaupat</span>
     </button>
     <button type="button" class="hd-nav-btn" data-tab="charging">
       <span class="hd-ico" aria-hidden="true">⚡</span>
@@ -2144,6 +2195,124 @@
     if (findBtn) findBtn.addEventListener("click", locateAndLoad);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<section id="hdChainsView" aria-label="Tarjoukset kauppakohtaisesti">
+  <div style="margin-bottom:14px;">
+    <h2 style="margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#1D1D1F;">Kaupat</h2>
+    <div style="font-size:13px;color:#6E6E73;">Valitse kauppa — vain kyseisen ketjun tarjoukset näytetään selkeästi.</div>
+  </div>
+  <div class="hd-seg-wrap" id="hdChainSegments" role="tablist" aria-label="Kauppaketjut">
+    <button type="button" class="hd-seg-btn active" data-chain="Prisma">Prisma</button>
+    <button type="button" class="hd-seg-btn" data-chain="S-Market">S-Market</button>
+    <button type="button" class="hd-seg-btn" data-chain="Sokos">Sokos</button>
+    <button type="button" class="hd-seg-btn" data-chain="Lidl">Lidl</button>
+    <button type="button" class="hd-seg-btn" data-chain="K-Citymarket">K-Citymarket</button>
+  </div>
+  <div id="hdChainStatus" style="font-size:13px;color:#6E6E73;margin-bottom:12px;">Ladataan kaupan tarjouksia...</div>
+  <div id="hdChainGrid" class="hd-chain-grid"></div>
+</section>
+<script id="hdAppleTabsScript">
+(function () {
+  let selectedChain = "Prisma";
+  let cachedDeals = null;
+  function extractDealsFromDom() {
+    const cards = Array.from(document.querySelectorAll("[data-chain], .deal-card, .deal-item, article, .card"));
+    const out = [];
+    cards.forEach(function (el) {
+      if (el.closest("#hdChainsView") || el.closest("#hdChargingView") || el.closest("#hdBottomNav")) return;
+      const txt = (el.innerText || "").trim();
+      if (!txt || txt.length < 4 || txt.length > 500) return;
+      const lines = txt.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!lines.length) return;
+      const chainAttr = (el.getAttribute("data-chain") || "").trim();
+      const fullLower = txt.toLowerCase();
+      const chains = ["Prisma", "S-Market", "Sokos", "Lidl", "K-Citymarket"];
+      let matchedChain = chainAttr;
+      if (!matchedChain) {
+        for (let i = 0; i < chains.length; i++) {
+          if (fullLower.indexOf(chains[i].toLowerCase()) !== -1) { matchedChain = chains[i]; break; }
+        }
+      }
+      const priceMatch = txt.match(/\d+[,.]\d{1,2}\s*€/);
+      out.push({
+        chain: matchedChain || "Kauppa",
+        title: lines[0],
+        meta: lines.slice(1, 3).join(" • "),
+        price: priceMatch ? priceMatch[0] : "",
+        rawLower: fullLower
+      });
+    });
+    return out;
+  }
+  async function loadDealsOnce() {
+    if (Array.isArray(cachedDeals) && cachedDeals.length) return cachedDeals;
+    try {
+      const res = await fetch("/api/deals", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        const arr = Array.isArray(json) ? json : (Array.isArray(json.deals) ? json.deals : []);
+        if (arr.length) {
+          cachedDeals = arr.map(function (d) {
+            const title = d.title || d.name || d.product || "Tarjous";
+            const chain = d.chain || d.store || d.merchant || "Kauppa";
+            const price = d.price ? (String(d.price).indexOf("€") !== -1 ? String(d.price) : String(d.price) + " €") : "";
+            return { chain: String(chain), title: String(title), meta: String(d.category || d.unit || ""), price: price, rawLower: (chain + " " + title).toLowerCase() };
+          });
+          return cachedDeals;
+        }
+      }
+    } catch (e) {}
+    cachedDeals = extractDealsFromDom();
+    return cachedDeals;
+  }
+  async function renderChainDeals(chainName) {
+    selectedChain = chainName;
+    const status = document.getElementById("hdChainStatus");
+    const grid = document.getElementById("hdChainGrid");
+    if (!grid) return;
+    if (status) status.textContent = "Haetaan tarjouksia: " + chainName + "...";
+    const all = await loadDealsOnce();
+    const target = chainName.toLowerCase();
+    const filtered = all.filter(function (item) {
+      return item.chain.toLowerCase().indexOf(target) !== -1 || item.rawLower.indexOf(target) !== -1;
+    }).slice(0, 36);
+    if (!filtered.length) {
+      if (status) status.textContent = "Ei erillisiä tarjouksia ketjulle " + chainName + " tässä näkymässä. Voit selata kaikki tarjoukset Diilit-välilehdellä.";
+      grid.innerHTML = "";
+      return;
+    }
+    if (status) status.textContent = chainName + " • " + filtered.length + " tarjousta";
+    grid.innerHTML = filtered.map(function (d) {
+      return '<div class="hd-deal-card">' +
+        '<div class="hd-deal-top"><span>' + d.chain + '</span><span>' + (d.meta || "") + '</span></div>' +
+        '<div class="hd-deal-title">' + d.title + '</div>' +
+        (d.price ? '<div class="hd-deal-price">' + d.price + '</div>' : '') +
+      '</div>';
+    }).join("");
+  }
+  function setActiveTab(tab) {
+    document.querySelectorAll(".hd-nav-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    document.body.classList.toggle("hd-tab-charging", tab === "charging");
+    document.body.classList.toggle("hd-tab-chains", tab === "chains");
+    if (tab === "chains") renderChainDeals(selectedChain);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function initAppleTabs() {
+    document.querySelectorAll(".hd-nav-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () { setActiveTab(btn.getAttribute("data-tab")); });
+    });
+    document.querySelectorAll(".hd-seg-btn").forEach(function (seg) {
+      seg.addEventListener("click", function () {
+        document.querySelectorAll(".hd-seg-btn").forEach(function (x) { x.classList.remove("active"); });
+        seg.classList.add("active");
+        renderChainDeals(seg.getAttribute("data-chain"));
+      });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAppleTabs); else initAppleTabs();
 })();
 </script>
 </body>
