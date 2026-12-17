@@ -250,9 +250,6 @@
   body.hd-tab-charging #hdChainsView { display: none !important; }
   .hd-ev-card { border-radius: 20px !important; border: 0.5px solid var(--hd-line) !important; box-shadow: 0 2px 14px rgba(0,0,0,0.03) !important; }
 </style>
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261217184716">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261217184716">
-<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=20261217184716">
 <style id="hdHideHomeListStyle">
   body:not(.hd-tab-list) [id*="list" i]:not(#hdListView):not(#hdStationsList):not(#hdChainGrid):not(#dealsList):not(nav),
   body:not(.hd-tab-list) [id*="scan" i]:not(#hdListView) {
@@ -263,6 +260,9 @@
     display: block !important;
   }
 </style>
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261217191357">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261217191357">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=20261217191357">
 <style id="hdAppleHomeStyle">
   [id*="simppeli" i], [id*="taysi" i], [id*="täysi" i],
   [class*="mode-switch" i], [class*="view-mode" i],
@@ -270,76 +270,74 @@
   [data-view="simppeli"], [data-view="taysi"], [data-view="täysi"] {
     display: none !important;
   }
+  body.hd-installed #pwaInstallBtn, #pwaInstallBtn.hd-hidden-installed {
+    display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+  }
   #hdAppleHome {
-    width: calc(100% - 24px); max-width: 1180px; margin: 14px auto 14px;
+    width: calc(100% - 28px); max-width: 1160px; margin: 14px auto 16px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   .hd-topbar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px);
-    border: 0.5px solid rgba(0, 47, 108, 0.14); border-radius: 18px;
-    padding: 10px 14px; margin-bottom: 10px; box-shadow: 0 4px 18px rgba(0, 47, 108, 0.06);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    background: rgba(255, 255, 255, 0.84); backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 0.5px solid rgba(0, 0, 0, 0.08); border-radius: 20px;
+    padding: 10px 14px; margin-bottom: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
   }
   .hd-brand-center {
-    flex: 1 1 100%; text-align: center; order: -1;
-    font-size: 16px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
-    color: #003580;
+    text-align: center; font-size: 16px; font-weight: 700; letter-spacing: -0.015em;
+    color: #1D1D1F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  @media (min-width: 720px) {
-    .hd-brand-center { flex: 1 1 auto; order: 0; font-size: 18px; }
+  .hd-brand-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 999px;
+    background: #0052B4; margin-right: 7px; vertical-align: 1px;
   }
-  .hd-top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; width: 100%; }
-  @media (min-width: 720px) { .hd-top-actions { width: auto; justify-content: flex-end; } }
-  .hd-top-btn {
-    padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(0, 53, 128, 0.18);
-    background: #F4F7FB; color: #003580; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  .hd-pill-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px;
+    border: 0.5px solid rgba(0, 0, 0, 0.10); background: #FFFFFF;
+    color: #1D1D1F; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); transition: background 140ms ease, transform 140ms ease;
   }
-  .hd-top-btn:hover { background: #E6EEF9; }
-  .hd-ah-card {
-    background: linear-gradient(135deg, #00275C 0%, #0047AB 52%, #1C6ED4 100%);
-    color: #FFFFFF; border-radius: 26px; padding: 30px 24px; text-align: center;
-    box-shadow: 0 14px 36px rgba(0, 39, 92, 0.20); border: 1px solid rgba(255, 255, 255, 0.16);
+  .hd-pill-btn:hover { background: #F2F2F7; }
+  .hd-pill-btn:active { transform: scale(0.98); }
+  .hd-hero {
+    background: linear-gradient(135deg, #002B66 0%, #004DA6 55%, #1668C9 100%);
+    color: #FFFFFF; border-radius: 28px; padding: 32px 24px; text-align: center;
+    box-shadow: 0 16px 38px rgba(0, 43, 102, 0.16);
   }
-  .hd-ah-badge {
+  .hd-hero-tag {
     display: inline-block; padding: 5px 12px; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18); font-size: 11px; font-weight: 700;
-    letter-spacing: 0.06em; margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.16); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.05em; margin-bottom: 12px;
   }
-  .hd-ah-card h1 {
-    margin: 0 auto 10px; max-width: 780px; font-size: 30px; line-height: 1.15;
-    letter-spacing: -0.025em; font-weight: 800;
+  .hd-hero h1 {
+    margin: 0 auto 10px; max-width: 760px; font-size: 30px; line-height: 1.15;
+    letter-spacing: -0.025em; font-weight: 700;
   }
-  .hd-ah-card p {
-    margin: 0 auto 22px; max-width: 680px; font-size: 15px; line-height: 1.55;
-    color: rgba(255, 255, 255, 0.92);
+  .hd-hero p {
+    margin: 0 auto 22px; max-width: 640px; font-size: 15px; line-height: 1.55;
+    color: rgba(255, 255, 255, 0.90);
   }
-  .hd-ah-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .hd-ah-btn-p {
+  .hd-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .hd-hero-primary {
     padding: 11px 20px; border-radius: 999px; border: none;
-    background: #FFFFFF; color: #002F6C; font-size: 14px; font-weight: 800; cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    background: #FFFFFF; color: #002B66; font-size: 13.5px; font-weight: 700; cursor: pointer;
   }
-  .hd-ah-btn-s {
+  .hd-hero-secondary {
     padding: 11px 18px; border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
-    font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    background: rgba(255, 255, 255, 0.12); color: #FFFFFF;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
   }
-  .hd-ah-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px; margin-top: 12px;
+  .hd-settings-drawer {
+    display: none; margin-top: 12px; background: #FFFFFF;
+    border: 0.5px solid rgba(0, 0, 0, 0.08); border-radius: 20px;
+    padding: 16px 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
   }
-  .hd-ah-feat {
-    background: #FFFFFF; border: 0.5px solid rgba(0, 47, 108, 0.12); border-radius: 20px;
-    padding: 16px; box-shadow: 0 4px 14px rgba(0, 47, 108, 0.04); cursor: pointer; text-align: left;
-  }
-  .hd-ah-feat-t { font-size: 15px; font-weight: 700; color: #002F6C; margin-bottom: 4px; }
-  .hd-ah-feat-d { font-size: 13px; color: #526071; line-height: 1.45; }
-  .hd-settings-box {
-    display: none; margin-top: 12px; background: #FFFFFF; border-radius: 20px;
-    padding: 16px; border: 1px solid rgba(0, 47, 108, 0.16); box-shadow: 0 8px 24px rgba(0, 47, 108, 0.08);
-  }
-  .hd-settings-box.open { display: block; }
+  .hd-settings-drawer.open { display: block; }
   body.hd-tab-chains #hdAppleHome, body.hd-tab-list #hdAppleHome, body.hd-tab-charging #hdAppleHome,
   body.hd-v-chains #hdAppleHome, body.hd-v-list #hdAppleHome, body.hd-v-charging #hdAppleHome {
     display: none !important;
@@ -347,40 +345,34 @@
 </style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
-<section id="hdAppleHome" aria-label="Hyvät Diilit etusivu">
-  <div class="hd-topbar">
-    <button type="button" class="hd-top-btn" data-ah-go="list">🛒 Ostoskori / Lista</button>
-    <div class="hd-brand-center">🇫🇮 HYVÄT DIILIT</div>
-    <div class="hd-top-actions">
-      <button type="button" class="hd-top-btn" id="hdToggleSettingsBtn">⚙️ Asetukset</button>
-    </div>
-  </div>
-  <div id="hdQuickSettingsBox" class="hd-settings-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<section id="hdAppleHome" aria-label="Hyvät Diilit">
+  <header class="hd-topbar">
+    <button type="button" class="hd-pill-btn" data-ah-go="list">🛒 Ostoskori</button>
+    <div class="hd-brand-center"><span class="hd-brand-dot" aria-hidden="true"></span>Hyvät Diilit</div>
+    <button type="button" class="hd-pill-btn" id="hdToggleSettingsBtn">⚙️ Asetukset</button>
+  </header>
+  <div id="hdQuickSettingsBox" class="hd-settings-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
       <div>
-        <div style="font-weight:700;font-size:14px;color:#002F6C;">Sovelluksen pika-asetukset</div>
-        <div style="font-size:12.5px;color:#526071;">Päivitä välimuisti tai avaa kauppalista ja latausasemat.</div>
+        <div style="font-weight:700;font-size:14px;color:#1D1D1F;">Asetukset &amp; pikavalinnat</div>
+        <div style="font-size:12.5px;color:#6E6E73;">Päivitä sivu tai hyppää suoraan ostoskoriin ja latausasemiin.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="hd-top-btn" id="hdForceReloadBtn">Päivitä näkymä</button>
-        <button type="button" class="hd-top-btn" data-ah-go="charging">⚡ Lataus</button>
+        <button type="button" class="hd-pill-btn" id="hdForceReloadBtn">Päivitä</button>
+        <button type="button" class="hd-pill-btn" data-ah-go="list">🛒 Ostoskori</button>
+        <button type="button" class="hd-pill-btn" data-ah-go="charging">⚡ Lataus</button>
       </div>
     </div>
   </div>
-  <div class="hd-ah-card">
-    <div class="hd-ah-badge">SUOMEN TARJOUKSET &amp; LATAUS</div>
-    <h1>Hyvät Diilit — selkeät tarjoukset, ostoslista ja latausasemat</h1>
-    <p>Vertaile kauppojen tarjouksia, kokoa ostoskorisi/kauppalistasi ja löydä lähimmät latausasemat sujuvasti yhdessä näkymässä.</p>
-    <div class="hd-ah-actions">
-      <button type="button" class="hd-ah-btn-p" data-ah-go="chains">Selaa kauppoja</button>
-      <button type="button" class="hd-ah-btn-s" data-ah-go="list">Ostoskori / Lista</button>
-      <button type="button" class="hd-ah-btn-s" data-ah-go="charging">Lataus</button>
+  <div class="hd-hero">
+    <div class="hd-hero-tag">SUOMI • TARJOUKSET &amp; LATAUS</div>
+    <h1>Selkeät tarjoukset, ostoskori ja lataus yhdessä näkymässä</h1>
+    <p>Vertaile kauppojen tarjouksia, pidä ostoskorisi/listasi mukana ja löydä lähimmät latausasemat rauhallisessa ja nopeassa näkymässä.</p>
+    <div class="hd-hero-actions">
+      <button type="button" class="hd-hero-primary" data-ah-go="chains">Selaa kauppoja</button>
+      <button type="button" class="hd-hero-secondary" data-ah-go="list">Avaa ostoskori</button>
+      <button type="button" class="hd-hero-secondary" data-ah-go="charging">Latausasemat</button>
     </div>
-  </div>
-  <div class="hd-ah-grid">
-    <div class="hd-ah-feat" data-ah-go="chains"><div class="hd-ah-feat-t">🏪 Kaupat</div><div class="hd-ah-feat-d">Selaa ja lajittele tarjoukset ketjuittain.</div></div>
-    <div class="hd-ah-feat" data-ah-go="list"><div class="hd-ah-feat-t">🛒 Ostoskori &amp; Lista</div><div class="hd-ah-feat-d">Pidä listasi mukana ja näe osuvat tarjoukset.</div></div>
-    <div class="hd-ah-feat" data-ah-go="charging"><div class="hd-ah-feat-t">⚡ Lataus</div><div class="hd-ah-feat-d">Ketjuhinnat, lähimmät asemat ja ilmainen navigointi.</div></div>
   </div>
 </section>
 <!-- ========================================== -->
@@ -2458,33 +2450,25 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAppleTabs); else initAppleTabs();
 })();
 </script>
-<script id="hdPwaIconScript">
-(function () {
-  function enhanceInstallBtn() {
-    const btn = document.getElementById("pwaInstallBtn");
-    if (!btn) return;
-    btn.style.display = "inline-flex";
-    btn.style.alignItems = "center";
-    btn.style.gap = "8px";
-    btn.style.padding = "10px 16px";
-    if (!btn.querySelector("img.hd-pwa-ico")) {
-      const img = document.createElement("img");
-      img.className = "hd-pwa-ico";
-      img.src = "/icon-192.png?v=20261217184716";
-      img.alt = "";
-      img.width = 20;
-      img.height = 20;
-      img.style.borderRadius = "6px";
-      img.style.flexShrink = "0";
-      btn.insertBefore(img, btn.firstChild);
-    }
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceInstallBtn); else enhanceInstallBtn();
-  setTimeout(enhanceInstallBtn, 600);
-})();
-</script>
 <script id="hdAppleHomeScript">
 (function () {
+  function isStandaloneApp() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) return true;
+      if (window.navigator.standalone === true) return true;
+      if (localStorage.getItem("hd_pwa_installed_v1") === "1") return true;
+    } catch (e) {}
+    return false;
+  }
+  function syncInstallState() {
+    var installed = isStandaloneApp();
+    if (installed) {
+      document.body.classList.add("hd-installed");
+      var btn = document.getElementById("pwaInstallBtn");
+      if (btn) { btn.classList.add("hd-hidden-installed"); btn.style.display = "none"; }
+    }
+  }
   function hideModeButtonsByText() {
     document.querySelectorAll("button, label, a, span").forEach(function (el) {
       if (el.closest("#hdAppleHome") || el.closest("#hdBottomNav")) return;
@@ -2494,8 +2478,13 @@
       }
     });
   }
-  function bindAh() {
+  function init() {
+    syncInstallState();
     hideModeButtonsByText();
+    window.addEventListener("appinstalled", function () {
+      try { localStorage.setItem("hd_pwa_installed_v1", "1"); } catch (e) {}
+      syncInstallState();
+    });
     document.querySelectorAll("[data-ah-go]").forEach(function (el) {
       el.addEventListener("click", function () {
         var tab = el.getAttribute("data-ah-go");
@@ -2509,8 +2498,8 @@
     var rBtn = document.getElementById("hdForceReloadBtn");
     if (rBtn) { rBtn.addEventListener("click", function () { window.location.reload(true); }); }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindAh); else bindAh();
-  setTimeout(hideModeButtonsByText, 400);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  setTimeout(function () { syncInstallState(); hideModeButtonsByText(); }, 500);
 })();
 </script>
 </body>
