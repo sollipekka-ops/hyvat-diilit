@@ -214,6 +214,14 @@
     #pwaInstallBtn, [data-hd-install-btn="1"] { display: none !important; }
   }
 </style>
+<style id="hdListBarStyle">
+  /* Piilota etusivun kauppalista-lohko, kun siirretään alapalkkiin */
+  body:not([data-active-tab="list"]):not(.hd-tab-list):not(.hd-v-list) #homeShoppingList,
+  body:not([data-active-tab="list"]):not(.hd-tab-list):not(.hd-v-list) #shoppingListSection,
+  body:not([data-active-tab="list"]):not(.hd-tab-list):not(.hd-v-list) [data-section="shopping-list"] {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2185,6 +2193,45 @@
     syncInstall();
     hideExactModeToggles();
     setTimeout(function () { syncInstall(); hideExactModeToggles(); }, 400);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdListBarScript">
+(function () {
+  function renameListTab() {
+    var nav = document.querySelector("nav, [role=navigation], footer");
+    var candidates = nav ? nav.querySelectorAll("button, a, span") : document.querySelectorAll("button, a, span");
+    candidates.forEach(function (el) {
+      if (el.children.length > 1) return;
+      var t = (el.textContent || "").trim();
+      if (t === "Kauppalista" || t === "Lista" || t === "Ostoslista") {
+        el.textContent = "Kauppalistan tarjoushaku";
+        el.setAttribute("title", "Kauppalistan tarjoushaku");
+      }
+    });
+  }
+  function hideHomeShoppingBlock() {
+    var onListTab = false;
+    try {
+      if (document.body.getAttribute("data-active-tab") === "list") onListTab = true;
+      if (document.body.classList.contains("hd-tab-list") || document.body.classList.contains("hd-v-list")) onListTab = true;
+    } catch (e) {}
+    if (onListTab) return;
+    document.querySelectorAll("section, div, aside").forEach(function (box) {
+      if (box.closest("nav") || box.closest("[role=navigation]") || box.closest("footer")) return;
+      if (box.querySelector("#hdCeDealsGrid") || box.querySelector("#hdStationsList")) return;
+      var firstLine = (box.textContent || "").trim().split("\n")[0].trim().toLowerCase();
+      if (firstLine === "kauppalista" || firstLine === "ostoslista" || firstLine === "oma kauppalista") {
+        box.style.display = "none";
+      }
+    });
+  }
+  function init() {
+    renameListTab();
+    hideHomeShoppingBlock();
+    setTimeout(function () { renameListTab(); hideHomeShoppingBlock(); }, 350);
+    setTimeout(function () { renameListTab(); hideHomeShoppingBlock(); }, 900);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
