@@ -214,6 +214,50 @@
     #pwaInstallBtn, [data-hd-install-btn="1"] { display: none !important; }
   }
 </style>
+<style id="hdCompactKaupatStyle">
+  /* Kauppavalinta ja Kaupat-näkymä tiiviiksi yhdelle näytölle */
+  #storeFilters, #chainFilters, [id*="storeFilter" i], [id*="chainFilter" i],
+  #hdCeChains, .hd-ce-chains {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
+    gap: 6px !important;
+    overflow-x: visible !important;
+    flex-wrap: wrap !important;
+    padding: 4px 0 !important;
+  }
+  #storeFilters > button, #chainFilters > button,
+  [id*="storeFilter" i] > button, [id*="chainFilter" i] > button,
+  #hdCeChains > button, .hd-ce-chains > button {
+    width: 100% !important;
+    min-height: 34px !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    justify-content: center !important;
+    white-space: normal !important;
+    border-radius: 10px !important;
+  }
+  /* Tiivistä myös mahdollinen Kaupat-korttiruudukko */
+  #hdCeDealsGrid, .hd-ce-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .hd-ce-card {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+    border-radius: 12px !important;
+  }
+  .hd-ce-name { font-size: 12.5px !important; line-height: 1.2 !important; }
+  .hd-ce-price { font-size: 14px !important; }
+  /* Salli vaakasuoraan rullaavien filtteripalkkien rivittyä yhdelle ruudulle */
+  .overflow-x-auto.no-scrollbar {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    row-gap: 6px !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
