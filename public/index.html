@@ -2214,25 +2214,11 @@
 </script>
 <script id="hdListBarScript">
 (function () {
-  var listBox = null;
-  var listBoxParent = null;
-  var listBoxNext = null;
+  var searchBar = null;
+  var searchBarParent = null;
+  var searchBarNext = null;
   var overlay = null;
   var listTabBtn = null;
-  function findShoppingSection() {
-    var bar = document.getElementById("keywordsPreviewBar");
-    if (!bar) return null;
-    var cur = bar;
-    for (var i = 0; i < 4; i++) {
-      if (!cur.parentElement) break;
-      var p = cur.parentElement;
-      if (p.tagName === "BODY" || p.tagName === "MAIN") break;
-      if (p.querySelectorAll("article, [data-deal-id]").length > 2) break;
-      cur = p;
-      if (cur.tagName === "SECTION" || (cur.className && String(cur.className).indexOf("rounded") !== -1)) break;
-    }
-    return cur;
-  }
   function findBottomNav() {
     return document.getElementById("hdAppNav") ||
       document.getElementById("hdBottomNav") ||
@@ -2247,7 +2233,7 @@
         '<h2 class="hd-lso-title">🛒 Kauppalistan tarjoushaku</h2>' +
         '<button type="button" class="hd-lso-close" id="hdLsoCloseBtn">Sulje</button>' +
       '</div>' +
-      '<div class="hd-lso-sub">Lisää tuotteet kauppalistaan ja katso niihin osuvat tarjoukset.</div>' +
+      '<div class="hd-lso-sub">Hae tuotteita kauppalistaasi varten. Tarjoukset pysyvät etusivulla.</div>' +
       '<div id="hdLsoSlot"></div>' +
     '</div>';
     document.body.appendChild(overlay);
@@ -2258,32 +2244,34 @@
   function openListOverlay() {
     var ov = ensureOverlay();
     var slot = document.getElementById("hdLsoSlot");
-    if (listBox && slot) {
-      listBox.classList.remove("hd-list-hidden-home");
-      slot.appendChild(listBox);
+    if (searchBar && slot) {
+      searchBar.classList.remove("hd-list-hidden-home");
+      slot.appendChild(searchBar);
     }
     ov.classList.add("open");
     if (listTabBtn) listTabBtn.setAttribute("aria-current", "page");
   }
   function closeListOverlay() {
     if (overlay) overlay.classList.remove("open");
-    if (listBox && listBoxParent) {
-      listBox.classList.add("hd-list-hidden-home");
-      if (listBoxNext && listBoxNext.parentNode === listBoxParent) {
-        listBoxParent.insertBefore(listBox, listBoxNext);
+    if (searchBar && searchBarParent) {
+      searchBar.classList.add("hd-list-hidden-home");
+      if (searchBarNext && searchBarNext.parentNode === searchBarParent) {
+        searchBarParent.insertBefore(searchBar, searchBarNext);
       } else {
-        listBoxParent.appendChild(listBox);
+        searchBarParent.appendChild(searchBar);
       }
     }
     if (listTabBtn) listTabBtn.removeAttribute("aria-current");
   }
   function setup() {
-    if (!listBox) {
-      listBox = findShoppingSection();
-      if (listBox) {
-        listBoxParent = listBox.parentNode;
-        listBoxNext = listBox.nextSibling;
-        listBox.classList.add("hd-list-hidden-home");
+    if (!searchBar) {
+      // Siirrä VAIN pelkkä hakupalkki (#keywordsPreviewBar), älä koskaan tarjoussäiliötä
+      var bar = document.getElementById("keywordsPreviewBar");
+      if (bar) {
+        searchBar = bar;
+        searchBarParent = bar.parentNode;
+        searchBarNext = bar.nextSibling;
+        searchBar.classList.add("hd-list-hidden-home");
       }
     }
     var nav = findBottomNav();
