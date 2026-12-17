@@ -160,7 +160,7 @@
     border-top: 1px solid rgba(0, 0, 0, 0.08);
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
   }
-  .hd-nav-inner { display: flex; gap: 6px; width: 100%; max-width: 520px; }
+  .hd-nav-inner { display: flex; gap: 6px; width: 100%; max-width: 560px; }
   .hd-nav-btn {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     padding: 7px 6px; border: none; border-radius: 14px; background: transparent;
@@ -2055,24 +2055,12 @@
     <div id="hdStationsList"></div>
   </div>
 </section>
-<nav id="hdBottomNav" aria-label="Päävalikko">
+<nav id="hdBottomNav" aria-label="Alapalkki">
   <div class="hd-nav-inner">
-    <button type="button" class="hd-nav-btn active" data-tab="deals">
-      <span class="hd-ico" aria-hidden="true">✦</span>
-      <span>Diilit</span>
-    </button>
-    <button type="button" class="hd-nav-btn" data-tab="chains">
-      <span class="hd-ico" aria-hidden="true">🏪</span>
-      <span>Kaupat</span>
-    </button>
-    <button type="button" class="hd-nav-btn" data-tab="list">
-      <span class="hd-ico" aria-hidden="true">📝</span>
-      <span>Lista</span>
-    </button>
-    <button type="button" class="hd-nav-btn" data-tab="charging">
-      <span class="hd-ico" aria-hidden="true">⚡</span>
-      <span>Lataus</span>
-    </button>
+    <button type="button" class="hd-nav-btn active" data-tab="home"><span class="hd-ico">✦</span><span>Diilit</span></button>
+    <button type="button" class="hd-nav-btn" data-tab="chains"><span class="hd-ico">🏪</span><span>Kaupat</span></button>
+    <button type="button" class="hd-nav-btn" data-tab="list"><span class="hd-ico">📝</span><span>Kauppalista</span></button>
+    <button type="button" class="hd-nav-btn" data-tab="charging"><span class="hd-ico">⚡</span><span>Lataus</span></button>
   </div>
 </nav>
 <script id="hdAppNavScript">
