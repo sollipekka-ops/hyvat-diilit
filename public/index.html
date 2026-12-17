@@ -2216,69 +2216,131 @@
 (function () {
   let selectedChain = "Prisma";
   let cachedDeals = null;
-  function extractDealsFromDom() {
-    const cards = Array.from(document.querySelectorAll("[data-chain], .deal-card, .deal-item, article, .card"));
+  const CHAINS = ["Prisma", "S-Market", "Sokos", "Lidl", "K-Citymarket"];
+  function normalizeDealObj(d, fallbackChain) {
+    if (!d || typeof d !== "object") return null;
+    const title = d.title || d.name || d.product || d.tuote || d.label || "";
+    if (!title || String(title).trim().length < 2) return null;
+    const rawChain = String(d.chain || d.store || d.ketju || d.merchant || fallbackChain || "").trim();
+    let chain = rawChain;
+    const lowAll = (rawChain + " " + title + " " + (d.category || "")).toLowerCase();
+    for (let i = 0; i < CHAINS.length; i++) {
+      if (lowAll.indexOf(CHAINS[i].toLowerCase()) !== -1) { chain = CHAINS[i]; break; }
+    }
+    const rawPrice = d.price !== undefined && d.price !== null ? d.price : (d.hinta !== undefined ? d.hinta : "");
+    const price = rawPrice !== "" ? (String(rawPrice).indexOf("€") !== -1 ? String(rawPrice) : String(rawPrice).replace(".", ",") + " €") : "";
+    const meta = String(d.category || d.kategoria || d.unit || d.yksikko || "").trim();
+    return { chain: chain || "Kauppa", title: String(title).trim(), meta: meta, price: price, rawLower: lowAll };
+  }
+  function flattenDealsPayload(payload) {
     const out = [];
-    cards.forEach(function (el) {
-      if (el.closest("#hdChainsView") || el.closest("#hdChargingView") || el.closest("#hdBottomNav")) return;
+    if (!payload) return out;
+    if (Array.isArray(payload)) {
+      payload.forEach(function (x) { const n = normalizeDealObj(x); if (n) out.push(n); });
+      return out;
+    }
+    if (typeof payload === "object") {
+      ["deals", "items", "data", "results", "products"].forEach(function (k) {
+        if (Array.isArray(payload[k])) {
+          payload[k].forEach(function (x) { const n = normalizeDealObj(x); if (n) out.push(n); });
+        }
+      });
+      if (!out.length) {
+        Object.keys(payload).forEach(function (key) {
+          if (Array.isArray(payload[key])) {
+            payload[key].forEach(function (x) { const n = normalizeDealObj(x, key); if (n) out.push(n); });
+          }
+        });
+      }
+    }
+    return out;
+  }
+  function extractDealsFromDom() {
+    const candidates = Array.from(document.querySelectorAll("[data-chain], [data-store], .deal-card, .deal-item, .card, article, li, .item, tr"));
+    const out = [];
+    const seen = new Set();
+    candidates.forEach(function (el) {
+      if (el.closest("#hdChainsView") || el.closest("#hdChargingView") || el.closest("#hdBottomNav") || el.closest("nav") || el.closest("header")) return;
       const txt = (el.innerText || "").trim();
-      if (!txt || txt.length < 4 || txt.length > 500) return;
+      if (!txt || txt.length < 4 || txt.length > 600) return;
       const lines = txt.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
       if (!lines.length) return;
-      const chainAttr = (el.getAttribute("data-chain") || "").trim();
+      const chainAttr = (el.getAttribute("data-chain") || el.getAttribute("data-store") || "").trim();
       const fullLower = txt.toLowerCase();
-      const chains = ["Prisma", "S-Market", "Sokos", "Lidl", "K-Citymarket"];
       let matchedChain = chainAttr;
-      if (!matchedChain) {
-        for (let i = 0; i < chains.length; i++) {
-          if (fullLower.indexOf(chains[i].toLowerCase()) !== -1) { matchedChain = chains[i]; break; }
-        }
+      for (let i = 0; i < CHAINS.length; i++) {
+        if (fullLower.indexOf(CHAINS[i].toLowerCase()) !== -1) { matchedChain = CHAINS[i]; break; }
       }
       const priceMatch = txt.match(/\d+[,.]\d{1,2}\s*€/);
+      if (!matchedChain && !priceMatch) return;
+      const title = lines[0];
+      const key = (matchedChain || "") + "|" + title + "|" + (priceMatch ? priceMatch[0] : "");
+      if (seen.has(key)) return;
+      seen.add(key);
       out.push({
         chain: matchedChain || "Kauppa",
-        title: lines[0],
-        meta: lines.slice(1, 3).join(" • "),
+        title: title,
+        meta: lines.slice(1, 3).filter(function (l) { return l !== title; }).join(" • "),
         price: priceMatch ? priceMatch[0] : "",
         rawLower: fullLower
       });
     });
     return out;
   }
-  async function loadDealsOnce() {
-    if (Array.isArray(cachedDeals) && cachedDeals.length) return cachedDeals;
-    try {
-      const res = await fetch("/api/deals", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        const arr = Array.isArray(json) ? json : (Array.isArray(json.deals) ? json.deals : []);
-        if (arr.length) {
-          cachedDeals = arr.map(function (d) {
-            const title = d.title || d.name || d.product || "Tarjous";
-            const chain = d.chain || d.store || d.merchant || "Kauppa";
-            const price = d.price ? (String(d.price).indexOf("€") !== -1 ? String(d.price) : String(d.price) + " €") : "";
-            return { chain: String(chain), title: String(title), meta: String(d.category || d.unit || ""), price: price, rawLower: (chain + " " + title).toLowerCase() };
-          });
-          return cachedDeals;
+  async function fetchFromCandidateEndpoints() {
+    const endpoints = ["/deals", "/api/deals", "https://hyvat-diilit-api.sollipekka-ops.workers.dev/deals"];
+    for (let i = 0; i < endpoints.length; i++) {
+      try {
+        const res = await fetch(endpoints[i], { cache: "no-store" });
+        if (!res.ok) continue;
+        const ct = res.headers.get("content-type") || "";
+        if (ct.indexOf("application/json") === -1) {
+          const txt = await res.text();
+          try {
+            const parsed = JSON.parse(txt);
+            const list = flattenDealsPayload(parsed);
+            if (list.length) return list;
+          } catch (e) {}
+          continue;
         }
-      }
-    } catch (e) {}
-    cachedDeals = extractDealsFromDom();
-    return cachedDeals;
+        const json = await res.json();
+        const list = flattenDealsPayload(json);
+        if (list.length) return list;
+      } catch (e) {}
+    }
+    return [];
   }
-  async function renderChainDeals(chainName) {
+  async function loadDeals(forceRefresh) {
+    if (!forceRefresh && Array.isArray(cachedDeals) && cachedDeals.length) return cachedDeals;
+    const apiDeals = await fetchFromCandidateEndpoints();
+    if (apiDeals.length) {
+      cachedDeals = apiDeals;
+      return cachedDeals;
+    }
+    const domDeals = extractDealsFromDom();
+    if (domDeals.length) {
+      cachedDeals = domDeals;
+      return cachedDeals;
+    }
+    return [];
+  }
+  async function renderChainDeals(chainName, retryCount) {
     selectedChain = chainName;
     const status = document.getElementById("hdChainStatus");
     const grid = document.getElementById("hdChainGrid");
     if (!grid) return;
     if (status) status.textContent = "Haetaan tarjouksia: " + chainName + "...";
-    const all = await loadDealsOnce();
+    let all = await loadDeals(false);
+    if (!all.length && (retryCount || 0) < 2) {
+      await new Promise(function (r) { setTimeout(r, 500); });
+      return renderChainDeals(chainName, (retryCount || 0) + 1);
+    }
     const target = chainName.toLowerCase();
     const filtered = all.filter(function (item) {
       return item.chain.toLowerCase().indexOf(target) !== -1 || item.rawLower.indexOf(target) !== -1;
-    }).slice(0, 36);
+    }).slice(0, 48);
     if (!filtered.length) {
-      if (status) status.textContent = "Ei erillisiä tarjouksia ketjulle " + chainName + " tässä näkymässä. Voit selata kaikki tarjoukset Diilit-välilehdellä.";
+      if (status) status.textContent = "Ei löytynyt erillisiä tarjouksia ketjulle " + chainName + " (" + all.length + " tarjousta yhteensä).";
       grid.innerHTML = "";
       return;
     }
@@ -2297,7 +2359,7 @@
     });
     document.body.classList.toggle("hd-tab-charging", tab === "charging");
     document.body.classList.toggle("hd-tab-chains", tab === "chains");
-    if (tab === "chains") renderChainDeals(selectedChain);
+    if (tab === "chains") renderChainDeals(selectedChain, 0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function initAppleTabs() {
@@ -2308,7 +2370,7 @@
       seg.addEventListener("click", function () {
         document.querySelectorAll(".hd-seg-btn").forEach(function (x) { x.classList.remove("active"); });
         seg.classList.add("active");
-        renderChainDeals(seg.getAttribute("data-chain"));
+        renderChainDeals(seg.getAttribute("data-chain"), 0);
       });
     });
   }
