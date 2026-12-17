@@ -1,5 +1,5 @@
-const CACHE_NAME = "hyvat-diilit-20261217184322";
-const ASSETS = ["/", "/index.html", "/hd-list.css", "/hd-list.js", "/hd-wow.css", "/manifest-hd.json", "/icon.svg"];
+const CACHE_NAME = "hyvat-diilit-20261217184716";
+const ASSETS = ["/icon-192.png", "/icon-512.png", "/", "/index.html", "/hd-list.css", "/hd-list.js", "/hd-wow.css", "/manifest-hd.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

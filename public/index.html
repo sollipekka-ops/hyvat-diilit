@@ -250,8 +250,19 @@
   body.hd-tab-charging #hdChainsView { display: none !important; }
   .hd-ev-card { border-radius: 20px !important; border: 0.5px solid var(--hd-line) !important; box-shadow: 0 2px 14px rgba(0,0,0,0.03) !important; }
 </style>
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261217184322">
-<link rel="apple-touch-icon" href="/icon.svg?v=20261217184322">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261217184716">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261217184716">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=20261217184716">
+<style id="hdHideHomeListStyle">
+  body:not(.hd-tab-list) [id*="list" i]:not(#hdListView):not(#hdStationsList):not(#hdChainGrid):not(#dealsList):not(nav),
+  body:not(.hd-tab-list) [id*="scan" i]:not(#hdListView) {
+    display: none !important;
+  }
+  body.hd-tab-list [id*="list" i]:not(#hdStationsList):not(#hdChainGrid):not(#dealsList):not(nav),
+  body.hd-tab-list [id*="scan" i] {
+    display: block !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2354,7 +2365,7 @@
     if (!btn.querySelector("img.hd-pwa-ico")) {
       const img = document.createElement("img");
       img.className = "hd-pwa-ico";
-      img.src = "/icon.svg?v=20261217184322";
+      img.src = "/icon-192.png?v=20261217184716";
       img.alt = "";
       img.width = 20;
       img.height = 20;
