@@ -103,10 +103,8 @@
   <link rel="manifest" href="/manifest-hd.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
-  <link rel="apple-touch-icon" href="/hd-icon-192.png">
-<link rel="stylesheet" href="/hd-list.css?v=20261216185325">
+  <link rel="stylesheet" href="/hd-list.css?v=20261216185325">
 <link rel="stylesheet" href="/hd-wow.css?v=20261216185325">
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261216162929">
 <script>
     window.hdCategoryBadge = function (category, title, cls) {
       const em = (typeof getCategoryEmoji === "function")
@@ -252,6 +250,8 @@
   body.hd-tab-charging #hdChainsView { display: none !important; }
   .hd-ev-card { border-radius: 20px !important; border: 0.5px solid var(--hd-line) !important; box-shadow: 0 2px 14px rgba(0,0,0,0.03) !important; }
 </style>
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=20261217184322">
+<link rel="apple-touch-icon" href="/icon.svg?v=20261217184322">
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2054,6 +2054,10 @@
       <span class="hd-ico" aria-hidden="true">🏪</span>
       <span>Kaupat</span>
     </button>
+    <button type="button" class="hd-nav-btn" data-tab="list">
+      <span class="hd-ico" aria-hidden="true">📝</span>
+      <span>Lista</span>
+    </button>
     <button type="button" class="hd-nav-btn" data-tab="charging">
       <span class="hd-ico" aria-hidden="true">⚡</span>
       <span>Lataus</span>
@@ -2336,6 +2340,31 @@
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAppleTabs); else initAppleTabs();
+})();
+</script>
+<script id="hdPwaIconScript">
+(function () {
+  function enhanceInstallBtn() {
+    const btn = document.getElementById("pwaInstallBtn");
+    if (!btn) return;
+    btn.style.display = "inline-flex";
+    btn.style.alignItems = "center";
+    btn.style.gap = "8px";
+    btn.style.padding = "10px 16px";
+    if (!btn.querySelector("img.hd-pwa-ico")) {
+      const img = document.createElement("img");
+      img.className = "hd-pwa-ico";
+      img.src = "/icon.svg?v=20261217184322";
+      img.alt = "";
+      img.width = 20;
+      img.height = 20;
+      img.style.borderRadius = "6px";
+      img.style.flexShrink = "0";
+      btn.insertBefore(img, btn.firstChild);
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceInstallBtn); else enhanceInstallBtn();
+  setTimeout(enhanceInstallBtn, 600);
 })();
 </script>
 </body>
