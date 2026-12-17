@@ -2217,19 +2217,25 @@
   let selectedChain = "Prisma";
   let cachedDeals = null;
   const CHAINS = ["Prisma", "S-Market", "Sokos", "Lidl", "K-Citymarket"];
+  function getApiBase() {
+    try { if (typeof state !== "undefined" && state && state.apiBaseUrl) return String(state.apiBaseUrl).replace(/\/+$/, ""); } catch (e) {}
+    try { if (typeof apiBase === "function") return String(apiBase()).replace(/\/+$/, ""); } catch (e) {}
+    const m = document.documentElement.innerHTML.match(/https?:\/\/[a-zA-Z0-9.-]+workers\.dev/);
+    return m ? m[0].replace(/\/+$/, "") : "";
+  }
   function normalizeDealObj(d, fallbackChain) {
     if (!d || typeof d !== "object") return null;
-    const title = d.title || d.name || d.product || d.tuote || d.label || "";
+    const title = d.title || d.name || d.product || d.tuote || d.item_name || d.label || "";
     if (!title || String(title).trim().length < 2) return null;
-    const rawChain = String(d.chain || d.store || d.ketju || d.merchant || fallbackChain || "").trim();
+    const rawChain = String(d.chain || d.store || d.ketju || d.merchant || d.shop || fallbackChain || "").trim();
     let chain = rawChain;
-    const lowAll = (rawChain + " " + title + " " + (d.category || "")).toLowerCase();
+    const lowAll = (rawChain + " " + title + " " + (d.category || "") + " " + (d.description || "")).toLowerCase();
     for (let i = 0; i < CHAINS.length; i++) {
       if (lowAll.indexOf(CHAINS[i].toLowerCase()) !== -1) { chain = CHAINS[i]; break; }
     }
-    const rawPrice = d.price !== undefined && d.price !== null ? d.price : (d.hinta !== undefined ? d.hinta : "");
-    const price = rawPrice !== "" ? (String(rawPrice).indexOf("€") !== -1 ? String(rawPrice) : String(rawPrice).replace(".", ",") + " €") : "";
-    const meta = String(d.category || d.kategoria || d.unit || d.yksikko || "").trim();
+    const rawPrice = d.price !== undefined && d.price !== null ? d.price : (d.hinta !== undefined ? d.hinta : (d.deal_price !== undefined ? d.deal_price : ""));
+    const price = rawPrice !== "" && rawPrice !== null ? (String(rawPrice).indexOf("€") !== -1 ? String(rawPrice) : String(rawPrice).replace(".", ",") + " €") : "";
+    const meta = String(d.category || d.kategoria || d.unit || d.yksikko || d.store_name || "").trim();
     return { chain: chain || "Kauppa", title: String(title).trim(), meta: meta, price: price, rawLower: lowAll };
   }
   function flattenDealsPayload(payload) {
@@ -2240,70 +2246,29 @@
       return out;
     }
     if (typeof payload === "object") {
-      ["deals", "items", "data", "results", "products"].forEach(function (k) {
+      ["deals", "items", "data", "results", "products", "rows"].forEach(function (k) {
         if (Array.isArray(payload[k])) {
           payload[k].forEach(function (x) { const n = normalizeDealObj(x); if (n) out.push(n); });
         }
       });
-      if (!out.length) {
-        Object.keys(payload).forEach(function (key) {
-          if (Array.isArray(payload[key])) {
-            payload[key].forEach(function (x) { const n = normalizeDealObj(x, key); if (n) out.push(n); });
-          }
-        });
-      }
     }
     return out;
   }
-  function extractDealsFromDom() {
-    const candidates = Array.from(document.querySelectorAll("[data-chain], [data-store], .deal-card, .deal-item, .card, article, li, .item, tr"));
-    const out = [];
-    const seen = new Set();
-    candidates.forEach(function (el) {
-      if (el.closest("#hdChainsView") || el.closest("#hdChargingView") || el.closest("#hdBottomNav") || el.closest("nav") || el.closest("header")) return;
-      const txt = (el.innerText || "").trim();
-      if (!txt || txt.length < 4 || txt.length > 600) return;
-      const lines = txt.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
-      if (!lines.length) return;
-      const chainAttr = (el.getAttribute("data-chain") || el.getAttribute("data-store") || "").trim();
-      const fullLower = txt.toLowerCase();
-      let matchedChain = chainAttr;
-      for (let i = 0; i < CHAINS.length; i++) {
-        if (fullLower.indexOf(CHAINS[i].toLowerCase()) !== -1) { matchedChain = CHAINS[i]; break; }
-      }
-      const priceMatch = txt.match(/\d+[,.]\d{1,2}\s*€/);
-      if (!matchedChain && !priceMatch) return;
-      const title = lines[0];
-      const key = (matchedChain || "") + "|" + title + "|" + (priceMatch ? priceMatch[0] : "");
-      if (seen.has(key)) return;
-      seen.add(key);
-      out.push({
-        chain: matchedChain || "Kauppa",
-        title: title,
-        meta: lines.slice(1, 3).filter(function (l) { return l !== title; }).join(" • "),
-        price: priceMatch ? priceMatch[0] : "",
-        rawLower: fullLower
-      });
-    });
-    return out;
-  }
-  async function fetchFromCandidateEndpoints() {
-    const endpoints = ["/deals", "/api/deals", "https://hyvat-diilit-api.sollipekka-ops.workers.dev/deals"];
-    for (let i = 0; i < endpoints.length; i++) {
+  async function fetchDealsFromWorker() {
+    const base = getApiBase();
+    const urls = [];
+    if (base) {
+      urls.push(base + "/api/deals?mode=kaikki&radius=15");
+      urls.push(base + "/api/deals");
+    }
+    urls.push("/api/deals?mode=kaikki&radius=15");
+    for (let i = 0; i < urls.length; i++) {
       try {
-        const res = await fetch(endpoints[i], { cache: "no-store" });
+        const res = await fetch(urls[i], { cache: "no-store" });
         if (!res.ok) continue;
-        const ct = res.headers.get("content-type") || "";
-        if (ct.indexOf("application/json") === -1) {
-          const txt = await res.text();
-          try {
-            const parsed = JSON.parse(txt);
-            const list = flattenDealsPayload(parsed);
-            if (list.length) return list;
-          } catch (e) {}
-          continue;
-        }
-        const json = await res.json();
+        const txt = await res.text();
+        if (!txt || txt.trim().startsWith("<")) continue;
+        const json = JSON.parse(txt);
         const list = flattenDealsPayload(json);
         if (list.length) return list;
       } catch (e) {}
@@ -2312,28 +2277,24 @@
   }
   async function loadDeals(forceRefresh) {
     if (!forceRefresh && Array.isArray(cachedDeals) && cachedDeals.length) return cachedDeals;
-    const apiDeals = await fetchFromCandidateEndpoints();
-    if (apiDeals.length) {
-      cachedDeals = apiDeals;
-      return cachedDeals;
-    }
-    const domDeals = extractDealsFromDom();
-    if (domDeals.length) {
-      cachedDeals = domDeals;
+    const list = await fetchDealsFromWorker();
+    if (list.length) {
+      cachedDeals = list;
       return cachedDeals;
     }
     return [];
   }
-  async function renderChainDeals(chainName, retryCount) {
+  async function renderChainDeals(chainName) {
     selectedChain = chainName;
     const status = document.getElementById("hdChainStatus");
     const grid = document.getElementById("hdChainGrid");
     if (!grid) return;
     if (status) status.textContent = "Haetaan tarjouksia: " + chainName + "...";
-    let all = await loadDeals(false);
-    if (!all.length && (retryCount || 0) < 2) {
-      await new Promise(function (r) { setTimeout(r, 500); });
-      return renderChainDeals(chainName, (retryCount || 0) + 1);
+    const all = await loadDeals(false);
+    if (!all.length) {
+      if (status) status.textContent = "Tarjouksia ei saatu ladattua API:sta juuri nyt. Tarkista Diilit-välilehti.";
+      grid.innerHTML = "";
+      return;
     }
     const target = chainName.toLowerCase();
     const filtered = all.filter(function (item) {
@@ -2359,7 +2320,7 @@
     });
     document.body.classList.toggle("hd-tab-charging", tab === "charging");
     document.body.classList.toggle("hd-tab-chains", tab === "chains");
-    if (tab === "chains") renderChainDeals(selectedChain, 0);
+    if (tab === "chains") renderChainDeals(selectedChain);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function initAppleTabs() {
@@ -2370,7 +2331,7 @@
       seg.addEventListener("click", function () {
         document.querySelectorAll(".hd-seg-btn").forEach(function (x) { x.classList.remove("active"); });
         seg.classList.add("active");
-        renderChainDeals(seg.getAttribute("data-chain"), 0);
+        renderChainDeals(seg.getAttribute("data-chain"));
       });
     });
   }
