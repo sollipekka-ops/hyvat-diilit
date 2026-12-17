@@ -382,34 +382,23 @@
   .hd-ce-chip button { border: none; background: transparent; color: #003580; font-weight: 700; cursor: pointer; padding: 0; }
 </style>
 <style id="hdPriceImgStyle">
-  .hd-ce-thumb-wrap {
-    position: relative; width: 100%; height: 156px; border-radius: 14px;
-    overflow: hidden; background: #F4F7FB; border: 0.5px solid rgba(0, 53, 128, 0.10);
-    display: flex; align-items: center; justify-content: center; margin-bottom: 6px;
+  .hd-price-badge-box {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-top: 6px; padding: 8px 10px; border-radius: 12px;
+    background: #F4F7FB; border: 0.5px solid rgba(0, 53, 128, 0.12);
   }
-  .hd-ce-thumb {
-    width: 100%; height: 100%; object-fit: cover; object-position: center;
-    display: block; transition: transform 180ms ease;
+  .hd-price-thumb {
+    width: 44px; height: 44px; border-radius: 10px; object-fit: cover;
+    flex-shrink: 0; background: #FFFFFF; border: 0.5px solid rgba(0, 0, 0, 0.08);
   }
-  .hd-ce-card:hover .hd-ce-thumb { transform: scale(1.02); }
-  .hd-ce-thumb-fallback {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 12px; text-align: center;
-    background: linear-gradient(145deg, #EEF4FF 0%, #DCE8FA 100%); color: #003580;
+  .hd-price-thumb-ph {
+    width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #0052B4; color: #FFFFFF; font-size: 11px; font-weight: 800;
   }
-  .hd-ce-thumb-chain {
-    font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
-    padding: 3px 9px; border-radius: 999px; background: rgba(0, 53, 128, 0.10); margin-bottom: 6px;
-  }
-  .hd-ce-thumb-label {
-    font-size: 13.5px; font-weight: 700; line-height: 1.3; color: #0F172A;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .hd-ce-price-row {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 2px;
-  }
-  .hd-ce-price-inline { font-size: 16px; font-weight: 800; color: #0052B4; }
-  .hd-ce-expiry-inline { font-size: 12px; font-weight: 600; color: #4B5563; }
+  .hd-price-meta-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .hd-price-main { font-size: 15px; font-weight: 800; color: #0052B4; line-height: 1.2; }
+  .hd-price-valid { font-size: 12px; font-weight: 600; color: #4B5563; line-height: 1.25; }
 </style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
@@ -2783,109 +2772,93 @@
 </script>
 <script id="hdPriceImgScript">
 (function () {
-  function escHtml(s) {
+  function esc(s) {
     return String(s || "").replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c] || c;
     });
   }
-  function pickBestImageUrl(d) {
+  function getApiBase() {
+    try { if (typeof state !== "undefined" && state && state.apiBaseUrl) return String(state.apiBaseUrl).replace(/\/+$/, ""); } catch (e) {}
+    try { if (typeof apiBase === "function") return String(apiBase()).replace(/\/+$/, ""); } catch (e) {}
+    var m = document.documentElement.innerHTML.match(/https?:\/\/[a-zA-Z0-9.-]+workers\.dev/);
+    return m ? m[0].replace(/\/+$/, "") : "";
+  }
+  function extractImgFromObj(d) {
     if (!d || typeof d !== "object") return "";
-    var keys = ["image_url", "imageUrl", "image", "img", "photo", "photo_url", "thumbnail", "thumb", "picture", "product_image", "artwork"];
-    var candidates = [];
+    var keys = ["image_url", "imageUrl", "image", "img", "photo", "photo_url", "thumbnail", "thumb", "picture", "product_image"];
     for (var i = 0; i < keys.length; i++) {
       var v = d[keys[i]];
-      if (typeof v === "string" && v.trim()) candidates.push(v.trim());
-      else if (v && typeof v === "object" && typeof v.url === "string" && v.url.trim()) candidates.push(v.url.trim());
+      if (typeof v === "string" && v.trim()) return v.trim();
+      if (v && typeof v === "object" && typeof v.url === "string" && v.url.trim()) return v.url.trim();
     }
-    if (Array.isArray(d.images)) {
-      d.images.forEach(function (item) {
-        if (typeof item === "string" && item.trim()) candidates.push(item.trim());
-        else if (item && typeof item.url === "string" && item.url.trim()) candidates.push(item.url.trim());
-      });
-    }
-    var valid = candidates.filter(function (u) {
-      if (/^(?:https?:)?///i.test(u) || /^/[^/]/.test(u) || /^data:image//i.test(u)) {
-        return !/(?:1x1|pixel|spacer|blank|placeholder.gif|no-image)/i.test(u);
-      }
-      return false;
-    });
-    if (!valid.length) return "";
-    valid.sort(function (a, b) {
-      var scoreA = (/(?:large|high|full|original|1024|800|600|512|product)/i.test(a) ? 2 : 0) - (/(?:small|tiny|icon|64|48|32)/i.test(a) ? 2 : 0);
-      var scoreB = (/(?:large|high|full|original|1024|800|600|512|product)/i.test(b) ? 2 : 0) - (/(?:small|tiny|icon|64|48|32)/i.test(b) ? 2 : 0);
-      return scoreB - scoreA;
-    });
-    return valid[0];
+    return "";
   }
-  function formatExpiryShort(d) {
+  function extractExpiryFromObj(d) {
+    if (!d || typeof d !== "object") return "";
     var raw = d.valid_to || d.validUntil || d.expires_at || d.end_date || d.voimassa || d.validity || d.until || "";
-    if (!raw) return "Voimassa kampanjan ajan";
+    if (!raw) return "Voimassa kampanjakauden ajan";
     var dt = new Date(raw);
-    if (!isNaN(dt.getTime())) {
-      return "Voimassa " + dt.toLocaleDateString("fi-FI") + " asti";
+    if (!isNaN(dt.getTime())) return "Voimassa " + dt.toLocaleDateString("fi-FI") + " asti";
+    var clean = String(raw).replace(/^voimassa\s*:?\s*/i, "").trim();
+    return clean ? (clean.toLowerCase().indexOf("voimassa") === 0 ? clean : "Voimassa " + clean) : "Voimassa kampanjakauden ajan";
+  }
+  var lookupMap = {};
+  async function warmLookup() {
+    var base = getApiBase();
+    var urls = base ? [base + "/api/deals?mode=kaikki&radius=15", base + "/api/deals"] : ["/api/deals?mode=kaikki&radius=15"];
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var r = await fetch(urls[i], { cache: "no-store" });
+        if (!r.ok) continue;
+        var t = await r.text();
+        if (!t || t.trim().startsWith("<")) continue;
+        var j = JSON.parse(t);
+        var arr = Array.isArray(j) ? j : (Array.isArray(j.deals) ? j.deals : (Array.isArray(j.items) ? j.items : []));
+        arr.forEach(function (d) {
+          var title = String(d.title || d.name || d.product || d.tuote || "").trim().toLowerCase();
+          if (!title) return;
+          lookupMap[title] = { img: extractImgFromObj(d), exp: extractExpiryFromObj(d) };
+        });
+        if (Object.keys(lookupMap).length) break;
+      } catch (e) {}
     }
-    var clean = String(raw).replace(/^voimassas*:?s*/i, "").trim();
-    return clean ? (clean.toLowerCase().indexOf("voimassa") === 0 ? clean : "Voimassa " + clean) : "Voimassa kampanjan ajan";
+    decorateAllCards();
   }
-  function buildThumbHtml(d) {
-    var imgUrl = pickBestImageUrl(d);
-    var altText = escHtml((d.title || "Tuotekuva") + (d.chain ? " — " + d.chain : ""));
-    var fallback = '<div class="hd-ce-thumb-fallback">' +
-      '<span class="hd-ce-thumb-chain">' + escHtml(d.chain || "Tarjous") + '</span>' +
-      '<span class="hd-ce-thumb-label">' + escHtml(d.title || "Tuote") + '</span>' +
-      '</div>';
-    if (!imgUrl) {
-      return '<div class="hd-ce-thumb-wrap">' + fallback + '</div>';
-    }
-    return '<div class="hd-ce-thumb-wrap">' +
-      '<img class="hd-ce-thumb" src="' + escHtml(imgUrl) + '" alt="' + altText + '" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';var fb=this.nextElementSibling;if(fb)fb.style.display='flex';" />' +
-      '<div class="hd-ce-thumb-fallback" style="display:none;">' +
-        '<span class="hd-ce-thumb-chain">' + escHtml(d.chain || "Tarjous") + '</span>' +
-        '<span class="hd-ce-thumb-label">' + escHtml(d.title || "Tuote") + '</span>' +
-      '</div>' +
-    '</div>';
-  }
-  // Ylikirjoita normalizeDeal ja renderDealCards jos ne ovat näkyvissä, sekä päivitä valmiit kortit
-  if (typeof window !== "undefined") {
-    window.__hdPickBestImageUrl = pickBestImageUrl;
-    window.__hdFormatExpiryShort = formatExpiryShort;
-    window.__hdBuildThumbHtml = buildThumbHtml;
-  }
-  function enhanceRenderedCards() {
+  function decorateAllCards() {
     document.querySelectorAll(".hd-ce-card").forEach(function (card) {
-      if (card.getAttribute("data-hd-enhanced") === "1") return;
+      if (card.getAttribute("data-hd-price-badge") === "1") return;
+      var titleEl = card.querySelector(".hd-ce-name");
       var priceEl = card.querySelector(".hd-ce-price");
       var validEl = card.querySelector(".hd-ce-valid");
-      var titleEl = card.querySelector(".hd-ce-name");
-      var chainEl = card.querySelector(".hd-ce-top span");
-      var titleTxt = titleEl ? titleEl.textContent.trim() : "Tuote";
-      var chainTxt = chainEl ? chainEl.textContent.trim() : "Kauppa";
-      if (!card.querySelector(".hd-ce-thumb-wrap")) {
-        var wrap = document.createElement("div");
-        wrap.className = "hd-ce-thumb-wrap";
-        wrap.innerHTML = '<div class="hd-ce-thumb-fallback"><span class="hd-ce-thumb-chain">' + escHtml(chainTxt) + '</span><span class="hd-ce-thumb-label">' + escHtml(titleTxt) + '</span></div>';
-        card.insertBefore(wrap, card.firstChild);
-      }
-      if (priceEl && validEl) {
-        var pTxt = priceEl.textContent.trim();
-        var vTxt = validEl.textContent.trim();
-        if (vTxt && pTxt.indexOf(vTxt) === -1) {
-          priceEl.innerHTML = '<span class="hd-ce-price-inline">' + escHtml(pTxt) + '</span> <span class="hd-ce-expiry-inline">• ' + escHtml(vTxt) + '</span>';
-        }
-        validEl.style.display = "none";
-      }
-      card.setAttribute("data-hd-enhanced", "1");
+      var titleTxt = titleEl ? titleEl.textContent.trim() : "Tarjous";
+      var priceTxt = priceEl ? priceEl.textContent.trim() : "Tarjoushinta";
+      var validTxt = validEl ? validEl.textContent.trim() : "";
+      var info = lookupMap[titleTxt.toLowerCase()] || {};
+      var expFinal = info.exp || validTxt || "Voimassa kampanjakauden ajan";
+      var imgUrl = info.img || "";
+      var badge = document.createElement("div");
+      badge.className = "hd-price-badge-box";
+      var thumbHtml = imgUrl
+        ? '<img class="hd-price-thumb" src="' + esc(imgUrl) + '" alt="' + esc(titleTxt) + '" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none';" />'
+        : '<span class="hd-price-thumb-ph">DIILI</span>';
+      badge.innerHTML = thumbHtml +
+        '<div class="hd-price-meta-col">' +
+          '<span class="hd-price-main">' + esc(priceTxt) + '</span>' +
+          '<span class="hd-price-valid">' + esc(expFinal) + '</span>' +
+        '</div>';
+      if (priceEl) priceEl.replaceWith(badge);
+      else card.appendChild(badge);
+      if (validEl) validEl.remove();
+      card.setAttribute("data-hd-price-badge", "1");
     });
   }
-  // Tarkkaile DOM-päivityksiä korttiristikoissa ja päivitä voimassaoloajat hintoihin + tuotekuvat
-  function startObserver() {
-    enhanceRenderedCards();
-    var obs = new MutationObserver(function () {
-      enhanceRenderedCards();
-    });
+  function init() {
+    decorateAllCards();
+    warmLookup();
+    var obs = new MutationObserver(function () { decorateAllCards(); });
     obs.observe(document.body, { childList: true, subtree: true });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startObserver); else startObserver();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 </body>
