@@ -2034,39 +2034,68 @@
     const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
+  function renderFallbackMapsLink(list, lat, lon) {
+    if (!list) return;
+    const mapsUrl = "https://www.google.com/maps/search/s%C3%A4hk%C3%B6auton+latausasema/@" + lat + "," + lon + ",13z";
+    list.innerHTML = '<div class="hd-station"><div class="hd-station-info"><div class="hd-station-name">Avaa lähimmät asemat kartalla</div><div class="hd-station-meta">Google Maps näyttää asemat, saatavuuden ja navigoinnin ilmaiseksi.</div></div><a class="hd-nav-link" href="' + mapsUrl + '" target="_blank" rel="noopener">Avaa kartta</a></div>';
+  }
+  async function fetchJsonWithTimeout(url, opts, ms) {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, ms || 8000);
+    try {
+      const res = await fetch(url, Object.assign({}, opts || {}, { signal: controller.signal }));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function fetchNearbyStations(lat, lon) {
     const status = document.getElementById("hdStationsStatus");
     const list = document.getElementById("hdStationsList");
     if (status) status.textContent = "Haetaan lähimpiä latausasemia...";
-    const q = '[out:json][timeout:15];(node["amenity"="charging_station"](around:15000,' + lat + ',' + lon + ');way["amenity"="charging_station"](around:15000,' + lat + ',' + lon + '););out center 25;';
+    let items = [];
     try {
-      const res = await fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q));
-      const data = await res.json();
-      const items = (data.elements || []).map(function (el) {
-        const elat = el.lat || (el.center && el.center.lat);
-        const elon = el.lon || (el.center && el.center.lon);
-        const tags = el.tags || {};
-        const name = tags.name || tags.operator || tags.brand || "Latausasema";
-        const op = tags.operator || tags.brand || "Tuntematon operaattori";
-        return { name: name, op: op, lat: elat, lon: elon, dist: haversineKm(lat, lon, elat, elon) };
-      }).filter(function (x) { return x.lat && x.lon; }).sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
-      if (!items.length) {
-        if (status) status.textContent = "Ei löytynyt asemia 15 km säteellä.";
-        if (list) list.innerHTML = "";
-        return;
+      const nomUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&q=latausasema&limit=20&bounded=1&viewbox=" +
+        (lon - 0.35).toFixed(4) + "," + (lat + 0.25).toFixed(4) + "," + (lon + 0.35).toFixed(4) + "," + (lat - 0.25).toFixed(4);
+      const nomData = await fetchJsonWithTimeout(nomUrl, { method: "GET" }, 8000);
+      if (Array.isArray(nomData) && nomData.length) {
+        items = nomData.map(function (el) {
+          const elat = parseFloat(el.lat), elon = parseFloat(el.lon);
+          const name = el.name || (el.display_name ? el.display_name.split(",")[0] : "Latausasema");
+          return { name: name, op: el.type || "Latauspiste", lat: elat, lon: elon, dist: haversineKm(lat, lon, elat, elon) };
+        }).filter(function (x) { return !isNaN(x.lat) && !isNaN(x.lon); });
       }
-      if (status) status.textContent = "Löytyi " + items.length + " lähintä asemaa:";
-      if (list) {
-        list.innerHTML = items.map(function (s) {
-          const navUrl = "https://www.google.com/maps/dir/?api=1&destination=" + s.lat + "," + s.lon;
-          return '<div class="hd-station">' +
-            '<div class="hd-station-info"><div class="hd-station-name">' + s.name + '</div><div class="hd-station-meta">' + s.op + ' • ' + s.dist.toFixed(1) + ' km päässä</div></div>' +
-            '<a class="hd-nav-link" href="' + navUrl + '" target="_blank" rel="noopener">Navigoi</a>' +
-          '</div>';
-        }).join("");
-      }
-    } catch (e) {
-      if (status) status.textContent = "Haku epäonnistui. Kokeile hetken kuluttua uudelleen.";
+    } catch (e) {}
+    if (!items.length) {
+      try {
+        const phUrl = "https://photon.komoot.io/api/?q=charging%20station&lat=" + lat + "&lon=" + lon + "&limit=15";
+        const phData = await fetchJsonWithTimeout(phUrl, { method: "GET" }, 8000);
+        if (phData && Array.isArray(phData.features)) {
+          items = phData.features.map(function (f) {
+            const c = f.geometry && f.geometry.coordinates;
+            const p = f.properties || {};
+            if (!c) return null;
+            return { name: p.name || p.street || "Latausasema", op: p.city || "Latauspiste", lat: c[1], lon: c[0], dist: haversineKm(lat, lon, c[1], c[0]) };
+          }).filter(Boolean);
+        }
+      } catch (e) {}
+    }
+    items = items.sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
+    if (!items.length) {
+      if (status) status.textContent = "Automaattihaku ei vastannut juuri nyt – avaa lähimmät asemat kartalta:";
+      renderFallbackMapsLink(list, lat, lon);
+      return;
+    }
+    if (status) status.textContent = "Löytyi " + items.length + " lähintä asemaa:";
+    if (list) {
+      list.innerHTML = items.map(function (s) {
+        const navUrl = "https://www.google.com/maps/dir/?api=1&destination=" + s.lat + "," + s.lon;
+        return '<div class="hd-station">' +
+          '<div class="hd-station-info"><div class="hd-station-name">' + s.name + '</div><div class="hd-station-meta">' + s.op + ' • ' + s.dist.toFixed(1) + ' km päässä</div></div>' +
+          '<a class="hd-nav-link" href="' + navUrl + '" target="_blank" rel="noopener">Navigoi</a>' +
+        '</div>';
+      }).join("");
     }
   }
   function locateAndLoad() {
