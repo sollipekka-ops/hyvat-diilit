@@ -2372,9 +2372,22 @@
 </script>
 <script id="hdStoreLinkScript">
 (function () {
+  function cleanQuery(text) {
+    return (text || "")
+      .replace(/[0-9]+([,.][0-9]+)?\s*€/g, "")
+      .replace(/-?[0-9]+\s*%/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80);
+  }
+
   function buildStoreUrl(storeText, productName) {
-    var q = encodeURIComponent((productName || "").trim());
+    var cleanName = cleanQuery(productName);
+    var q = encodeURIComponent(cleanName);
     var s = (storeText || "").toLowerCase();
+    if (s.indexOf("sokos") !== -1 || s.indexOf("emotion") !== -1) {
+      return "https://www.sokos.fi/haku?q=" + q;
+    }
     if (s.indexOf("citymarket") !== -1 || s.indexOf("k-supermarket") !== -1 || s.indexOf("k-market") !== -1 || s.indexOf("k-ruoka") !== -1) {
       return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + q;
     }
@@ -2384,7 +2397,22 @@
     if (s.indexOf("lidl") !== -1) {
       return "https://www.lidl.fi/q/search?q=" + q;
     }
-    return "https://www.google.com/search?q=" + encodeURIComponent((storeText + " " + productName).trim());
+    if (s.indexOf("tokmanni") !== -1) {
+      return "https://www.tokmanni.fi/search/?q=" + q;
+    }
+    if (s.indexOf("motonet") !== -1) {
+      return "https://www.motonet.fi/haku?q=" + q;
+    }
+    if (s.indexOf("puuilo") !== -1) {
+      return "https://www.puuilo.fi/catalogsearch/result/?q=" + q;
+    }
+    if (s.indexOf("gigantti") !== -1) {
+      return "https://www.gigantti.fi/search?SearchTerm=" + q;
+    }
+    if (s.indexOf("verkkokauppa") !== -1) {
+      return "https://www.verkkokauppa.com/fi/search?query=" + q;
+    }
+    return "https://www.google.com/search?q=" + q;
   }
 
   function extractProductName(card) {
