@@ -2050,38 +2050,55 @@
       clearTimeout(timer);
     }
   }
+  function dedupeAndSort(rawItems, lat, lon) {
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < rawItems.length; i++) {
+      const it = rawItems[i];
+      if (!it || isNaN(it.lat) || isNaN(it.lon)) continue;
+      const dist = haversineKm(lat, lon, it.lat, it.lon);
+      if (dist > 35) continue;
+      const key = it.lat.toFixed(3) + "," + it.lon.toFixed(3) + ":" + (it.name || "").toLowerCase().slice(0, 12);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name: it.name || "Latausasema", op: it.op || "Latauspiste", lat: it.lat, lon: it.lon, dist: dist });
+    }
+    return out.sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
+  }
   async function fetchNearbyStations(lat, lon) {
     const status = document.getElementById("hdStationsStatus");
     const list = document.getElementById("hdStationsList");
     if (status) status.textContent = "Haetaan lähimpiä latausasemia...";
-    let items = [];
-    try {
-      const nomUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&q=latausasema&limit=20&bounded=1&viewbox=" +
-        (lon - 0.35).toFixed(4) + "," + (lat + 0.25).toFixed(4) + "," + (lon + 0.35).toFixed(4) + "," + (lat - 0.25).toFixed(4);
-      const nomData = await fetchJsonWithTimeout(nomUrl, { method: "GET" }, 8000);
-      if (Array.isArray(nomData) && nomData.length) {
-        items = nomData.map(function (el) {
-          const elat = parseFloat(el.lat), elon = parseFloat(el.lon);
-          const name = el.name || (el.display_name ? el.display_name.split(",")[0] : "Latausasema");
-          return { name: name, op: el.type || "Latauspiste", lat: elat, lon: elon, dist: haversineKm(lat, lon, elat, elon) };
-        }).filter(function (x) { return !isNaN(x.lat) && !isNaN(x.lon); });
-      }
-    } catch (e) {}
-    if (!items.length) {
+    const collected = [];
+    const queries = ["charging station", "ABC lataus", "latausasema", "Prisma"];
+    for (let qIdx = 0; qIdx < queries.length; qIdx++) {
       try {
-        const phUrl = "https://photon.komoot.io/api/?q=charging%20station&lat=" + lat + "&lon=" + lon + "&limit=15";
-        const phData = await fetchJsonWithTimeout(phUrl, { method: "GET" }, 8000);
-        if (phData && Array.isArray(phData.features)) {
-          items = phData.features.map(function (f) {
-            const c = f.geometry && f.geometry.coordinates;
-            const p = f.properties || {};
-            if (!c) return null;
-            return { name: p.name || p.street || "Latausasema", op: p.city || "Latauspiste", lat: c[1], lon: c[0], dist: haversineKm(lat, lon, c[1], c[0]) };
-          }).filter(Boolean);
+        const nomUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&q=" + encodeURIComponent(queries[qIdx]) +
+          "&limit=12&viewbox=" + (lon - 0.35).toFixed(4) + "," + (lat + 0.25).toFixed(4) + "," + (lon + 0.35).toFixed(4) + "," + (lat - 0.25).toFixed(4);
+        const nomData = await fetchJsonWithTimeout(nomUrl, { method: "GET" }, 6500);
+        if (Array.isArray(nomData)) {
+          nomData.forEach(function (el) {
+            const disp = (el.display_name || "");
+            const title = el.name || disp.split(",")[0] || "Latausasema";
+            collected.push({ name: title, op: disp.split(",").slice(1, 3).join(",").trim() || "Latauspiste", lat: parseFloat(el.lat), lon: parseFloat(el.lon) });
+          });
         }
       } catch (e) {}
     }
-    items = items.sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
+    if (!collected.length) {
+      try {
+        const phUrl = "https://photon.komoot.io/api/?q=charging&lat=" + lat + "&lon=" + lon + "&limit=20";
+        const phData = await fetchJsonWithTimeout(phUrl, { method: "GET" }, 7000);
+        if (phData && Array.isArray(phData.features)) {
+          phData.features.forEach(function (f) {
+            const c = f.geometry && f.geometry.coordinates;
+            const p = f.properties || {};
+            if (c) collected.push({ name: p.name || p.street || "Latausasema", op: p.city || "Latauspiste", lat: c[1], lon: c[0] });
+          });
+        }
+      } catch (e) {}
+    }
+    const items = dedupeAndSort(collected, lat, lon);
     if (!items.length) {
       if (status) status.textContent = "Automaattihaku ei vastannut juuri nyt – avaa lähimmät asemat kartalta:";
       renderFallbackMapsLink(list, lat, lon);
