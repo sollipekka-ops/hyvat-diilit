@@ -226,6 +226,19 @@
     background: #0052B4; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer;
   }
 </style>
+<style id="hdReinstallFullStyle">
+  /* Piilota Simppeli / Täysi -valitsimet, mutta näytä aina täysi näkymä */
+  [id*="simppeli" i], [id*="taysi" i], [id*="täysi" i],
+  [class*="mode-switch" i], [class*="view-mode" i],
+  [data-mode="simppeli"], [data-mode="taysi"], [data-mode="täysi"],
+  [data-view="simppeli"], [data-view="taysi"], [data-view="täysi"] {
+    display: none !important;
+  }
+  /* Piilota asennuspainike VAIN kun sovellus on juuri nyt auki standalone-ikkunassa */
+  @media (display-mode: standalone) {
+    #pwaInstallBtn, [data-hd-install-btn="1"] { display: none !important; }
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2266,6 +2279,60 @@
     if (modalEl) modalEl.addEventListener("click", function (e) { if (e.target === modalEl) closeModal(); });
     bindButtons();
     setInterval(bindButtons, 1000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdReinstallFullScript">
+(function () {
+  // Poista vanha pysyvä estolippu jos sellainen oli tallennettu, jotta uudelleenasennus onnistuu aina
+  try { localStorage.removeItem("hd_pwa_installed_v1"); } catch (e) {}
+  function isCurrentlyStandalone() {
+    try {
+      if (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+    } catch (e) {}
+    return false;
+  }
+  function forceFullView() {
+    try {
+      if (typeof state !== "undefined" && state && typeof state === "object") {
+        if ("mode" in state) state.mode = "taysi";
+        if ("viewMode" in state) state.viewMode = "taysi";
+      }
+      if (typeof setMode === "function") {
+        try { setMode("taysi"); } catch (e) {}
+      }
+    } catch (e) {}
+    document.querySelectorAll("input[type=radio], input[type=checkbox]").forEach(function (inp) {
+      var v = ((inp.value || "") + " " + (inp.id || "") + " " + (inp.name || "")).toLowerCase();
+      if (v.indexOf("taysi") !== -1 || v.indexOf("täysi") !== -1 || v.indexOf("full") !== -1) {
+        if (!inp.checked) {
+          inp.checked = true;
+          inp.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    });
+    document.querySelectorAll("button, label, a, span").forEach(function (el) {
+      var t = (el.textContent || "").trim().toLowerCase();
+      if (t === "simppeli" || t === "täysi" || t === "taysi" || t === "simppeli näkymä" || t === "täysi näkymä") {
+        el.style.display = "none";
+      }
+    });
+  }
+  function syncInstallButtonVisibility() {
+    var standalone = isCurrentlyStandalone();
+    var btn = document.getElementById("pwaInstallBtn");
+    if (btn) {
+      btn.setAttribute("data-hd-install-btn", "1");
+      btn.style.display = standalone ? "none" : "";
+    }
+  }
+  function init() {
+    forceFullView();
+    syncInstallButtonVisibility();
+    setTimeout(function () { forceFullView(); syncInstallButtonVisibility(); }, 250);
+    setTimeout(function () { forceFullView(); syncInstallButtonVisibility(); }, 900);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
