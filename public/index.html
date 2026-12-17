@@ -149,6 +149,62 @@
       return '<img src="' + safeSrc + '" alt="' + alt + '" loading="lazy" class="' + (cls || "w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100 dark:bg-slate-800") + '" onerror="this.style.display=\'none\'" />';
     };
   </script>
+<style id="hdAppNavStyle">
+  body { padding-bottom: 84px !important; }
+  #pwaInstallBtn { bottom: 86px !important; }
+  @media (min-width: 768px) { #pwaInstallBtn { bottom: 92px !important; } }
+  #hdBottomNav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9500;
+    display: flex; justify-content: center;
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
+  }
+  .hd-nav-inner { display: flex; gap: 6px; width: 100%; max-width: 520px; }
+  .hd-nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 7px 6px; border: none; border-radius: 14px; background: transparent;
+    color: #6B7280; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    font-size: 11px; font-weight: 600; cursor: pointer; transition: all 150ms ease;
+  }
+  .hd-nav-btn .hd-ico { font-size: 18px; line-height: 1; }
+  .hd-nav-btn.active { color: #007AFF; background: rgba(0, 122, 255, 0.1); }
+  #hdChargingView {
+    display: none; max-width: 960px; margin: 0 auto; padding: 16px 16px 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+  .hd-ev-card {
+    background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 18px;
+    padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  }
+  .hd-ev-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hd-ev-title { margin: 0; font-size: 18px; font-weight: 700; color: #111827; }
+  .hd-ev-btn {
+    padding: 9px 14px; border-radius: 12px; border: none; background: #007AFF; color: #FFF;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .hd-ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .hd-price-box {
+    padding: 12px; border-radius: 14px; background: #F8FAFC; border: 1px solid #E5E7EB;
+  }
+  .hd-price-name { font-weight: 700; font-size: 14px; color: #111827; margin-bottom: 4px; }
+  .hd-price-val { font-size: 13px; color: #374151; line-height: 1.45; }
+  .hd-station {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px; border-radius: 14px; background: #F8FAFC; border: 1px solid #E5E7EB; margin-bottom: 8px;
+  }
+  .hd-station-info { min-width: 0; }
+  .hd-station-name { font-weight: 700; font-size: 14px; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hd-station-meta { font-size: 12px; color: #6B7280; margin-top: 2px; }
+  .hd-nav-link {
+    flex-shrink: 0; padding: 8px 13px; border-radius: 11px; background: #10B981; color: #FFF;
+    text-decoration: none; font-size: 12.5px; font-weight: 700;
+  }
+  body.hd-tab-charging #hdChargingView { display: block; }
+  body.hd-tab-charging main, body.hd-tab-charging #dealsGrid, body.hd-tab-charging #dealsList, body.hd-tab-charging .deals-grid { display: none !important; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1924,5 +1980,125 @@
     </div>
   </div>
 </div>
+<section id="hdChargingView" aria-label="Sähköauton lataushinnat ja lähimmät asemat">
+  <div class="hd-ev-card">
+    <div class="hd-ev-header">
+      <h2 class="hd-ev-title">Lataushinnat Suomessa (arvio)</h2>
+      <span style="font-size:12px;color:#6B7280;">Tyypilliset hinnat €/kWh</span>
+    </div>
+    <div class="hd-ev-grid" id="hdEvPriceGrid"></div>
+  </div>
+  <div class="hd-ev-card">
+    <div class="hd-ev-header">
+      <h2 class="hd-ev-title">Lähimmät latausasemat</h2>
+      <button type="button" id="hdFindStationsBtn" class="hd-ev-btn">Etsi lähimmät</button>
+    </div>
+    <div id="hdStationsStatus" style="font-size:13px;color:#6B7280;margin-bottom:10px;">Paina "Etsi lähimmät" hakeaksesi asemat ympäriltäsi (OpenStreetMap, ilmainen).</div>
+    <div id="hdStationsList"></div>
+  </div>
+</section>
+<nav id="hdBottomNav" aria-label="Päävalikko">
+  <div class="hd-nav-inner">
+    <button type="button" class="hd-nav-btn active" data-tab="deals">
+      <span class="hd-ico" aria-hidden="true">🛒</span>
+      <span>Tarjoukset</span>
+    </button>
+    <button type="button" class="hd-nav-btn" data-tab="charging">
+      <span class="hd-ico" aria-hidden="true">⚡</span>
+      <span>Lataus</span>
+    </button>
+  </div>
+</nav>
+<script id="hdAppNavScript">
+(function () {
+  const CHAIN_PRICES = [
+    { name: "ABC-lataus", ac: "~0,20–0,25 €", dc: "~0,30–0,38 €", note: "Vaihtelee aseman mukaan" },
+    { name: "K-Lataus", ac: "~0,20–0,25 €", dc: "~0,30–0,40 €", note: "Plussa-etuja osassa" },
+    { name: "Recharge", ac: "~0,20–0,30 €", dc: "~0,35–0,49 €", note: "Riippuu sovelluksesta" },
+    { name: "Virta", ac: "~0,20–0,30 €", dc: "~0,35–0,45 €", note: "Paikalliset hinnat vaihtelevat" },
+    { name: "Tesla Supercharger", ac: "—", dc: "~0,35–0,48 €", note: "Ei-Tesla voi olla kalliimpi" },
+    { name: "Ionity", ac: "—", dc: "~0,45–0,79 €", note: "Halvempi tilauksella" }
+  ];
+  function renderPrices() {
+    const grid = document.getElementById("hdEvPriceGrid");
+    if (!grid) return;
+    grid.innerHTML = CHAIN_PRICES.map(function (c) {
+      return '<div class="hd-price-box">' +
+        '<div class="hd-price-name">' + c.name + '</div>' +
+        '<div class="hd-price-val">AC: ' + c.ac + ' / kWh<br>DC/HPC: ' + c.dc + ' / kWh<br><span style="font-size:11px;color:#6B7280;">' + c.note + '</span></div>' +
+      '</div>';
+    }).join("");
+  }
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  async function fetchNearbyStations(lat, lon) {
+    const status = document.getElementById("hdStationsStatus");
+    const list = document.getElementById("hdStationsList");
+    if (status) status.textContent = "Haetaan lähimpiä latausasemia...";
+    const q = '[out:json][timeout:15];(node["amenity"="charging_station"](around:15000,' + lat + ',' + lon + ');way["amenity"="charging_station"](around:15000,' + lat + ',' + lon + '););out center 25;';
+    try {
+      const res = await fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q));
+      const data = await res.json();
+      const items = (data.elements || []).map(function (el) {
+        const elat = el.lat || (el.center && el.center.lat);
+        const elon = el.lon || (el.center && el.center.lon);
+        const tags = el.tags || {};
+        const name = tags.name || tags.operator || tags.brand || "Latausasema";
+        const op = tags.operator || tags.brand || "Tuntematon operaattori";
+        return { name: name, op: op, lat: elat, lon: elon, dist: haversineKm(lat, lon, elat, elon) };
+      }).filter(function (x) { return x.lat && x.lon; }).sort(function (a, b) { return a.dist - b.dist; }).slice(0, 15);
+      if (!items.length) {
+        if (status) status.textContent = "Ei löytynyt asemia 15 km säteellä.";
+        if (list) list.innerHTML = "";
+        return;
+      }
+      if (status) status.textContent = "Löytyi " + items.length + " lähintä asemaa:";
+      if (list) {
+        list.innerHTML = items.map(function (s) {
+          const navUrl = "https://www.google.com/maps/dir/?api=1&destination=" + s.lat + "," + s.lon;
+          return '<div class="hd-station">' +
+            '<div class="hd-station-info"><div class="hd-station-name">' + s.name + '</div><div class="hd-station-meta">' + s.op + ' • ' + s.dist.toFixed(1) + ' km päässä</div></div>' +
+            '<a class="hd-nav-link" href="' + navUrl + '" target="_blank" rel="noopener">Navigoi</a>' +
+          '</div>';
+        }).join("");
+      }
+    } catch (e) {
+      if (status) status.textContent = "Haku epäonnistui. Kokeile hetken kuluttua uudelleen.";
+    }
+  }
+  function locateAndLoad() {
+    const status = document.getElementById("hdStationsStatus");
+    if (!navigator.geolocation) {
+      if (status) status.textContent = "Selain ei tue paikannusta.";
+      return;
+    }
+    if (status) status.textContent = "Pyydetään sijaintia...";
+    navigator.geolocation.getCurrentPosition(
+      function (pos) { fetchNearbyStations(pos.coords.latitude, pos.coords.longitude); },
+      function () { if (status) status.textContent = "Sijaintilupa evätty. Salli sijainti selaimesta etsiäksesi asemat."; },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  }
+  function switchTab(tab) {
+    document.querySelectorAll(".hd-nav-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    document.body.classList.toggle("hd-tab-charging", tab === "charging");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function init() {
+    renderPrices();
+    document.querySelectorAll(".hd-nav-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
+    });
+    const findBtn = document.getElementById("hdFindStationsBtn");
+    if (findBtn) findBtn.addEventListener("click", locateAndLoad);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
 </body>
 </html>
