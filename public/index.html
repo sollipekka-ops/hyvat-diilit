@@ -2189,5 +2189,32 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
+<script id="hdForceTaysiScript">
+(function () {
+  function activateFullView() {
+    var taysiBtn = document.getElementById("tabTaysi");
+    if (taysiBtn && typeof taysiBtn.click === "function") {
+      // Varmista että klikataan vain kerran jos ei jo aktiivinen
+      if (taysiBtn.getAttribute("data-hd-activated") !== "1") {
+        taysiBtn.setAttribute("data-hd-activated", "1");
+        taysiBtn.click();
+      }
+    }
+    // Piilota vain Simppeli/Täysi-vaihtonapit, ei itse sisältöä
+    var sBtn = document.getElementById("tabSimppeli");
+    if (sBtn) sBtn.style.display = "none";
+    if (taysiBtn) taysiBtn.style.display = "none";
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(activateFullView, 80);
+      setTimeout(activateFullView, 350);
+    });
+  } else {
+    setTimeout(activateFullView, 80);
+    setTimeout(activateFullView, 350);
+  }
+})();
+</script>
 </body>
 </html>
