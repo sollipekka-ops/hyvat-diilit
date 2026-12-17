@@ -343,6 +343,44 @@
     display: none !important;
   }
 </style>
+<style id="hdChainExtrasStyle">
+  #hdChainExtrasView {
+    display: none; width: calc(100% - 28px); max-width: 1160px; margin: 14px auto 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  }
+  body.hd-tab-chains #hdChainExtrasView, body.hd-v-chains #hdChainExtrasView { display: block; }
+  .hd-ce-panel {
+    background: #FFFFFF; border: 0.5px solid rgba(0, 0, 0, 0.08); border-radius: 22px;
+    padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  }
+  .hd-ce-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .hd-ce-title { margin: 0; font-size: 20px; font-weight: 700; color: #1D1D1F; letter-spacing: -0.015em; }
+  .hd-ce-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .hd-ce-select, .hd-ce-input {
+    padding: 9px 12px; border-radius: 12px; border: 1px solid #D1D5DB;
+    font-size: 13.5px; color: #1D1D1F; background: #FFFFFF;
+  }
+  .hd-ce-input { flex: 1; min-width: 180px; }
+  .hd-ce-btn {
+    padding: 9px 15px; border-radius: 12px; border: none;
+    background: #0052B4; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .hd-ce-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .hd-ce-card {
+    background: #FFFFFF; border: 0.5px solid rgba(0, 0, 0, 0.08); border-radius: 18px;
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+  .hd-ce-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6E6E73; font-weight: 600; }
+  .hd-ce-name { font-size: 15px; font-weight: 600; color: #1D1D1F; line-height: 1.35; }
+  .hd-ce-price { font-size: 16px; font-weight: 700; color: #0052B4; }
+  .hd-ce-valid { font-size: 12px; color: #374151; background: #F3F4F6; border-radius: 8px; padding: 4px 8px; display: inline-block; width: fit-content; }
+  .hd-ce-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .hd-ce-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+    border-radius: 999px; background: #EBF3FF; color: #003580; font-size: 12.5px; font-weight: 600;
+  }
+  .hd-ce-chip button { border: none; background: transparent; color: #003580; font-weight: 700; cursor: pointer; padding: 0; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 <section id="hdAppleHome" aria-label="Hyvät Diilit">
@@ -2500,6 +2538,211 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   setTimeout(function () { syncInstallState(); hideModeButtonsByText(); }, 500);
+})();
+</script>
+<section id="hdChainExtrasView" aria-label="Kauppojen tarjoukset, lajittelu ja kauppalista">
+  <div class="hd-ce-panel">
+    <div class="hd-ce-head">
+      <div>
+        <h2 class="hd-ce-title">Kauppojen tarjoukset</h2>
+        <div id="hdCeStatus" style="font-size:13px;color:#6E6E73;margin-top:2px;">Valitse kauppapaikka ja lajittelu.</div>
+      </div>
+      <div class="hd-ce-controls">
+        <select id="hdCeChainSelect" class="hd-ce-select" aria-label="Kauppapaikka">
+          <option value="Prisma">Prisma</option>
+          <option value="S-Market">S-Market</option>
+          <option value="Sokos">Sokos</option>
+          <option value="Lidl">Lidl</option>
+          <option value="K-Citymarket">K-Citymarket</option>
+        </select>
+        <select id="hdCeSortSelect" class="hd-ce-select" aria-label="Lajittelu">
+          <option value="best">Lajittelu: Parhaat</option>
+          <option value="price_asc">Halvin ensin</option>
+          <option value="price_desc">Kallein ensin</option>
+          <option value="expiring">Päättyvät ensin</option>
+          <option value="title">Tuote A–Ö</option>
+        </select>
+      </div>
+    </div>
+    <div id="hdCeDealsGrid" class="hd-ce-grid"></div>
+  </div>
+  <div class="hd-ce-panel">
+    <h3 style="margin:0 0 6px;font-size:17px;font-weight:700;color:#1D1D1F;">Kauppalista kauppanäkymässä</h3>
+    <div style="font-size:12.5px;color:#6E6E73;margin-bottom:10px;">Lisää tuote ja katso heti kauppalistaan osuvat tarjoukset.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input id="hdCeListInput" class="hd-ce-input" type="text" placeholder="Lisää tuote kauppalistaan (esim. kahvi, voi, leipä)..." />
+      <button type="button" id="hdCeListAddBtn" class="hd-ce-btn">Lisää listaan</button>
+    </div>
+    <div id="hdCeListChips" class="hd-ce-chips"></div>
+    <div id="hdCeListMatches" class="hd-ce-grid" style="margin-top:12px;"></div>
+  </div>
+</section>
+<script id="hdChainExtrasScript">
+(function () {
+  const CHAINS = ["Prisma", "S-Market", "Sokos", "Lidl", "K-Citymarket"];
+  let cacheDeals = null;
+  let shoppingList = [];
+  try { shoppingList = JSON.parse(localStorage.getItem("hd_chain_shop_list_v1") || "[]"); } catch (e) { shoppingList = []; }
+  if (!Array.isArray(shoppingList)) shoppingList = [];
+  function saveList() { try { localStorage.setItem("hd_chain_shop_list_v1", JSON.stringify(shoppingList)); } catch (e) {} }
+  function getApiBase() {
+    try { if (typeof state !== "undefined" && state && state.apiBaseUrl) return String(state.apiBaseUrl).replace(/\/+$/, ""); } catch (e) {}
+    try { if (typeof apiBase === "function") return String(apiBase()).replace(/\/+$/, ""); } catch (e) {}
+    var m = document.documentElement.innerHTML.match(/https?:\/\/[a-zA-Z0-9.-]+workers\.dev/);
+    return m ? m[0].replace(/\/+$/, "") : "";
+  }
+  function parsePrice(val) {
+    if (val === undefined || val === null || val === "") return Number.POSITIVE_INFINITY;
+    var m = String(val).replace(",", ".").match(/\d+(?:\.\d+)?/);
+    return m ? parseFloat(m[0]) : Number.POSITIVE_INFINITY;
+  }
+  function formatValidUntil(d) {
+    var raw = d.valid_to || d.validUntil || d.expires_at || d.end_date || d.voimassa || d.validity || d.until || "";
+    if (!raw) return "Voimassa kampanjakauden ajan";
+    var dt = new Date(raw);
+    if (!isNaN(dt.getTime())) {
+      return "Voimassa " + dt.toLocaleDateString("fi-FI") + " asti";
+    }
+    return "Voimassa: " + String(raw).slice(0, 28);
+  }
+  function parseExpiryTs(d) {
+    var raw = d.valid_to || d.validUntil || d.expires_at || d.end_date || "";
+    var dt = raw ? new Date(raw) : null;
+    return (dt && !isNaN(dt.getTime())) ? dt.getTime() : Number.MAX_SAFE_INTEGER;
+  }
+  function normalizeDeal(d) {
+    if (!d || typeof d !== "object") return null;
+    var title = String(d.title || d.name || d.product || d.tuote || d.item_name || "").trim();
+    if (!title || title.length < 2) return null;
+    var rawChain = String(d.chain || d.store || d.ketju || d.merchant || d.shop || "").trim();
+    var low = (rawChain + " " + title + " " + (d.category || "")).toLowerCase();
+    var chain = rawChain;
+    for (var i = 0; i < CHAINS.length; i++) {
+      if (low.indexOf(CHAINS[i].toLowerCase()) !== -1) { chain = CHAINS[i]; break; }
+    }
+    var rawPrice = d.price !== undefined && d.price !== null ? d.price : (d.hinta !== undefined ? d.hinta : "");
+    var priceStr = (rawPrice !== "" && rawPrice !== null) ? (String(rawPrice).indexOf("€") !== -1 ? String(rawPrice) : String(rawPrice).replace(".", ",") + " €") : "";
+    var disc = parseFloat(d.discount_percent || d.discount || 0) || 0;
+    return {
+      chain: chain || "Kauppa",
+      title: title,
+      meta: String(d.category || d.kategoria || d.unit || "").trim(),
+      priceStr: priceStr,
+      priceNum: parsePrice(priceStr),
+      validText: formatValidUntil(d),
+      expiryTs: parseExpiryTs(d),
+      score: disc + (priceStr ? 10 : 0),
+      low: low
+    };
+  }
+  function extractDeals(payload) {
+    var out = [];
+    if (!payload) return out;
+    if (Array.isArray(payload)) { payload.forEach(function (x) { var n = normalizeDeal(x); if (n) out.push(n); }); return out; }
+    if (typeof payload === "object") {
+      ["deals", "items", "data", "results", "products", "rows"].forEach(function (k) {
+        if (Array.isArray(payload[k])) payload[k].forEach(function (x) { var n = normalizeDeal(x); if (n) out.push(n); });
+      });
+    }
+    return out;
+  }
+  async function loadDeals() {
+    if (Array.isArray(cacheDeals) && cacheDeals.length) return cacheDeals;
+    var base = getApiBase();
+    var urls = base ? [base + "/api/deals?mode=kaikki&radius=15", base + "/api/deals"] : ["/api/deals?mode=kaikki&radius=15"];
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var r = await fetch(urls[i], { cache: "no-store" });
+        if (!r.ok) continue;
+        var t = await r.text();
+        if (!t || t.trim().startsWith("<")) continue;
+        var arr = extractDeals(JSON.parse(t));
+        if (arr.length) { cacheDeals = arr; return cacheDeals; }
+      } catch (e) {}
+    }
+    return [];
+  }
+  function sortList(arr, mode) {
+    var copy = arr.slice();
+    if (mode === "price_asc") return copy.sort(function (a, b) { return a.priceNum - b.priceNum; });
+    if (mode === "price_desc") return copy.sort(function (a, b) { return b.priceNum - a.priceNum; });
+    if (mode === "expiring") return copy.sort(function (a, b) { return a.expiryTs - b.expiryTs; });
+    if (mode === "title") return copy.sort(function (a, b) { return a.title.localeCompare(b.title, "fi"); });
+    return copy.sort(function (a, b) { return b.score - a.score || a.priceNum - b.priceNum; });
+  }
+  function renderDealCards(arr) {
+    if (!arr.length) return '<div style="font-size:13px;color:#6E6E73;">Ei tarjouksia valituilla ehdoilla.</div>';
+    return arr.slice(0, 48).map(function (d) {
+      return '<div class="hd-ce-card">' +
+        '<div class="hd-ce-top"><span>' + d.chain + '</span><span>' + (d.meta || "") + '</span></div>' +
+        '<div class="hd-ce-name">' + d.title + '</div>' +
+        (d.priceStr ? '<div class="hd-ce-price">' + d.priceStr + '</div>' : '') +
+        '<div class="hd-ce-valid">' + d.validText + '</div>' +
+      '</div>';
+    }).join("");
+  }
+  function renderShoppingMatches(deals) {
+    var chipsEl = document.getElementById("hdCeListChips");
+    var matchesEl = document.getElementById("hdCeListMatches");
+    if (chipsEl) {
+      chipsEl.innerHTML = shoppingList.map(function (item, idx) {
+        return '<span class="hd-ce-chip">' + item + ' <button type="button" data-rm="' + idx + '" aria-label="Poista">×</button></span>';
+      }).join("");
+      chipsEl.querySelectorAll("button[data-rm]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          shoppingList.splice(parseInt(btn.getAttribute("data-rm"), 10), 1);
+          saveList();
+          refreshChainExtras();
+        });
+      });
+    }
+    if (matchesEl) {
+      if (!shoppingList.length) {
+        matchesEl.innerHTML = '<div style="font-size:13px;color:#6E6E73;">Lisää tuote kauppalistaan nähdäksesi osuvat tarjoukset ja voimassaoloajat.</div>';
+        return;
+      }
+      var matched = deals.filter(function (d) {
+        return shoppingList.some(function (term) { return d.low.indexOf(term.toLowerCase()) !== -1; });
+      });
+      matchesEl.innerHTML = renderDealCards(matched);
+    }
+  }
+  async function refreshChainExtras() {
+    var chainVal = (document.getElementById("hdCeChainSelect") && document.getElementById("hdCeChainSelect").value) || "Prisma";
+    var sortVal = (document.getElementById("hdCeSortSelect") && document.getElementById("hdCeSortSelect").value) || "best";
+    var statusEl = document.getElementById("hdCeStatus");
+    var gridEl = document.getElementById("hdCeDealsGrid");
+    var all = await loadDeals();
+    var target = chainVal.toLowerCase();
+    var filtered = sortList(all.filter(function (d) { return d.chain.toLowerCase().indexOf(target) !== -1 || d.low.indexOf(target) !== -1; }), sortVal);
+    if (statusEl) statusEl.textContent = chainVal + " • " + filtered.length + " tarjousta";
+    if (gridEl) gridEl.innerHTML = renderDealCards(filtered);
+    renderShoppingMatches(all);
+  }
+  function addToShoppingList() {
+    var inp = document.getElementById("hdCeListInput");
+    if (!inp) return;
+    var v = inp.value.trim();
+    if (!v) return;
+    shoppingList.push(v);
+    inp.value = "";
+    saveList();
+    refreshChainExtras();
+  }
+  function initExtras() {
+    var cSel = document.getElementById("hdCeChainSelect");
+    var sSel = document.getElementById("hdCeSortSelect");
+    var addBtn = document.getElementById("hdCeListAddBtn");
+    var listInp = document.getElementById("hdCeListInput");
+    if (cSel) cSel.addEventListener("change", refreshChainExtras);
+    if (sSel) sSel.addEventListener("change", refreshChainExtras);
+    if (addBtn) addBtn.addEventListener("click", addToShoppingList);
+    if (listInp) listInp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addToShoppingList(); } });
+    document.querySelectorAll('[data-tab="chains"], [data-go="chains"], [data-ah-go="chains"]').forEach(function (el) {
+      el.addEventListener("click", function () { setTimeout(refreshChainExtras, 60); });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initExtras); else initExtras();
 })();
 </script>
 </body>
