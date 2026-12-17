@@ -2387,7 +2387,7 @@
     var s = (storeText || "").toLowerCase();
     if (s.indexOf("sokos") !== -1 || s.indexOf("emotion") !== -1) {
       var sokosQ = encodeURIComponent(cleanName.replace(/\b(sokos|emotion|salo|voimassa|tarjous|ale|etuhinta)\b/gi, "").replace(/\b\d{1,2}\.\d{1,2}\.?(\s*-\s*\d{1,2}\.\d{1,2}\.?)?/g, "").replace(/\s+/g, " ").trim());
-      return "https://www.sokos.fi/fi/sokos/search?text=" + (sokosQ || q);
+      return "https://www.sokos.fi/haku?query=" + (sokosQ || q);
     }
     if (s.indexOf("citymarket") !== -1 || s.indexOf("k-supermarket") !== -1 || s.indexOf("k-market") !== -1 || s.indexOf("k-ruoka") !== -1) {
       return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + q;
