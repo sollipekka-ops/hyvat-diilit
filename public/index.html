@@ -2772,6 +2772,9 @@
 </script>
 <script id="hdPriceImgScript">
 (function () {
+  var styleEl = document.createElement("style");
+  styleEl.textContent = ".hd-hide{display:none!important;}";
+  document.head.appendChild(styleEl);
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c] || c;
@@ -2839,7 +2842,7 @@
       var badge = document.createElement("div");
       badge.className = "hd-price-badge-box";
       var thumbHtml = imgUrl
-        ? '<img class="hd-price-thumb" src="' + esc(imgUrl) + '" alt="' + esc(titleTxt) + '" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none';" />'
+        ? '<img class="hd-price-thumb" src="' + esc(imgUrl) + '" alt="' + esc(titleTxt) + '" loading="eager" referrerpolicy="no-referrer" onerror="this.classList.add('hd-hide')" />'
         : '<span class="hd-price-thumb-ph">DIILI</span>';
       badge.innerHTML = thumbHtml +
         '<div class="hd-price-meta-col">' +
@@ -2857,6 +2860,7 @@
     warmLookup();
     var obs = new MutationObserver(function () { decorateAllCards(); });
     obs.observe(document.body, { childList: true, subtree: true });
+    setInterval(decorateAllCards, 1200);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
