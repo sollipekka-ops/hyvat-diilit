@@ -214,29 +214,6 @@
     #pwaInstallBtn, [data-hd-install-btn="1"] { display: none !important; }
   }
 </style>
-<style id="hdListBarStyle">
-  .hd-list-hidden-home { display: none !important; }
-  #hdListSearchOverlay {
-    display: none; position: fixed; inset: 0 0 68px 0; z-index: 45;
-    background: #F5F5F7; overflow-y: auto; padding: 16px;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    #hdListSearchOverlay { background: #0B1120; color: #F8FAFC; }
-  }
-  #hdListSearchOverlay.open { display: block; }
-  .hd-lso-inner { max-width: 780px; margin: 0 auto; }
-  .hd-lso-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    margin-bottom: 12px;
-  }
-  .hd-lso-title { margin: 0; font-size: 20px; font-weight: 700; }
-  .hd-lso-sub { font-size: 13px; opacity: 0.75; margin: 2px 0 12px; }
-  .hd-lso-close {
-    padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(128,128,128,0.28);
-    background: transparent; color: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2208,100 +2185,6 @@
     syncInstall();
     hideExactModeToggles();
     setTimeout(function () { syncInstall(); hideExactModeToggles(); }, 400);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-<script id="hdListBarScript">
-(function () {
-  var searchBar = null;
-  var searchBarParent = null;
-  var searchBarNext = null;
-  var overlay = null;
-  var listTabBtn = null;
-  function findBottomNav() {
-    return document.getElementById("hdAppNav") ||
-      document.getElementById("hdBottomNav") ||
-      document.querySelector("nav[id*=nav i], nav[class*=bottom], div[id*=AppNav i], div[class*=bottom-nav i]");
-  }
-  function ensureOverlay() {
-    if (overlay) return overlay;
-    overlay = document.createElement("div");
-    overlay.id = "hdListSearchOverlay";
-    overlay.innerHTML = '<div class="hd-lso-inner">' +
-      '<div class="hd-lso-head">' +
-        '<h2 class="hd-lso-title">🛒 Kauppalistan tarjoushaku</h2>' +
-        '<button type="button" class="hd-lso-close" id="hdLsoCloseBtn">Sulje</button>' +
-      '</div>' +
-      '<div class="hd-lso-sub">Hae tuotteita kauppalistaasi varten. Tarjoukset pysyvät etusivulla.</div>' +
-      '<div id="hdLsoSlot"></div>' +
-    '</div>';
-    document.body.appendChild(overlay);
-    var closeBtn = document.getElementById("hdLsoCloseBtn");
-    if (closeBtn) closeBtn.addEventListener("click", closeListOverlay);
-    return overlay;
-  }
-  function openListOverlay() {
-    var ov = ensureOverlay();
-    var slot = document.getElementById("hdLsoSlot");
-    if (searchBar && slot) {
-      searchBar.classList.remove("hd-list-hidden-home");
-      slot.appendChild(searchBar);
-    }
-    ov.classList.add("open");
-    if (listTabBtn) listTabBtn.setAttribute("aria-current", "page");
-  }
-  function closeListOverlay() {
-    if (overlay) overlay.classList.remove("open");
-    if (searchBar && searchBarParent) {
-      searchBar.classList.add("hd-list-hidden-home");
-      if (searchBarNext && searchBarNext.parentNode === searchBarParent) {
-        searchBarParent.insertBefore(searchBar, searchBarNext);
-      } else {
-        searchBarParent.appendChild(searchBar);
-      }
-    }
-    if (listTabBtn) listTabBtn.removeAttribute("aria-current");
-  }
-  function setup() {
-    if (!searchBar) {
-      // Siirrä VAIN pelkkä hakupalkki (#keywordsPreviewBar), älä koskaan tarjoussäiliötä
-      var bar = document.getElementById("keywordsPreviewBar");
-      if (bar) {
-        searchBar = bar;
-        searchBarParent = bar.parentNode;
-        searchBarNext = bar.nextSibling;
-        searchBar.classList.add("hd-list-hidden-home");
-      }
-    }
-    var nav = findBottomNav();
-    if (!nav) return;
-    if (!document.getElementById("hdNavListSearchBtn")) {
-      var sampleBtn = nav.querySelector("button, a");
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "hdNavListSearchBtn";
-      if (sampleBtn && sampleBtn.className) btn.className = sampleBtn.className.replace(/\bactive\b/g, "").trim();
-      btn.style.cursor = "pointer";
-      btn.innerHTML = '<span>🛒</span><span style="font-size:11px;line-height:1.15;text-align:center;">Kauppalistan tarjoushaku</span>';
-      btn.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (overlay && overlay.classList.contains("open")) closeListOverlay();
-        else openListOverlay();
-      });
-      nav.appendChild(btn);
-      listTabBtn = btn;
-      nav.querySelectorAll("button, a").forEach(function (other) {
-        if (other === btn) return;
-        other.addEventListener("click", function () { closeListOverlay(); });
-      });
-    }
-  }
-  function init() {
-    setup();
-    setTimeout(setup, 400);
-    setTimeout(setup, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
