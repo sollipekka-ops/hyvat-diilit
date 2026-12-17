@@ -2312,40 +2312,33 @@
 </script>
 <script id="hdAutoGpsScript">
 (function () {
-  function applyCoords(lat, lon) {
-    try {
-      if (typeof state !== "undefined" && state) {
-        state.userCoords = { lat: lat, lon: lon };
-      }
-      if (typeof render === "function") render();
-      else if (typeof renderDeals === "function") renderDeals();
-      else if (typeof updateUI === "function") updateUI();
-    } catch (e) {}
+  // Pakota tuore ja tarkka GPS kaikkiin getCurrentPosition-kutsuihin
+  if (navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function") {
+    var origGetPos = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = function (success, error, opts) {
+      var merged = Object.assign({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }, opts || {});
+      merged.enableHighAccuracy = true;
+      merged.maximumAge = 0;
+      return origGetPos(success, error, merged);
+    };
   }
-  function requestHighAccuracyGps() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      function (pos) { applyCoords(pos.coords.latitude, pos.coords.longitude); },
-      function () {},
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
-    );
+  var lastTrigger = 0;
+  function triggerAutoGps() {
+    var now = Date.now();
+    if (now - lastTrigger < 5000) return;
+    var btn = document.getElementById("gpsBtn");
+    if (btn && typeof btn.click === "function") {
+      lastTrigger = now;
+      btn.click();
+    }
   }
   function init() {
-    if (!navigator.geolocation) return;
-    // Jos sijaintilupa on jo myönnetty, hae tarkka GPS automaattisesti heti avatessa
-    if (navigator.permissions && navigator.permissions.query) {
-      navigator.permissions.query({ name: "geolocation" }).then(function (res) {
-        if (res && res.state === "granted") requestHighAccuracyGps();
-      }).catch(function () {});
-    }
-    // Varmista että myös #gpsBtn hakee aina tuoreen, tarkan sijainnin
-    var btn = document.getElementById("gpsBtn");
-    if (btn && btn.getAttribute("data-hd-gps-hi") !== "1") {
-      btn.setAttribute("data-hd-gps-hi", "1");
-      btn.addEventListener("click", function () {
-        setTimeout(requestHighAccuracyGps, 50);
-      });
-    }
+    setTimeout(triggerAutoGps, 450);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        setTimeout(triggerAutoGps, 300);
+      }
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
