@@ -308,6 +308,33 @@
     border-color: #007AFF !important;
   }
 </style>
+<style id="hdStoreLinkStyle">
+  .hd-store-link-wrap {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 0.5px solid rgba(128, 128, 128, 0.16);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .hd-store-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #007AFF;
+    text-decoration: none;
+    padding: 3px 6px;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+  }
+  .hd-store-link:hover {
+    background-color: rgba(0, 122, 255, 0.1);
+  }
+  .dark .hd-store-link, html.dark .hd-store-link {
+    color: #0A84FF;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2339,6 +2366,71 @@
         setTimeout(triggerAutoGps, 300);
       }
     });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdStoreLinkScript">
+(function () {
+  function buildStoreUrl(storeText, productName) {
+    var q = encodeURIComponent((productName || "").trim());
+    var s = (storeText || "").toLowerCase();
+    if (s.indexOf("citymarket") !== -1 || s.indexOf("k-supermarket") !== -1 || s.indexOf("k-market") !== -1 || s.indexOf("k-ruoka") !== -1) {
+      return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + q;
+    }
+    if (s.indexOf("prisma") !== -1 || s.indexOf("s-market") !== -1 || s.indexOf("s-kaupat") !== -1 || s.indexOf("sale") !== -1 || s.indexOf("alepa") !== -1) {
+      return "https://www.s-kaupat.fi/hakutulokset?queryString=" + q;
+    }
+    if (s.indexOf("lidl") !== -1) {
+      return "https://www.lidl.fi/q/search?q=" + q;
+    }
+    return "https://www.google.com/search?q=" + encodeURIComponent((storeText + " " + productName).trim());
+  }
+
+  function extractProductName(card) {
+    var heading = card.querySelector("h2, h3, h4, .deal-title, [class*=title], [class*=name], strong");
+    if (heading && heading.textContent.trim().length > 1) {
+      return heading.textContent.trim();
+    }
+    var lines = (card.textContent || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].length > 2 && !/^[0-9,.€\s%-]+$/.test(lines[i])) return lines[i];
+    }
+    return "";
+  }
+
+  function attachLinks() {
+    var cards = document.querySelectorAll("article, [data-deal-id], .deal-card");
+    cards.forEach(function (card) {
+      if (card.querySelector(".hd-store-link-wrap")) return;
+      var name = extractProductName(card);
+      if (!name) return;
+      var directUrl = card.getAttribute("data-url") || card.getAttribute("data-link") || "";
+      var fullText = card.textContent || "";
+      var href = directUrl || buildStoreUrl(fullText, name);
+
+      var wrap = document.createElement("div");
+      wrap.className = "hd-store-link-wrap";
+      var a = document.createElement("a");
+      a.className = "hd-store-link";
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Avaa kaupassa ↗";
+      a.addEventListener("click", function (e) { e.stopPropagation(); });
+      wrap.appendChild(a);
+      card.appendChild(wrap);
+    });
+  }
+
+  function init() {
+    attachLinks();
+    var timer = null;
+    var obs = new MutationObserver(function () {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(attachLinks, 120);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
