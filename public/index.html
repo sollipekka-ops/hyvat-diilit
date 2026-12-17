@@ -205,36 +205,11 @@
   body.hd-tab-charging #hdChargingView { display: block; }
   body.hd-tab-charging main, body.hd-tab-charging #dealsGrid, body.hd-tab-charging #dealsList, body.hd-tab-charging .deals-grid { display: none !important; }
 </style>
-<style id="hdFixInstallStyle">
-  #hdInstallGuideModal {
-    display: none; position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px);
-    align-items: center; justify-content: center; padding: 16px;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  }
-  #hdInstallGuideModal.open { display: flex; }
-  .hd-ig-box {
-    width: 100%; max-width: 420px; background: #FFFFFF; color: #111827;
-    border-radius: 22px; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-  }
-  .hd-ig-title { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
-  .hd-ig-text { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #4B5563; }
-  .hd-ig-steps { margin: 0 0 16px; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #1F2937; }
-  .hd-ig-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .hd-ig-close {
-    padding: 9px 16px; border-radius: 12px; border: none;
-    background: #0052B4; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-</style>
-<style id="hdReinstallFullStyle">
-  /* Piilota Simppeli / Täysi -valitsimet, mutta näytä aina täysi näkymä */
-  [id*="simppeli" i], [id*="taysi" i], [id*="täysi" i],
-  [class*="mode-switch" i], [class*="view-mode" i],
+<style id="hdSafeOnlyStyle">
   [data-mode="simppeli"], [data-mode="taysi"], [data-mode="täysi"],
   [data-view="simppeli"], [data-view="taysi"], [data-view="täysi"] {
     display: none !important;
   }
-  /* Piilota asennuspainike VAIN kun sovellus on juuri nyt auki standalone-ikkunassa */
   @media (display-mode: standalone) {
     #pwaInstallBtn, [data-hd-install-btn="1"] { display: none !important; }
   }
@@ -2180,159 +2155,36 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
-<div id="hdInstallGuideModal" role="dialog" aria-modal="true" aria-labelledby="hdIgTitle">
-  <div class="hd-ig-box">
-    <h3 id="hdIgTitle" class="hd-ig-title">Asenna Hyvät Diilit</h3>
-    <p id="hdIgLead" class="hd-ig-text">Selain ei avannut suoraa asennusikkunaa automaattisesti. Voit lisätä sovelluksen aloitusnäytölle näin:</p>
-    <ol class="hd-ig-steps">
-      <li>Avaa selaimen valikko (<strong>⋮</strong> tai <strong>⋯</strong> tai jakokuvake).</li>
-      <li>Valitse <strong>Lisää aloitusnäytölle</strong> tai <strong>Asenna sovellus</strong>.</li>
-      <li>Vahvista <strong>Asenna</strong> / <strong>Lisää</strong>.</li>
-    </ol>
-    <div class="hd-ig-actions">
-      <button type="button" id="hdIgCloseBtn" class="hd-ig-close">Selvä</button>
-    </div>
-  </div>
-</div>
-<script id="hdFixInstallScript">
+<script id="hdSafeOnlyScript">
 (function () {
-  var deferredPrompt = null;
-  function isStandalone() {
-    try {
-      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-      if (window.navigator && window.navigator.standalone === true) return true;
-    } catch (e) {}
-    return false;
-  }
-  function openModal(msg) {
-    var m = document.getElementById("hdInstallGuideModal");
-    var lead = document.getElementById("hdIgLead");
-    if (lead && msg) lead.textContent = msg;
-    if (m) m.classList.add("open");
-  }
-  function closeModal() {
-    var m = document.getElementById("hdInstallGuideModal");
-    if (m) m.classList.remove("open");
-  }
-  function findInstallButtons() {
-    var list = [];
-    var byId = document.getElementById("pwaInstallBtn");
-    if (byId) list.push(byId);
-    document.querySelectorAll("button, a").forEach(function (el) {
-      var txt = (el.textContent || "").trim().toLowerCase();
-      var id = (el.id || "").toLowerCase();
-      if (id.indexOf("install") !== -1 || txt.indexOf("asenna") !== -1 || txt.indexOf("install") !== -1) {
-        if (list.indexOf(el) === -1) list.push(el);
-      }
-    });
-    return list;
-  }
-  async function triggerInstall(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    if (isStandalone()) {
-      openModal("Sovellus on jo asennettu ja avattu erillisenä sovellusikkunana.");
-      return;
-    }
-    if (deferredPrompt && typeof deferredPrompt.prompt === "function") {
-      try {
-        deferredPrompt.prompt();
-        var choice = await deferredPrompt.userChoice;
-        deferredPrompt = null;
-        if (choice && choice.outcome === "accepted") {
-          findInstallButtons().forEach(function (b) { b.style.display = "none"; });
-        }
-        return;
-      } catch (e) {
-        deferredPrompt = null;
-      }
-    }
-    openModal("Selain ei tarjonnut suoraa asennuskehotetta tällä hetkellä. Lisää sovellus aloitusnäytölle selaimen valikosta:");
-  }
-  function bindButtons() {
-    if (isStandalone()) {
-      findInstallButtons().forEach(function (b) { b.style.display = "none"; });
-      return;
-    }
-    findInstallButtons().forEach(function (btn) {
-      if (btn.getAttribute("data-hd-install-bound") === "1") return;
-      btn.setAttribute("data-hd-install-bound", "1");
-      btn.addEventListener("click", triggerInstall, true);
-    });
-  }
-  window.addEventListener("beforeinstallprompt", function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
-    bindButtons();
-  });
-  window.addEventListener("appinstalled", function () {
-    deferredPrompt = null;
-    findInstallButtons().forEach(function (b) { b.style.display = "none"; });
-    closeModal();
-  });
-  function init() {
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("/sw.js").catch(function () {});
-    }
-    var closeBtn = document.getElementById("hdIgCloseBtn");
-    var modalEl = document.getElementById("hdInstallGuideModal");
-    if (closeBtn) closeBtn.addEventListener("click", closeModal);
-    if (modalEl) modalEl.addEventListener("click", function (e) { if (e.target === modalEl) closeModal(); });
-    bindButtons();
-    setInterval(bindButtons, 1000);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-<script id="hdReinstallFullScript">
-(function () {
-  // Poista vanha pysyvä estolippu jos sellainen oli tallennettu, jotta uudelleenasennus onnistuu aina
   try { localStorage.removeItem("hd_pwa_installed_v1"); } catch (e) {}
-  function isCurrentlyStandalone() {
+  function isStandalone() {
     try {
       if (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) return true;
       if (window.navigator && window.navigator.standalone === true) return true;
     } catch (e) {}
     return false;
   }
-  function forceFullView() {
-    try {
-      if (typeof state !== "undefined" && state && typeof state === "object") {
-        if ("mode" in state) state.mode = "taysi";
-        if ("viewMode" in state) state.viewMode = "taysi";
-      }
-      if (typeof setMode === "function") {
-        try { setMode("taysi"); } catch (e) {}
-      }
-    } catch (e) {}
-    document.querySelectorAll("input[type=radio], input[type=checkbox]").forEach(function (inp) {
-      var v = ((inp.value || "") + " " + (inp.id || "") + " " + (inp.name || "")).toLowerCase();
-      if (v.indexOf("taysi") !== -1 || v.indexOf("täysi") !== -1 || v.indexOf("full") !== -1) {
-        if (!inp.checked) {
-          inp.checked = true;
-          inp.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      }
-    });
-    document.querySelectorAll("button, label, a, span").forEach(function (el) {
+  function syncInstall() {
+    var btn = document.getElementById("pwaInstallBtn");
+    if (btn) {
+      btn.setAttribute("data-hd-install-btn", "1");
+      btn.style.display = isStandalone() ? "none" : "";
+    }
+  }
+  function hideExactModeToggles() {
+    document.querySelectorAll("button, label").forEach(function (el) {
+      if (el.children.length > 0) return;
       var t = (el.textContent || "").trim().toLowerCase();
       if (t === "simppeli" || t === "täysi" || t === "taysi" || t === "simppeli näkymä" || t === "täysi näkymä") {
         el.style.display = "none";
       }
     });
   }
-  function syncInstallButtonVisibility() {
-    var standalone = isCurrentlyStandalone();
-    var btn = document.getElementById("pwaInstallBtn");
-    if (btn) {
-      btn.setAttribute("data-hd-install-btn", "1");
-      btn.style.display = standalone ? "none" : "";
-    }
-  }
   function init() {
-    forceFullView();
-    syncInstallButtonVisibility();
-    setTimeout(function () { forceFullView(); syncInstallButtonVisibility(); }, 250);
-    setTimeout(function () { forceFullView(); syncInstallButtonVisibility(); }, 900);
+    syncInstall();
+    hideExactModeToggles();
+    setTimeout(function () { syncInstall(); hideExactModeToggles(); }, 400);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
