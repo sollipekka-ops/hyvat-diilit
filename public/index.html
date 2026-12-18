@@ -1095,6 +1095,32 @@
     display: none !important;
   }
 </style>
+<style id="hdBottomBarMatchHeader">
+  footer,
+  nav[class*="bottom"],
+  div[class*="bottom-nav"],
+  div[id*="bottomNav"],
+  .hd-bottom-bar {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #1C1C1E !important;
+    border-top-color: rgba(0, 0, 0, 0.08) !important;
+  }
+  html.dark footer,
+  html.dark nav[class*="bottom"],
+  html.dark div[class*="bottom-nav"],
+  html.dark div[id*="bottomNav"],
+  html.dark .hd-bottom-bar {
+    background: #1C1C1E !important;
+    background-color: #1C1C1E !important;
+    color: #F5F5F7 !important;
+    border-top-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  footer [class*="bg-green"], footer [class*="bg-emerald"],
+  nav[class*="bottom"] [class*="bg-green"], nav[class*="bottom"] [class*="bg-emerald"] {
+    background-color: transparent !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -3717,9 +3743,8 @@
   const btns = [...seg.querySelectorAll(".hd-apple-seg__btn")];
   const STORAGE_KEY = "hd_apple_kind_mode_v1";
 
-  // Kaikki tunnetut käyttötavarat, vaatteet, koti, kosmetiikka ja vapaa-aika kaikista kaupoista
+  const foodRe = /(hedelmät|vihannekset|maito|juusto|herkut|leipä|ruispalat|klementiini|appelsiini|omena|mango|sipuli|punakaali|kurpitsa|rahka|kerma|kahvi|jäätelö|pakastepizza|joululaatikot|makkara|liha|kala|smetana|voi)/i;
   const nonFoodRe = /(sokos|kynsilakka|geelilakka|huulipuna|meikkivoide|meikki|kasvonaamio|sheet mask|shampoo|hoitoaine|saippua|hammasharja|sähköhammasharja|pesuaine|huuhteluaine|kynttilä|pöytäkynttilä|tuoksukynttilä|pesusieni|kynsiharja|kauluspaita|paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|paistinpannu|imuri|valaisin|lamppu|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|konsoli|peli|lelu|mavala|depend|isadora|opi|loreal|l'oréal|hairmate|returnu|bolsius|olymp|reino|cutrin|got2b|oral-b|stiga|ahlens|åhléns)/i;
-  const foodRe = /(hedelmät|vihannekset|maito|juusto|herkut|leipä|ruispalat|klementiini|appelsiini|omena|mango|sipuli|punakaali|kurpitsa|rahka|kerma|kahvi|jäätelö|pakastepizza|joululaatikot|makkara|liha|kala|smetana|voi|juusto)/i;
 
   function detectKind(el) {
     const chain = String(el.dataset.chain || el.getAttribute("data-chain") || "").toLowerCase();
@@ -3733,16 +3758,27 @@
     return "food";
   }
 
-  function readInitialMode() {
+  function readMode() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "food" || saved === "nonfood") return saved;
+      const v = localStorage.getItem(STORAGE_KEY);
+      if (v === "food" || v === "nonfood") return v;
     } catch (_) {}
     return seg.dataset.mode === "nonfood" ? "nonfood" : "food";
   }
 
+  function syncHeaderColorToBottom() {
+    const header = document.querySelector("header");
+    if (!header) return;
+    const bg = getComputedStyle(header).backgroundColor;
+    if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") return;
+    document.querySelectorAll("footer, nav[class*=\"bottom\"], div[class*=\"bottom-nav\"], .hd-bottom-bar").forEach((el) => {
+      el.style.setProperty("background-color", bg, "important");
+      el.style.setProperty("background", bg, "important");
+    });
+  }
+
   let applying = false;
-  let timer = 0;
+  let timers = [];
 
   function apply(mode) {
     if (applying) return;
@@ -3758,35 +3794,44 @@
         const cards = [...list.children].filter((el) => el.id !== "hdAppleKindSeg");
         if (!cards.length) return;
         const classified = cards.map((card) => ({ card, kind: detectKind(card) }));
-        const matching = classified.filter((x) => x.kind === cleanMode);
+        const hasMatch = classified.some((x) => x.kind === cleanMode);
         classified.forEach(({ card, kind }) => {
-          const show = matching.length > 0 ? (kind === cleanMode) : true;
-          card.classList.toggle("hd-kind-hidden", !show);
-          card.style.display = show ? "" : "none";
+          const show = hasMatch ? (kind === cleanMode) : true;
+          if (show) {
+            card.hidden = false;
+            card.removeAttribute("hidden");
+            card.classList.remove("hd-kind-hidden", "hidden");
+            card.style.removeProperty("display");
+          } else {
+            card.classList.add("hd-kind-hidden");
+            card.style.setProperty("display", "none", "important");
+          }
         });
       });
+      syncHeaderColorToBottom();
     } finally {
       applying = false;
     }
   }
 
-  function scheduleApply() {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { timer = 0; apply(readInitialMode()); }, 40);
+  function burstApply() {
+    timers.forEach((t) => clearTimeout(t));
+    timers = [0, 80, 250, 700].map((ms) => setTimeout(() => apply(readMode()), ms));
   }
 
-  btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind)));
+  btns.forEach((b) => b.addEventListener("click", () => { apply(b.dataset.kind); burstApply(); }));
 
   const observer = new MutationObserver(() => {
-    if (!applying) scheduleApply();
+    if (!applying) burstApply();
   });
   ["fullDealsList", "starDealsList"].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) observer.observe(el, { childList: true, subtree: true });
+    if (el) observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
   });
 
-  document.addEventListener("DOMContentLoaded", () => apply(readInitialMode()));
-  apply(readInitialMode());
+  window.addEventListener("load", () => { syncHeaderColorToBottom(); burstApply(); });
+  document.addEventListener("DOMContentLoaded", () => { syncHeaderColorToBottom(); burstApply(); });
+  burstApply();
 })();
 </script>
 </body>
