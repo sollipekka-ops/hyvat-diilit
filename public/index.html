@@ -336,66 +336,92 @@
   }
 </style>
 <style id="hdExactAppleStyle">
-  /* Koko sivun rauhoitus Apple-standardiin */
   body {
     background-color: #F2F2F7 !important;
     color: #1C1C1E !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
     -webkit-font-smoothing: antialiased;
-    margin: 0;
-    padding: 0 16px 84px 16px !important;
+    padding-bottom: 84px !important;
   }
   .dark body, html.dark body {
     background-color: #000000 !important;
-    color: #F2F2F7 !important;
+    color: #F5F5F7 !important;
   }
 
-  /* Ylaosan tyhjennetty header */
-  .hd-apple-header {
-    padding: 14px 0 6px 0 !important;
+  /* Siivottu Apple-header: ei raskasta reunaviivaa eika vanhaa logoa */
+  header {
+    position: relative !important;
     background: transparent !important;
-    border: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: none !important;
     box-shadow: none !important;
   }
-  .hd-apple-meta-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
+  header .hd-logo-wrap {
+    display: none !important;
   }
-  .hd-apple-loc-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(118, 118, 128, 0.12);
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #007AFF;
+  header #openCartBtn {
+    display: none !important;
   }
-  .dark .hd-apple-loc-pill, html.dark .hd-apple-loc-pill {
-    background: rgba(118, 118, 128, 0.24);
-    color: #0A84FF;
-  }
-  .hd-apple-title {
-    font-size: 28px !important;
+  header h1 {
+    font-size: 30px !important;
     font-weight: 700 !important;
-    letter-spacing: -0.025em !important;
-    margin: 2px 0 12px 0 !important;
-    padding: 0 !important;
-    border: none !important;
+    letter-spacing: -0.03em !important;
     line-height: 1.15 !important;
+    margin: 6px 0 0 0 !important;
   }
 
-  /* Apple Segmented Control */
+  /* Sijaintipilleri otsikon ylapuolelle (column-reverse) */
+  header h1 + div {
+    display: inline-flex !important;
+    align-items: center;
+    background: rgba(118, 118, 128, 0.12);
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .dark header h1 + div, html.dark header h1 + div {
+    background: rgba(118, 118, 128, 0.24);
+  }
+  header .min-w-0:has(> h1) {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: flex-start !important;
+  }
+  #citySelect {
+    color: #007AFF !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+  }
+  .dark #citySelect, html.dark #citySelect {
+    color: #0A84FF !important;
+  }
+  #openSettingsBtn, #themeToggle {
+    border: none !important;
+    background: rgba(118, 118, 128, 0.12) !important;
+    border-radius: 999px !important;
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .dark #openSettingsBtn, html.dark #openSettingsBtn, .dark #themeToggle, html.dark #themeToggle {
+    background: rgba(118, 118, 128, 0.24) !important;
+  }
+
+  /* Piilota Simppeli/Taysi ja tilapalkki oletuksena (aukeavat Lisasuodattimista) */
+  body:not(.hd-show-extra) header > div > div:has(#tabSimppeli),
+  body:not(.hd-show-extra) header > div:has(#statusBarBtn),
+  body:not(.hd-show-extra) .hd-noise-item {
+    display: none !important;
+  }
+
+  /* Apple Segmented Control: Ruoka | Kayttotavarat & vaatteet */
   .hd-seg-wrap {
     display: flex;
     align-items: center;
     background: rgba(118, 118, 128, 0.12);
     padding: 3px;
     border-radius: 12px;
-    margin: 8px 0 12px 0;
+    margin: 4px 0 10px 0;
     gap: 2px;
     user-select: none;
     -webkit-user-select: none;
@@ -409,11 +435,11 @@
     border: none;
     background: transparent;
     color: inherit;
-    opacity: 0.65;
+    opacity: 0.68;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.2;
-    padding: 9px 8px;
+    padding: 8px 8px;
     border-radius: 9px;
     cursor: pointer;
     display: inline-flex;
@@ -435,23 +461,19 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 
-  /* Apple pyoreistetty hakukentta */
+  /* Hakukentta: puhdas iOS-haku */
   #searchInput, input[type="search"] {
     background: rgba(118, 118, 128, 0.12) !important;
     border: none !important;
     border-radius: 12px !important;
     box-shadow: none !important;
-    padding: 10px 14px 10px 36px !important;
     font-size: 15px !important;
-    margin: 4px 0 12px 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
   }
   .dark #searchInput, html.dark #searchInput, .dark input[type="search"], html.dark input[type="search"] {
     background: rgba(118, 118, 128, 0.24) !important;
   }
 
-  /* Yksi siisti kauppapilleririvi, joka vierittyy vaakasuunnassa */
+  /* Kauppapillerit yhdelle vaakasuunnassa vieritettavalle riville */
   .chips, .pills, .store-filters, .filter-row {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -459,62 +481,30 @@
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     gap: 6px !important;
-    padding: 2px 0 8px 0 !important;
-    margin: 4px 0 4px 0 !important;
+    padding: 4px 0 !important;
   }
   .chips::-webkit-scrollbar, .pills::-webkit-scrollbar, .store-filters::-webkit-scrollbar, .filter-row::-webkit-scrollbar {
     display: none;
   }
 
-  /* Pillerit: neutraalit harmaat, vain valittu sininen */
-  .chip, .pill, .filter-btn, .store-btn {
-    flex: 0 0 auto;
-    border: none !important;
-    background: rgba(118, 118, 128, 0.12) !important;
-    box-shadow: none !important;
-    border-radius: 999px !important;
-    font-weight: 500 !important;
-    font-size: 13px !important;
-    padding: 6px 12px !important;
-    color: inherit !important;
-    white-space: nowrap !important;
-  }
-  .dark .chip, html.dark .chip, .dark .pill, html.dark .pill, .dark .filter-btn, html.dark .filter-btn {
-    background: rgba(118, 118, 128, 0.24) !important;
-  }
-  .chip.active, .pill.active, .filter-btn.active, .store-btn.active, .chip[aria-pressed="true"], .pill[aria-pressed="true"] {
-    background: #007AFF !important;
-    color: #ffffff !important;
-  }
-  .dark .chip.active, html.dark .chip.active, .dark .pill.active, html.dark .pill.active {
-    background: #0A84FF !important;
-    color: #ffffff !important;
-  }
-
-  /* Lisasuodattimet-linkki oikeassa reunassa */
+  /* Lisasuodattimet-linkki oikeaan reunaan */
   .hd-extra-toggle-wrap {
     display: flex;
     justify-content: flex-end;
-    margin: 4px 0 10px 0;
+    margin: 2px 0 8px 0;
   }
   .hd-extra-toggle {
     appearance: none;
     border: none;
     background: transparent;
     color: #007AFF;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
-    padding: 2px 4px;
+    padding: 4px 2px;
     cursor: pointer;
-    opacity: 0.85;
   }
   .dark .hd-extra-toggle, html.dark .hd-extra-toggle {
     color: #0A84FF;
-  }
-
-  /* Piilotetaan kaikki vanha haly oletuksena */
-  body:not(.hd-show-extra) .hd-noise-item {
-    display: none !important;
   }
   .hd-seg-hidden {
     display: none !important;
@@ -522,22 +512,78 @@
   .hd-seg-empty {
     text-align: center;
     padding: 32px 16px;
-    opacity: 0.6;
+    opacity: 0.65;
     font-size: 14px;
   }
 
-  /* Tarjouskorttien hienovaraiset varjot ja pyoristykset */
-  article, [data-deal-id], .deal-card {
-    background: #ffffff !important;
-    border-radius: 14px !important;
-    border: none !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-    margin-bottom: 12px !important;
-    overflow: hidden !important;
+  /* iOS-tyylin kiintea alapalkki */
+  #hdBottomNav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .dark article, html.dark article, .dark [data-deal-id], html.dark .deal-card {
-    background: #1C1C1E !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+  .dark #hdBottomNav, html.dark #hdBottomNav {
+    background: rgba(28, 28, 30, 0.88);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .hd-bnav-inner {
+    max-width: 42rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px 8px 4px;
+  }
+  .hd-bnav-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #8E8E93;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    padding: 2px 0;
+  }
+  .hd-bnav-btn.is-active {
+    color: #007AFF;
+  }
+  .dark .hd-bnav-btn.is-active, html.dark .hd-bnav-btn.is-active {
+    color: #0A84FF;
+  }
+  .hd-bnav-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+  .hd-bnav-badge {
+    position: absolute;
+    top: -1px;
+    right: calc(50% - 18px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #FF3B30;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hd-bnav-badge.is-empty {
+    display: none;
   }
 </style>
 </head>
@@ -2721,28 +2767,10 @@
     return firstCard ? firstCard.parentNode : null;
   }
 
-  function buildHeader() {
-    var search = findSearchInput();
-    if (!search || document.getElementById("hdSegmentBar")) return;
-    var searchContainer = search.closest("form, .search-box, .search-wrap, div") || search;
-    var parent = searchContainer.parentNode;
-    if (!parent) return;
-
-    var headerDiv = document.createElement("div");
-    headerDiv.className = "hd-apple-header";
-
-    var metaRow = document.createElement("div");
-    metaRow.className = "hd-apple-meta-row";
-    var loc = document.createElement("span");
-    loc.className = "hd-apple-loc-pill";
-    loc.innerHTML = "📍 Salo · Automaattinen";
-    metaRow.appendChild(loc);
-    headerDiv.appendChild(metaRow);
-
-    var title = document.createElement("h1");
-    title.className = "hd-apple-title";
-    title.textContent = "Hyvät Diilit";
-    headerDiv.appendChild(title);
+  function ensureSegmentBar() {
+    if (document.getElementById("hdSegmentBar")) return;
+    var headerInner = document.querySelector("header > div");
+    if (!headerInner) return;
 
     var seg = document.createElement("div");
     seg.id = "hdSegmentBar";
@@ -2753,25 +2781,109 @@
     bFood.type = "button";
     bFood.className = "hd-seg-btn";
     bFood.setAttribute("data-seg", "food");
-    bFood.innerHTML = "🛒 Ruoka";
+    bFood.textContent = "🛒 Ruoka";
     bFood.addEventListener("click", function () { setMode("food"); });
 
     var bNon = document.createElement("button");
     bNon.type = "button";
     bNon.className = "hd-seg-btn";
     bNon.setAttribute("data-seg", "nonfood");
-    bNon.innerHTML = "🛍️ Käyttötavarat & vaatteet";
+    bNon.textContent = "🛍️ Käyttötavarat & vaatteet";
     bNon.addEventListener("click", function () { setMode("nonfood"); });
 
     seg.appendChild(bFood);
     seg.appendChild(bNon);
-    headerDiv.appendChild(seg);
+    headerInner.appendChild(seg);
+  }
 
-    parent.insertBefore(headerDiv, searchContainer);
+  function ensureExtraToggle() {
+    var deals = findDealsContainer();
+    if (!deals || document.getElementById("hdExtraToggleWrap")) return;
+    var wrap = document.createElement("div");
+    wrap.id = "hdExtraToggleWrap";
+    wrap.className = "hd-extra-toggle-wrap";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "hdExtraToggle";
+    btn.className = "hd-extra-toggle";
+    btn.textContent = "Lisäsuodattimet ▾";
+    btn.addEventListener("click", function () {
+      var open = document.body.classList.toggle("hd-show-extra");
+      btn.textContent = open ? "Piilota lisäsuodattimet ▴" : "Lisäsuodattimet ▾";
+    });
+    wrap.appendChild(btn);
+    deals.parentNode.insertBefore(wrap, deals);
+  }
+
+  function ensureBottomNav() {
+    if (document.getElementById("hdBottomNav")) return;
+    var nav = document.createElement("nav");
+    nav.id = "hdBottomNav";
+    nav.setAttribute("aria-label", "Päänavigaatio");
+    nav.innerHTML = [
+      '<div class="hd-bnav-inner">',
+      '  <button type="button" class="hd-bnav-btn is-active" data-nav="deals">',
+      '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z"/></svg>',
+      '    <span>Tarjoukset</span>',
+      '  </button>',
+      '  <button type="button" class="hd-bnav-btn" data-nav="cart">',
+      '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>',
+      '    <span id="hdNavCartBadge" class="hd-bnav-badge is-empty">0</span>',
+      '    <span>Ostoslista</span>',
+      '  </button>',
+      '  <button type="button" class="hd-bnav-btn" data-nav="map">',
+      '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
+      '    <span>Asemat &amp; Kartta</span>',
+      '  </button>',
+      '  <button type="button" class="hd-bnav-btn" data-nav="settings">',
+      '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>',
+      '    <span>Asetukset</span>',
+      '  </button>',
+      '</div>'
+    ].join("");
+    document.body.appendChild(nav);
+
+    nav.querySelectorAll(".hd-bnav-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = btn.getAttribute("data-nav");
+        nav.querySelectorAll(".hd-bnav-btn").forEach(function (b) { b.classList.remove("is-active"); });
+        btn.classList.add("is-active");
+        if (target === "deals") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (target === "cart") {
+          var cartBtn = document.getElementById("openCartBtn");
+          if (cartBtn) cartBtn.click();
+        } else if (target === "map") {
+          var evEl = document.querySelector("#evSection, #chargingSection, [id*=ev], [id*=lataus], [id*=station]");
+          if (evEl) {
+            evEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            var gpsBtn = document.getElementById("gpsBtn");
+            if (gpsBtn) gpsBtn.click();
+          }
+        } else if (target === "settings") {
+          var setBtn = document.getElementById("openSettingsBtn");
+          if (setBtn) setBtn.click();
+        }
+      });
+    });
+  }
+
+  function syncCartBadge() {
+    var orig = document.getElementById("cartBadge");
+    var navB = document.getElementById("hdNavCartBadge");
+    if (!orig || !navB) return;
+    var val = (orig.textContent || "0").trim();
+    navB.textContent = val;
+    navB.classList.toggle("is-empty", orig.classList.contains("hidden") || val === "0" || val === "");
   }
 
   function applyFilter() {
-    buildHeader();
+    ensureSegmentBar();
+    ensureExtraToggle();
+    ensureBottomNav();
+    syncCartBadge();
+
     var bar = document.getElementById("hdSegmentBar");
     if (bar) {
       bar.querySelectorAll(".hd-seg-btn").forEach(function (b) {
@@ -2783,10 +2895,9 @@
       search.placeholder = activeMode === "food" ? "Hae ruokatarjouksia..." : "Hae vaatteita ja käyttötavaroita...";
     }
 
-    // Suodata ketjupillerit
-    var buttons = document.querySelectorAll(".chip, .pill, .filter-btn, .store-btn, button");
+    var buttons = document.querySelectorAll(".chip, .pill, .filter-btn, .store-btn, main button");
     buttons.forEach(function (btn) {
-      if (btn.closest("#hdSegmentBar") || btn.closest("nav") || btn.closest("article, [data-deal-id], .deal-card") || btn.id === "hdExtraToggle") return;
+      if (btn.closest("#hdSegmentBar") || btn.closest("#hdBottomNav") || btn.closest("article, [data-deal-id], .deal-card") || btn.id === "hdExtraToggle") return;
       var txt = (btn.textContent || "").trim().toLowerCase();
       if (!txt || txt.indexOf("kaikki") !== -1) return;
       var isNonFood = false;
@@ -2798,12 +2909,11 @@
         btn.classList.add("hd-seg-hidden");
       } else if (activeMode === "nonfood" && isPureFood) {
         btn.classList.add("hd-seg-hidden");
-      } else {
+      } else if (isNonFood || isPureFood) {
         btn.classList.remove("hd-seg-hidden");
       }
     });
 
-    // Suodata tarjouskortit
     var cards = document.querySelectorAll("article, [data-deal-id], .deal-card");
     var visibleCount = 0;
     var parentContainer = null;
@@ -2832,42 +2942,6 @@
     }
   }
 
-  function cleanNoise() {
-    var deals = findDealsContainer();
-    if (!deals) return;
-    var search = findSearchInput();
-    var searchContainer = search ? (search.closest("form, .search-box, .search-wrap, div") || search) : null;
-    if (!searchContainer) return;
-
-    // Merkataan vanhat otsikot, ohjetekstit ja erilliset bannerilaatikot hälyksi
-    var cur = deals.previousElementSibling;
-    while (cur) {
-      if (cur.id !== "hdExtraToggleWrap" && cur.className.indexOf("hd-apple-header") === -1 && cur !== searchContainer) {
-        if (!cur.matches("script, style, nav") && !cur.querySelector("#hdSegmentBar") && !cur.querySelector("input")) {
-          cur.classList.add("hd-noise-item");
-        }
-      }
-      cur = cur.previousElementSibling;
-    }
-
-    if (!document.getElementById("hdExtraToggleWrap")) {
-      var wrap = document.createElement("div");
-      wrap.id = "hdExtraToggleWrap";
-      wrap.className = "hd-extra-toggle-wrap";
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "hdExtraToggle";
-      btn.className = "hd-extra-toggle";
-      btn.textContent = "Lisäsuodattimet ▾";
-      btn.addEventListener("click", function () {
-        var open = document.body.classList.toggle("hd-show-extra");
-        btn.textContent = open ? "Piilota lisäsuodattimet ▴" : "Lisäsuodattimet ▾";
-      });
-      wrap.appendChild(btn);
-      deals.parentNode.insertBefore(wrap, deals);
-    }
-  }
-
   function setMode(mode) {
     if (mode !== "food" && mode !== "nonfood") return;
     activeMode = mode;
@@ -2877,14 +2951,10 @@
 
   function init() {
     applyFilter();
-    cleanNoise();
     var timer = null;
     var obs = new MutationObserver(function () {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(function () {
-        applyFilter();
-        cleanNoise();
-      }, 150);
+      timer = setTimeout(applyFilter, 120);
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }
