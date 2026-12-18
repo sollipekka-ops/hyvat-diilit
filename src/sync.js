@@ -431,7 +431,8 @@ async function main() {
     try {
       const lidlText = await scrapeUrls(browser, [
         "https://www.lidl.fi/c/store/alkuviikon-tarjoukset/a10108969",
-        "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426"
+        "https://www.lidl.fi/c/lidl-plus-tarjoukset/s10036426",
+        "https://www.lidl.fi/c/viikon-tarjoukset/s10035940"
       ]);
       if (lidlText.length > 200) await pushDeals("Lidl", await askGemini(models, "Lidl", lidlText));
     } catch (e) { console.error("Lidl virhe:", e.message); }
