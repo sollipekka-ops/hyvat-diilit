@@ -1009,32 +1009,69 @@
     line-height: inherit !important;
   }
 </style>
-<style id="hdCleanKindSwitch">
-  header [data-hd-kind],
-  header .hd-kind-btn,
-  .hd-top-kind-bar,
-  [id*="kindSwitch"]:not(#hdKindSwitchBar),
-  [id*="KindSwitch"]:not(#hdKindSwitchBar) {
-    display: none !important;
+<style id="hdAppleKindSlider">
+  .hd-apple-seg {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(118, 118, 128, 0.14);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    margin: 0 0 14px 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  #hdKindSwitchBar {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 7px !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
-    margin: 2px 0 14px 0 !important;
+  html.dark .hd-apple-seg, @media (prefers-color-scheme: dark) {
+    .hd-apple-seg {
+      background: rgba(118, 118, 128, 0.28);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
   }
-  #hdKindSwitchBar::-webkit-scrollbar { display: none; }
-  #hdKindSwitchBar .hd-kind-btn {
-    font-size: 14.5px !important;
-    line-height: 1.2 !important;
-    padding: 7px 14px !important;
-    min-height: 34px !important;
-    border-radius: 999px !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
+  .hd-apple-seg__thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 9px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    pointer-events: none;
+  }
+  html.dark .hd-apple-seg__thumb, @media (prefers-color-scheme: dark) {
+    .hd-apple-seg__thumb {
+      background: #3A3A3C;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+  }
+  .hd-apple-seg[data-mode="nonfood"] .hd-apple-seg__thumb {
+    transform: translateX(100%);
+  }
+  .hd-apple-seg__btn {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    padding: 8px 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #3A3A3C;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 180ms ease;
+  }
+  html.dark .hd-apple-seg__btn, @media (prefers-color-scheme: dark) {
+    .hd-apple-seg__btn { color: #D1D1D6; }
+  }
+  .hd-apple-seg__btn[aria-selected="true"] {
+    color: #000000;
+  }
+  html.dark .hd-apple-seg__btn[aria-selected="true"], @media (prefers-color-scheme: dark) {
+    .hd-apple-seg__btn[aria-selected="true"] { color: #FFFFFF; }
   }
 </style>
 </head>
@@ -1245,10 +1282,10 @@
       </div>
 
       <!-- Korttilista -->
-      <div id="hdKindSwitchBar" role="tablist" aria-label="Tarjoustyyppi">
-  <button type="button" data-hd-kind="all" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap">Kaikki</button>
-  <button type="button" data-hd-kind="food" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap">Ruoka</button>
-  <button type="button" data-hd-kind="nonfood" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap">Käyttötavarat &amp; vaatteet</button>
+      <div id="hdAppleKindSeg" class="hd-apple-seg" role="tablist" aria-label="Ruoka ja käyttötavarat" data-mode="food">
+  <span class="hd-apple-seg__thumb" aria-hidden="true"></span>
+  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="food" aria-selected="true">Ruoka</button>
+  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="nonfood" aria-selected="false">Käyttötavarat &amp; vaatteet</button>
 </div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
@@ -3646,56 +3683,37 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
-<script id="hdUnifiedKindFilter">
+<script id="hdAppleKindSliderScript">
 (() => {
-  if (window.__hdUnifiedKindFilterBound) return;
-  window.__hdUnifiedKindFilterBound = true;
-  let activeKind = "all";
+  const seg = document.getElementById("hdAppleKindSeg");
+  if (!seg) return;
+  const btns = [...seg.querySelectorAll(".hd-apple-seg__btn")];
   const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|peli|lelu|sähköhammasharja)/i;
-  const foodOverrideRe = /(pakastepizza|joululaatikot|klementiini|appelsiini|omena|rahka|juusto|kerma|kahvi|leipä|ruispalat|makkara|liha|kala)/i;
-  function isNonFoodCard(el) {
+  const foodRe = /(pakastepizza|joululaatikot|klementiini|appelsiini|omena|rahka|juusto|kerma|kahvi|leipä|ruispalat|makkara|liha|kala|smetana|mango|sipuli|jäätelö)/i;
+  function isNonFood(el) {
     const cat = String(el.dataset.category || el.getAttribute("data-category") || "").toLowerCase();
     const txt = String(el.textContent || "");
     if (cat.includes("käyttötavara") || cat.includes("vaate")) return true;
-    if (cat === "muut") return !foodOverrideRe.test(txt);
-    return nonFoodRe.test(txt) && !foodOverrideRe.test(txt);
+    if (foodRe.test(txt)) return false;
+    if (cat === "muut") return true;
+    return nonFoodRe.test(txt);
   }
-  function syncButtons() {
-    document.querySelectorAll("#hdKindSwitchBar .hd-kind-btn").forEach((btn) => {
-      const isActive = btn.dataset.hdKind === activeKind;
-      btn.setAttribute("aria-selected", isActive ? "true" : "false");
-      btn.className = isActive
-        ? "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap"
-        : "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap";
-    });
-  }
-  function applyFilter() {
-    syncButtons();
-    document.querySelectorAll("#fullDealsList > *, #starDealsList > *").forEach((card) => {
-      if (card.id === "hdKindSwitchBar") return;
-      const isNf = isNonFoodCard(card);
-      const show = activeKind === "all" || (activeKind === "nonfood" ? isNf : !isNf);
+  function apply(mode) {
+    seg.dataset.mode = mode;
+    btns.forEach((b) => b.setAttribute("aria-selected", b.dataset.kind === mode ? "true" : "false"));
+    const list = document.getElementById("fullDealsList");
+    if (!list) return;
+    [...list.children].forEach((card) => {
+      const nf = isNonFood(card);
+      const show = mode === "nonfood" ? nf : !nf;
       card.style.display = show ? "" : "none";
     });
   }
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("#hdKindSwitchBar .hd-kind-btn");
-    if (!btn) return;
-    activeKind = btn.dataset.hdKind || "all";
-    applyFilter();
-  });
-  let rafId = 0;
-  const scheduleFilter = () => {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => { rafId = 0; applyFilter(); });
-  };
-  document.addEventListener("DOMContentLoaded", () => {
-    ["fullDealsList", "starDealsList"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) new MutationObserver(scheduleFilter).observe(el, { childList: true });
-    });
-    applyFilter();
-  });
+  btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind)));
+  const list = document.getElementById("fullDealsList");
+  if (list) new MutationObserver(() => apply(seg.dataset.mode || "food")).observe(list, { childList: true });
+  document.addEventListener("DOMContentLoaded", () => apply(seg.dataset.mode || "food"));
+  apply("food");
 })();
 </script>
 </body>
