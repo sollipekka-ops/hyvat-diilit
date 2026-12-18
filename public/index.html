@@ -1110,6 +1110,11 @@
           </div>
           <span id="starDealsCount" class="tabular-nums text-[13px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#A85500] dark:text-[#FFD60A]">0 kpl</span>
         </div>
+        <div id="hdKindSwitchBar" class="flex items-center gap-2 mb-3" role="tablist" aria-label="Tarjoustyyppi">
+          <button type="button" data-hd-kind="all" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">Kaikki</button>
+          <button type="button" data-hd-kind="food" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]">Ruoka</button>
+          <button type="button" data-hd-kind="nonfood" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]">Käyttötavarat &amp; vaatteet</button>
+        </div>
 
         <div id="starDealsList" class="space-y-3.5"></div>
 
@@ -3549,6 +3554,48 @@
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script>
+(() => {
+  let hdKindFilterActive = "all";
+  const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|peli|lelu)/i;
+  function hdIsNonFood(el) {
+    const cat = (el.dataset.category || el.getAttribute("data-category") || "").toLowerCase();
+    if (cat.includes("käyttötavara") || cat.includes("vaate") || cat === "muut") {
+      const txt = (el.textContent || "");
+      if (/pakastepizza|joululaatikot/i.test(txt)) return false;
+      return true;
+    }
+    return nonFoodRe.test(el.textContent || "");
+  }
+  function applyKindFilter() {
+    document.querySelectorAll("#starDealsList > *, #fullDealsList > *").forEach((card) => {
+      const isNf = hdIsNonFood(card);
+      const show = hdKindFilterActive === "all" || (hdKindFilterActive === "nonfood" ? isNf : !isNf);
+      card.style.display = show ? "" : "none";
+    });
+    document.querySelectorAll(".hd-kind-btn").forEach((btn) => {
+      const active = btn.dataset.hdKind === hdKindFilterActive;
+      btn.className = active
+        ? "hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+        : "hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]";
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".hd-kind-btn");
+    if (!btn) return;
+    hdKindFilterActive = btn.dataset.hdKind || "all";
+    applyKindFilter();
+  });
+  const observer = new MutationObserver(() => applyKindFilter());
+  document.addEventListener("DOMContentLoaded", () => {
+    ["starDealsList", "fullDealsList"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el, { childList: true });
+    });
+    applyKindFilter();
+  });
 })();
 </script>
 </body>
