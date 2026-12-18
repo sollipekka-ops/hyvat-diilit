@@ -946,6 +946,9 @@
     letter-spacing: -0.01em !important;
   }
 </style>
+<style id="hdSmartFilterStyle">
+  .hd-smart-hidden { display: none !important; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -3514,6 +3517,219 @@
 
     syncBadge();
     setInterval(syncBadge, 700);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdSmartFilterScript">
+(function () {
+  var SYNONYMS = {
+    "kahvi": ["kahvi", "juhla mokka", "presidentti", "kulta katriina", "paulig", "löfbergs", "lofbergs", "arvid nordquist", "costa rica", "saludo", "espresso", "suodatinkahvi", "kahvipapu", "nescafe", "jacobs"],
+    "liha": ["liha", "jauheliha", "kana", "broileri", "porsas", "possu", "nauta", "makkara", "nakki", "pekoni", "kinkku", "filee", "pihvi", "paisti", "suikale", "leikkele", "metwursti", "salami", "kalkkuna"],
+    "kala": ["kala", "lohi", "kirjolohi", "silakka", "tonnikala", "katkarapu", "silli", "muikku", "kuha", "ahven", "kalapuikko"],
+    "maito": ["maito", "juusto", "oltermanni", "edam", "emmental", "jogurtti", "jugurtti", "rahka", "voi", "oivariini", "margariini", "kerma", "viili", "raejuusto", "mozzarella", "feta", "kaurajuoma", "valio", "arla"],
+    "juusto": ["juusto", "oltermanni", "edam", "emmental", "mozzarella", "feta", "parmesan", "tuorejuusto", "sulatejuusto", "raejuusto", "brie", "aura"],
+    "hedelm": ["hedelm", "omena", "banaani", "appelsiini", "mandariini", "klementiini", "päärynä", "viinirypäle", "kiivi", "mango", "ananas", "sitruuna", "meloni", "marja", "mansikka", "mustikka", "vadelma"],
+    "vihann": ["vihann", "kasvis", "kurkku", "tomaatti", "paprika", "salaatti", "peruna", "porkkana", "sipuli", "kaali", "parsakaali", "kukkakaali", "kesäkurpitsa", "avokado", "herkkusieni"],
+    "juoma": ["juoma", "limu", "limsa", "cola", "pepsi", "fanta", "sprite", "jaffa", "vichy", "kivennäisvesi", "mehu", "energiajuoma", "red bull", "monster", "battery", "nocco", "olut", "lonkero", "siideri", "tee"],
+    "leip": ["leip", "ruisleipä", "paahtoleipä", "sämpylä", "pulla", "munkki", "croissant", "karjalanpiirakka", "piirakka", "rieska", "patonki", "näkkileipä", "hapankorppu", "fazer", "vaasan", "oululainen"],
+    "makeis": ["makeis", "karkki", "suklaa", "fazerin sininen", "marabou", "salmiakki", "lakritsi", "irtokarkki", "keksi", "jäätelö", "sipsi", "perunalastu", "popcorn", "pähkinä", "herkku"],
+    "herk": ["herk", "suklaa", "karkki", "sipsi", "jäätelö", "keksi", "pulla", "kakku", "limu", "popcorn"],
+    "pakast": ["pakast", "pizza", "pits", "jäätelö", "ranskalaiset", "kalapuikko", "pakastemarja", "pakastevihannes", "nuget", "pelmeni"],
+    "vaat": ["vaat", "takki", "housut", "paita", "huppari", "college", "farkut", "mekko", "neule", "sukat", "kengät", "lenkkarit", "pipo", "hanskat", "alusvaat"],
+    "koti": ["koti", "sisustus", "paistinpannu", "kattila", "pyyhe", "lakana", "tyyny", "peitto", "matto", "lamppu", "kynttilä", "imuri", "kahvinkeitin", "airfryer", "pesuaine", "wc-paperi", "talouspaperi"]
+  };
+
+  var activeSmartCat = "";
+  var activeSmartChain = "";
+
+  function normalize(s) {
+    return (s || "").toLowerCase().replace(/s+/g, " ").trim();
+  }
+
+  function getKeywordsForLabel(label) {
+    var norm = normalize(label).replace(/^[^p{L}p{N}]+/u, "").trim();
+    var words = [norm];
+    Object.keys(SYNONYMS).forEach(function (k) {
+      if (norm.indexOf(k) !== -1) {
+        words = words.concat(SYNONYMS[k]);
+      }
+    });
+    return words;
+  }
+
+  function getCards() {
+    var list = document.getElementById("fullDealsList");
+    if (!list) return [];
+    return Array.from(list.querySelectorAll("article, [data-deal-id], .deal-card"));
+  }
+
+  function parsePrice(card) {
+    var txt = (card.textContent || "").replace(/,/g, ".");
+    var m = txt.match(/(d+(?:.d{1,2})?)s*€/);
+    return m ? parseFloat(m[1]) : 999999;
+  }
+
+  function parseDiscount(card) {
+    var txt = card.textContent || "";
+    var m = txt.match(/-(d{1,2})s*%/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function applySmartSort() {
+    var sortEl = document.getElementById("sortSelect");
+    var list = document.getElementById("fullDealsList");
+    if (!sortEl || !list) return;
+    var val = normalize(sortEl.value || "");
+    var cards = getCards();
+    if (cards.length < 2) return;
+
+    cards.sort(function (a, b) {
+      if (val.indexOf("price") !== -1 || val.indexOf("halvin") !== -1 || val.indexOf("hinta") !== -1) {
+        return parsePrice(a) - parsePrice(b);
+      }
+      if (val.indexOf("discount") !== -1 || val.indexOf("alenn") !== -1 || val.indexOf("percent") !== -1) {
+        return parseDiscount(b) - parseDiscount(a);
+      }
+      if (val.indexOf("name") !== -1 || val.indexOf("nimi") !== -1 || val.indexOf("az") !== -1) {
+        return normalize(a.textContent).localeCompare(normalize(b.textContent), "fi");
+      }
+      return 0;
+    });
+
+    if (val && val !== "default" && val !== "relevance") {
+      cards.forEach(function (c) { list.appendChild(c); });
+    }
+  }
+
+  function updateCount(visible) {
+    var countEl = document.getElementById("fullResultsCount");
+    if (countEl && (activeSmartCat || activeSmartChain)) {
+      countEl.textContent = visible + " tarjousta";
+    }
+  }
+
+  function runSmartFallback() {
+    var cards = getCards();
+    if (!cards.length) return;
+
+    if (!activeSmartCat && !activeSmartChain) {
+      cards.forEach(function (c) { c.classList.remove("hd-smart-hidden"); });
+      applySmartSort();
+      return;
+    }
+
+    var catWords = activeSmartCat ? getKeywordsForLabel(activeSmartCat) : null;
+    var chainNorm = activeSmartChain ? normalize(activeSmartChain).replace(/^[^p{L}p{N}]+/u, "").trim() : "";
+    var visible = 0;
+
+    cards.forEach(function (card) {
+      var txt = normalize(card.textContent || "");
+      var catOk = true;
+      if (catWords) {
+        catOk = catWords.some(function (w) { return w && txt.indexOf(w) !== -1; });
+      }
+      var chainOk = true;
+      if (chainNorm) {
+        var shortChain = chainNorm.replace("k-citymarket", "citymarket").replace("s-market", "s-market");
+        chainOk = txt.indexOf(chainNorm) !== -1 || txt.indexOf(shortChain) !== -1;
+      }
+      var show = catOk && chainOk;
+      card.classList.toggle("hd-smart-hidden", !show);
+      if (show) {
+        card.classList.remove("hd-seg-hidden");
+        visible++;
+      }
+    });
+
+    var emptyMsg = document.getElementById("hdSegEmptyMsg");
+    if (emptyMsg && visible > 0) emptyMsg.classList.add("hd-seg-hidden");
+    updateCount(visible);
+    applySmartSort();
+  }
+
+  function findAllBtn(container) {
+    if (!container) return null;
+    var btns = Array.from(container.querySelectorAll("button"));
+    return btns.find(function (b) { return normalize(b.textContent).indexOf("kaikki") !== -1; }) || null;
+  }
+
+  function markActive(container, activeBtn) {
+    if (!container || !activeBtn) return;
+    container.querySelectorAll("button").forEach(function (b) {
+      var isMe = (b === activeBtn);
+      b.classList.toggle("active", isMe);
+      b.setAttribute("aria-pressed", isMe ? "true" : "false");
+    });
+  }
+
+  function wireContainer(id, type) {
+    var el = document.getElementById(id);
+    if (!el || el.dataset.hdSmartWired) return;
+    el.dataset.hdSmartWired = "1";
+
+    el.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn || !el.contains(btn)) return;
+      var label = (btn.textContent || "").trim();
+      var isAll = normalize(label).indexOf("kaikki") !== -1;
+
+      if (isAll) {
+        if (type === "cat") activeSmartCat = "";
+        if (type === "chain") activeSmartChain = "";
+        setTimeout(runSmartFallback, 60);
+        return;
+      }
+
+      setTimeout(function () {
+        var visibleNow = getCards().filter(function (c) {
+          return !c.classList.contains("hd-seg-hidden") && !c.classList.contains("hd-smart-hidden") && c.offsetParent !== null;
+        }).length;
+
+        if (visibleNow === 0) {
+          if (type === "cat") activeSmartCat = label;
+          if (type === "chain") activeSmartChain = label;
+          var allBtn = findAllBtn(el);
+          if (allBtn && allBtn !== btn) {
+            allBtn.click();
+            setTimeout(function () {
+              markActive(el, btn);
+              runSmartFallback();
+            }, 50);
+          } else {
+            runSmartFallback();
+          }
+        } else {
+          if (type === "cat") activeSmartCat = "";
+          if (type === "chain") activeSmartChain = "";
+          applySmartSort();
+        }
+      }, 70);
+    });
+  }
+
+  function init() {
+    wireContainer("categoryFilters", "cat");
+    wireContainer("chainFilters", "chain");
+
+    var sortEl = document.getElementById("sortSelect");
+    if (sortEl && !sortEl.dataset.hdSmartWired) {
+      sortEl.dataset.hdSmartWired = "1";
+      sortEl.addEventListener("change", function () {
+        setTimeout(applySmartSort, 60);
+      });
+    }
+
+    var resetBtn = document.getElementById("resetFiltersBtn");
+    if (resetBtn && !resetBtn.dataset.hdSmartWired) {
+      resetBtn.dataset.hdSmartWired = "1";
+      resetBtn.addEventListener("click", function () {
+        activeSmartCat = "";
+        activeSmartChain = "";
+        setTimeout(runSmartFallback, 60);
+      });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
