@@ -659,6 +659,157 @@
     display: none;
   }
 </style>
+<style id="hdSettingsAndEvStyle">
+  #hdBottomNav .hd-bnav-btn span {
+    text-align: center;
+    line-height: 1.15;
+    font-size: 10px;
+  }
+  /* Apple-tyylin Asetukset-ikkuna */
+  #hdCleanSettingsModal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 16px;
+  }
+  #hdCleanSettingsModal.is-open {
+    display: flex;
+  }
+  @media (min-width: 640px) {
+    #hdCleanSettingsModal { align-items: center; }
+  }
+  .hd-set-sheet {
+    width: 100%;
+    max-width: 420px;
+    background: #F2F2F7;
+    color: #1C1C1E;
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  .dark .hd-set-sheet, html.dark .hd-set-sheet {
+    background: #1C1C1E;
+    color: #F5F5F7;
+  }
+  .hd-set-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .hd-set-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .hd-set-close {
+    appearance: none;
+    border: none;
+    background: rgba(118, 118, 128, 0.16);
+    color: inherit;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hd-set-group-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #8E8E93;
+    margin: 12px 0 6px 6px;
+  }
+  .hd-set-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .dark .hd-set-card, html.dark .hd-set-card {
+    background: #2C2C2E;
+  }
+  .hd-set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hd-set-row-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hd-set-row-sub {
+    font-size: 12.5px;
+    color: #8E8E93;
+    margin-top: 2px;
+  }
+  .hd-theme-seg {
+    display: inline-flex;
+    background: rgba(118, 118, 128, 0.14);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .hd-theme-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+  .hd-theme-btn.is-active {
+    background: #ffffff;
+    color: #111111;
+    opacity: 1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  .dark .hd-theme-btn.is-active, html.dark .hd-theme-btn.is-active {
+    background: #3A3A3C;
+    color: #ffffff;
+  }
+  .hd-about-text {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #48484A;
+    margin: 0;
+  }
+  .dark .hd-about-text, html.dark .hd-about-text {
+    color: #D1D1D6;
+  }
+  .hd-about-badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #007AFF;
+    background: rgba(0, 122, 255, 0.12);
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .dark .hd-about-badge, html.dark .hd-about-badge {
+    color: #0A84FF;
+    background: rgba(10, 132, 255, 0.2);
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2894,7 +3045,7 @@
       '  </button>',
       '  <button type="button" class="hd-bnav-btn" data-nav="map">',
       '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
-      '    <span>Asemat &amp; Kartta</span>',
+      '    <span>Latausasemat &amp; paikat</span>',
       '  </button>',
       '  <button type="button" class="hd-bnav-btn" data-nav="settings">',
       '    <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -3036,7 +3187,7 @@
     </button>
     <button type="button" class="hd-bnav-btn" data-nav="map">
       <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-      <span>Asemat &amp; Kartta</span>
+      <span>Latausasemat &amp; paikat</span>
     </button>
     <button type="button" class="hd-bnav-btn" data-nav="settings">
       <svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -3086,6 +3237,136 @@
     setInterval(syncBadge, 800);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireNav); else wireNav();
+})();
+</script>
+<div id="hdCleanSettingsModal" role="dialog" aria-modal="true" aria-labelledby="hdSetTitle">
+  <div class="hd-set-sheet">
+    <div class="hd-set-head">
+      <h2 id="hdSetTitle" class="hd-set-title">Asetukset</h2>
+      <button type="button" id="hdSetCloseBtn" class="hd-set-close" aria-label="Sulje">✕</button>
+    </div>
+    <div class="hd-set-group-label">Ulkoasu</div>
+    <div class="hd-set-card">
+      <div class="hd-set-row">
+        <div>
+          <div class="hd-set-row-title">Teema</div>
+          <div class="hd-set-row-sub">Valitse vaalea tai tumma tila</div>
+        </div>
+        <div class="hd-theme-seg">
+          <button type="button" class="hd-theme-btn" data-theme="light">☀️ Vaalea</button>
+          <button type="button" class="hd-theme-btn" data-theme="dark">🌙 Tumma</button>
+        </div>
+      </div>
+    </div>
+    <div class="hd-set-group-label">Sovelluksen tiedot</div>
+    <div class="hd-set-card">
+      <span class="hd-about-badge">Epävirallinen harrasteprojekti</span>
+      <p class="hd-about-text">
+        <strong>Hyvät Diilit</strong> on yksityinen, epävirallinen harrasteprojekti arjen tarjousten ja sähköauton latauspaikkojen selailuun.
+      </p>
+      <p class="hd-about-text" style="margin-top: 8px;">
+        Sovellus ei ole virallisesti sidoksissa mainittuihin kauppaketjuihin tai latausoperaattoreihin. Hinnat ja saatavuus kannattaa aina varmistaa kaupan tai operaattorin omasta palvelusta.
+      </p>
+      <p class="hd-about-text" style="margin-top: 8px; opacity: 0.75; font-size: 12.5px;">
+        Ostoslista ja valittu teema tallentuvat vain omalle laitteellesi.
+      </p>
+    </div>
+  </div>
+</div>
+<script id="hdSettingsAndEvScript">
+(function () {
+  function findEvSection() {
+    var direct = document.querySelector("#evSection, #chargingSection, #evCard, #evPanel, [id*=ev], [id*=lataus], [id*=charging], [id*=station]");
+    if (direct) return direct;
+    var headings = document.querySelectorAll("h2, h3, h4, section, div");
+    for (var i = 0; i < headings.length; i++) {
+      var el = headings[i];
+      if (el.closest("#hdBottomNav") || el.closest("#hdCleanSettingsModal")) continue;
+      var t = (el.textContent || "").toLowerCase();
+      if (el.tagName && /^H[2-4]$/.test(el.tagName) && (t.indexOf("lataus") !== -1 || t.indexOf("sähköauto") !== -1)) {
+        return el.closest("section, .rounded-2xl, div") || el;
+      }
+    }
+    return null;
+  }
+
+  function openEvStations() {
+    var ev = findEvSection();
+    var tabTaysi = document.getElementById("tabTaysi");
+    if ((!ev || ev.offsetParent === null) && tabTaysi) {
+      tabTaysi.click();
+    }
+    setTimeout(function () {
+      var target = findEvSection();
+      if (target) {
+        target.classList.remove("hidden", "hd-noise-item", "hd-seg-hidden");
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 120);
+  }
+
+  function syncThemeButtons() {
+    var isDark = document.documentElement.classList.contains("dark");
+    document.querySelectorAll("#hdCleanSettingsModal .hd-theme-btn").forEach(function (b) {
+      var mode = b.getAttribute("data-theme");
+      b.classList.toggle("is-active", (mode === "dark" && isDark) || (mode === "light" && !isDark));
+    });
+  }
+
+  function setTheme(mode) {
+    var isDarkNow = document.documentElement.classList.contains("dark");
+    var wantDark = (mode === "dark");
+    if (isDarkNow !== wantDark) {
+      var origToggle = document.getElementById("themeToggle");
+      if (origToggle) {
+        origToggle.click();
+      } else {
+        document.documentElement.classList.toggle("dark", wantDark);
+        try { localStorage.setItem("theme", wantDark ? "dark" : "light"); } catch (e) {}
+      }
+    }
+    setTimeout(syncThemeButtons, 30);
+  }
+
+  function init() {
+    var modal = document.getElementById("hdCleanSettingsModal");
+    var closeBtn = document.getElementById("hdSetCloseBtn");
+    if (closeBtn && modal) {
+      closeBtn.addEventListener("click", function () { modal.classList.remove("is-open"); });
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) modal.classList.remove("is-open");
+      });
+    }
+    document.querySelectorAll("#hdCleanSettingsModal .hd-theme-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () { setTheme(btn.getAttribute("data-theme")); });
+    });
+
+    // Ohjaa alapalkin Latausasemat & paikat seka Asetukset oikeisiin nakymiin
+    var nav = document.getElementById("hdBottomNav");
+    if (nav) {
+      var mapBtn = nav.querySelector("[data-nav=map]");
+      if (mapBtn) {
+        var newMapBtn = mapBtn.cloneNode(true);
+        mapBtn.parentNode.replaceChild(newMapBtn, mapBtn);
+        newMapBtn.addEventListener("click", function () {
+          nav.querySelectorAll(".hd-bnav-btn").forEach(function (b) { b.classList.remove("is-active"); });
+          newMapBtn.classList.add("is-active");
+          openEvStations();
+        });
+      }
+      var setBtn = nav.querySelector("[data-nav=settings]");
+      if (setBtn && modal) {
+        var newSetBtn = setBtn.cloneNode(true);
+        setBtn.parentNode.replaceChild(newSetBtn, setBtn);
+        newSetBtn.addEventListener("click", function () {
+          syncThemeButtons();
+          modal.classList.add("is-open");
+        });
+      }
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 </body>
