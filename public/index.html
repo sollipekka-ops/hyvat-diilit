@@ -946,9 +946,6 @@
     letter-spacing: -0.01em !important;
   }
 </style>
-<style id="hdSmartFilterStyle">
-  .hd-smart-hidden { display: none !important; }
-</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2106,7 +2103,7 @@
 
     function renderTaysi() {
       const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
-      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Liha & Kala', 'Maito & Juusto', 'HeVi', 'Muut'];
+      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Muut'];
 
       document.getElementById('chainFilters').innerHTML = chains
         .map((c) => {
@@ -2138,10 +2135,28 @@
         if (listMatchSet && !listMatchSet.has(d.id)) return false;
         if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
+        const __hdMatchCat = (deal, cat) => {
+          const hay = ((deal.title || '') + ' ' + (deal.condition_text || '')).toLowerCase();
+          const dc = (deal.category || '').toLowerCase();
+          const hasAny = (arr) => arr.some((w) => hay.includes(w));
+          const coffeeW = ['kahvi', 'presidentti', 'juhla mokka', 'juhlamokka', 'kulta katriina', 'kultakatriina', 'paulig', 'löfbergs', 'lofbergs', 'arvid nordquist', 'costa rica', 'saludo', 'espresso', 'suodatinkahvi', 'kahvipapu', 'nescafe', 'jacobs', 'gevalia', 'cappuccino', 'latte'];
+          const cheeseW = ['juusto', 'oltermanni', 'edam', 'emmental', 'mozzarella', 'feta', 'parmesan', 'tuorejuusto', 'sulatejuusto', 'raejuusto', 'brie', 'aura', 'halloumi', 'gouda', 'cheddar', 'kermajuusto', 'sinihome', 'valkohome', 'koskenlaskija', 'leipäjuusto'];
+          const dairyW = ['maito', 'rahka', 'jogurtti', 'jugurtti', 'kerma', 'voi ', ' voi', 'oivariini', 'margariini', 'viili', 'kaurajuoma', 'kaurajuomat', 'proteiinivanukas', 'vanukas', 'piimä', 'kermaviili', 'smetana', 'ranskankerma'];
+          const meatFishW = ['liha', 'jauheliha', 'kana', 'broileri', 'porsas', 'possu', 'nauta', 'makkara', 'nakki', 'pekoni', 'kinkku', 'filee', 'pihvi', 'paisti', 'suikale', 'leikkele', 'metwursti', 'salami', 'kalkkuna', 'kala', 'lohi', 'kirjolohi', 'silakka', 'tonnikala', 'katkarapu', 'silli', 'muikku', 'kuha', 'ahven', 'kalapuikko'];
+          const heviW = ['omena', 'banaani', 'appelsiini', 'mandariini', 'klementiini', 'päärynä', 'viinirypäle', 'kiivi', 'mango', 'ananas', 'sitruuna', 'meloni', 'mansikka', 'mustikka', 'vadelma', 'kurkku', 'tomaatti', 'paprika', 'salaatti', 'peruna', 'porkkana', 'sipuli', 'kaali', 'parsakaali', 'kukkakaali', 'kesäkurpitsa', 'avokado', 'herkkusieni', 'hedelmä', 'vihannes', 'kasvis'];
+
+          if (cat === 'Kahvi') return dc === 'kahvi' || hasAny(coffeeW);
+          if (cat === 'Juusto') return hasAny(cheeseW);
+          if (cat === 'Maito & Rahka') return !hasAny(cheeseW) && (hasAny(dairyW) || dc === 'maito & juusto');
+          if (cat === 'Liha & Kala') return dc === 'liha & kala' || hasAny(meatFishW);
+          if (cat === 'HeVi') return dc === 'hevi' || hasAny(heviW);
+          if (cat === 'Muut') return !hasAny(coffeeW) && !hasAny(cheeseW) && !hasAny(dairyW) && !hasAny(meatFishW) && !hasAny(heviW);
+          return dc === cat.toLowerCase();
+        };
         if (
           state.filters.category !== 'Kaikki' &&
           state.filters.category !== 'Tähtitarjoukset' &&
-          d.category !== state.filters.category
+          !__hdMatchCat(d, state.filters.category)
         ) {
           return false;
         }
@@ -3517,238 +3532,6 @@
 
     syncBadge();
     setInterval(syncBadge, 700);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-<script id="hdSmartFilterScript">
-(function () {
-  var SYNONYMS = {
-    "kahvi": ["kahvi", "presidentti", "juhla mokka", "juhlamokka", "kulta katriina", "kultakatriina", "paulig", "löfbergs", "lofbergs", "arvid nordquist", "costa rica", "saludo", "espresso", "suodatinkahvi", "kahvipapu", "nescafe", "jacobs", "gevalia", "kaffekapslen", "cappuccino", "latte"],
-    "liha": ["liha", "jauheliha", "kana", "broileri", "porsas", "possu", "nauta", "makkara", "nakki", "pekoni", "kinkku", "filee", "pihvi", "paisti", "suikale", "leikkele", "metwursti", "salami", "kalkkuna"],
-    "kala": ["kala", "lohi", "kirjolohi", "silakka", "tonnikala", "katkarapu", "silli", "muikku", "kuha", "ahven", "kalapuikko"],
-    "maito": ["maito", "juusto", "oltermanni", "edam", "emmental", "jogurtti", "jugurtti", "rahka", "voi", "oivariini", "margariini", "kerma", "viili", "raejuusto", "mozzarella", "feta", "kaurajuoma", "valio", "arla"],
-    "juusto": ["juusto", "oltermanni", "edam", "emmental", "mozzarella", "feta", "parmesan", "tuorejuusto", "sulatejuusto", "raejuusto", "brie", "aura"],
-    "hedelm": ["hedelm", "omena", "banaani", "appelsiini", "mandariini", "klementiini", "päärynä", "viinirypäle", "kiivi", "mango", "ananas", "sitruuna", "meloni", "marja", "mansikka", "mustikka", "vadelma"],
-    "vihann": ["vihann", "kasvis", "kurkku", "tomaatti", "paprika", "salaatti", "peruna", "porkkana", "sipuli", "kaali", "parsakaali", "kukkakaali", "kesäkurpitsa", "avokado", "herkkusieni"],
-    "juoma": ["juoma", "limu", "limsa", "cola", "pepsi", "fanta", "sprite", "jaffa", "vichy", "kivennäisvesi", "mehu", "energiajuoma", "red bull", "monster", "battery", "nocco", "olut", "lonkero", "siideri", "tee"],
-    "leip": ["leip", "ruisleipä", "paahtoleipä", "sämpylä", "pulla", "munkki", "croissant", "karjalanpiirakka", "piirakka", "rieska", "patonki", "näkkileipä", "hapankorppu", "fazer", "vaasan", "oululainen"],
-    "makeis": ["makeis", "karkki", "suklaa", "fazerin sininen", "marabou", "salmiakki", "lakritsi", "irtokarkki", "keksi", "jäätelö", "sipsi", "perunalastu", "popcorn", "pähkinä", "herkku"],
-    "herk": ["herk", "suklaa", "karkki", "sipsi", "jäätelö", "keksi", "pulla", "kakku", "limu", "popcorn"],
-    "pakast": ["pakast", "pizza", "pits", "jäätelö", "ranskalaiset", "kalapuikko", "pakastemarja", "pakastevihannes", "nuget", "pelmeni"],
-    "vaat": ["vaat", "takki", "housut", "paita", "huppari", "college", "farkut", "mekko", "neule", "sukat", "kengät", "lenkkarit", "pipo", "hanskat", "alusvaat"],
-    "koti": ["koti", "sisustus", "paistinpannu", "kattila", "pyyhe", "lakana", "tyyny", "peitto", "matto", "lamppu", "kynttilä", "imuri", "kahvinkeitin", "airfryer", "pesuaine", "wc-paperi", "talouspaperi"]
-  };
-
-  var activeSmartCat = "";
-  var activeSmartChain = "";
-  var isInternalClick = false;
-
-  function normalize(s) {
-    return (s || "").toLowerCase().replace(/\s+/g, " ").trim();
-  }
-
-  function getKeywordsForLabel(label) {
-    var norm = normalize(label).replace(/^[^\p{L}\p{N}]+/u, "").trim();
-    var words = norm ? [norm] : [];
-    Object.keys(SYNONYMS).forEach(function (k) {
-      if (norm.indexOf(k) !== -1) {
-        words = words.concat(SYNONYMS[k]);
-      }
-    });
-    return words;
-  }
-
-  function getCards() {
-    var list = document.getElementById("fullDealsList");
-    if (!list) return [];
-    var explicit = Array.from(list.querySelectorAll("article, [data-deal-id], .deal-card"));
-    if (explicit.length > 0) return explicit;
-    return Array.from(list.children).filter(function (el) {
-      if (!el || el.nodeType !== 1 || el.id === "hdSegEmptyMsg") return false;
-      var txt = normalize(el.textContent || "");
-      if (txt.indexOf("ei tarjouksia") !== -1 || txt.indexOf("ei hakutuloksia") !== -1 || txt.indexOf("ei löytynyt") !== -1) return false;
-      return txt.indexOf("€") !== -1;
-    });
-  }
-
-  function parsePrice(card) {
-    var txt = (card.textContent || "").replace(/,/g, ".");
-    var m = txt.match(/(\d+(?:\.\d{1,2})?)\s*€/);
-    return m ? parseFloat(m[1]) : 999999;
-  }
-
-  function parseDiscount(card) {
-    var txt = card.textContent || "";
-    var m = txt.match(/-(\d{1,2})\s*%/);
-    return m ? parseInt(m[1], 10) : 0;
-  }
-
-  function applySmartSort() {
-    var sortEl = document.getElementById("sortSelect");
-    var list = document.getElementById("fullDealsList");
-    if (!sortEl || !list) return;
-    var val = normalize(sortEl.value || "");
-    var cards = getCards();
-    if (cards.length < 2) return;
-
-    cards.sort(function (a, b) {
-      if (val.indexOf("price") !== -1 || val.indexOf("halvin") !== -1 || val.indexOf("hinta") !== -1) {
-        return parsePrice(a) - parsePrice(b);
-      }
-      if (val.indexOf("discount") !== -1 || val.indexOf("alenn") !== -1 || val.indexOf("percent") !== -1) {
-        return parseDiscount(b) - parseDiscount(a);
-      }
-      if (val.indexOf("name") !== -1 || val.indexOf("nimi") !== -1 || val.indexOf("az") !== -1) {
-        return normalize(a.textContent).localeCompare(normalize(b.textContent), "fi");
-      }
-      return 0;
-    });
-
-    if (val && val !== "default" && val !== "relevance") {
-      cards.forEach(function (c) { c.parentNode.appendChild(c); });
-    }
-  }
-
-  function updateCount(visible) {
-    var countEl = document.getElementById("fullResultsCount");
-    if (countEl && (activeSmartCat || activeSmartChain)) {
-      countEl.textContent = visible + " tarjousta";
-    }
-  }
-
-  function runSmartFallback() {
-    var cards = getCards();
-    if (!cards.length) return;
-
-    if (!activeSmartCat && !activeSmartChain) {
-      cards.forEach(function (c) { c.classList.remove("hd-smart-hidden"); });
-      applySmartSort();
-      return;
-    }
-
-    var catWords = activeSmartCat ? getKeywordsForLabel(activeSmartCat) : null;
-    var chainNorm = activeSmartChain ? normalize(activeSmartChain).replace(/^[^\p{L}\p{N}]+/u, "").trim() : "";
-    var visible = 0;
-
-    cards.forEach(function (card) {
-      var txt = normalize(card.textContent || "");
-      var catOk = true;
-      if (catWords && catWords.length) {
-        catOk = catWords.some(function (w) { return w && txt.indexOf(w) !== -1; });
-      }
-      var chainOk = true;
-      if (chainNorm) {
-        var shortChain = chainNorm.replace("k-citymarket", "citymarket");
-        chainOk = txt.indexOf(chainNorm) !== -1 || txt.indexOf(shortChain) !== -1;
-      }
-      var show = catOk && chainOk;
-      card.classList.toggle("hd-smart-hidden", !show);
-      if (show) {
-        card.classList.remove("hd-seg-hidden");
-        visible++;
-      }
-    });
-
-    var emptyMsg = document.getElementById("hdSegEmptyMsg");
-    if (emptyMsg && visible > 0) emptyMsg.classList.add("hd-seg-hidden");
-    updateCount(visible);
-    applySmartSort();
-  }
-
-  function findKaikkiBtn(container) {
-    if (!container) return null;
-    var btns = Array.from(container.querySelectorAll("button"));
-    return btns.find(function (b) { return normalize(b.textContent).indexOf("kaikki") !== -1; }) || null;
-  }
-
-  function markActive(container, activeBtn) {
-    if (!container || !activeBtn) return;
-    container.querySelectorAll("button").forEach(function (b) {
-      var isMe = (b === activeBtn);
-      b.classList.toggle("active", isMe);
-      b.setAttribute("aria-pressed", isMe ? "true" : "false");
-    });
-  }
-
-  function wireContainer(id, type) {
-    var el = document.getElementById(id);
-    if (!el || el.dataset.hdSmartWired) return;
-    el.dataset.hdSmartWired = "1";
-
-    el.addEventListener("click", function (e) {
-      if (isInternalClick) return;
-      var btn = e.target.closest("button");
-      if (!btn || !el.contains(btn)) return;
-      var label = (btn.textContent || "").trim();
-      var isAll = normalize(label).indexOf("kaikki") !== -1;
-
-      if (isAll) {
-        if (type === "cat") activeSmartCat = "";
-        if (type === "chain") activeSmartChain = "";
-        setTimeout(runSmartFallback, 80);
-        return;
-      }
-
-      setTimeout(function () {
-        var visibleNow = getCards().filter(function (c) {
-          return !c.classList.contains("hd-seg-hidden") && !c.classList.contains("hd-smart-hidden") && c.offsetParent !== null;
-        }).length;
-
-        if (visibleNow === 0) {
-          if (type === "cat") activeSmartCat = label;
-          if (type === "chain") activeSmartChain = label;
-          var allBtn = findKaikkiBtn(el);
-          var resetBtn = document.getElementById("resetFiltersBtn");
-          isInternalClick = true;
-          if (allBtn && allBtn !== btn) {
-            allBtn.click();
-          } else if (resetBtn) {
-            resetBtn.click();
-          } else {
-            btn.click();
-          }
-          isInternalClick = false;
-          setTimeout(function () {
-            markActive(el, btn);
-            runSmartFallback();
-          }, 120);
-          setTimeout(function () {
-            markActive(el, btn);
-            runSmartFallback();
-          }, 300);
-        } else {
-          if (type === "cat") activeSmartCat = "";
-          if (type === "chain") activeSmartChain = "";
-          applySmartSort();
-        }
-      }, 100);
-    });
-  }
-
-  function init() {
-    wireContainer("categoryFilters", "cat");
-    wireContainer("chainFilters", "chain");
-
-    var sortEl = document.getElementById("sortSelect");
-    if (sortEl && !sortEl.dataset.hdSmartWired) {
-      sortEl.dataset.hdSmartWired = "1";
-      sortEl.addEventListener("change", function () {
-        setTimeout(applySmartSort, 80);
-      });
-    }
-
-    var resetBtn = document.getElementById("resetFiltersBtn");
-    if (resetBtn && !resetBtn.dataset.hdSmartWired) {
-      resetBtn.dataset.hdSmartWired = "1";
-      resetBtn.addEventListener("click", function () {
-        if (isInternalClick) return;
-        activeSmartCat = "";
-        activeSmartChain = "";
-        setTimeout(runSmartFallback, 80);
-      });
-    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
