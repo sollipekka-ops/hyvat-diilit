@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="fi" class="antialiased">
 <head>
+<script id="hdDefaultDarkTheme">
+(() => {
+  try {
+    const keys = ["hd_theme", "theme", "hd-theme", "hyvat_diilit_theme"];
+    const saved = keys.map((k) => localStorage.getItem(k)).find(Boolean);
+    const isLight = saved === "light";
+    const root = document.documentElement;
+    root.classList.toggle("dark", !isLight);
+    root.dataset.theme = isLight ? "light" : "dark";
+    root.style.colorScheme = isLight ? "light" : "dark";
+  } catch (_) {
+    document.documentElement.classList.add("dark");
+  }
+})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
@@ -1074,6 +1089,14 @@
     .hd-apple-seg__btn[aria-selected="true"] { color: #FFFFFF; }
   }
 </style>
+<style id="hdHideHeaderKindSwitch">
+  header [role="tablist"],
+  h1 + div [role="tablist"],
+  h1 ~ [data-hd-kind],
+  h1 ~ [data-kind] {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1282,11 +1305,6 @@
       </div>
 
       <!-- Korttilista -->
-      <div id="hdAppleKindSeg" class="hd-apple-seg" role="tablist" aria-label="Ruoka ja käyttötavarat" data-mode="food">
-  <span class="hd-apple-seg__thumb" aria-hidden="true"></span>
-  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="food" aria-selected="true">Ruoka</button>
-  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="nonfood" aria-selected="false">Käyttötavarat &amp; vaatteet</button>
-</div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
@@ -3714,6 +3732,32 @@
   if (list) new MutationObserver(() => apply(seg.dataset.mode || "food")).observe(list, { childList: true });
   document.addEventListener("DOMContentLoaded", () => apply(seg.dataset.mode || "food"));
   apply("food");
+})();
+</script>
+<script id="hdPurgeTopKindSwitch">
+(() => {
+  const purge = () => {
+    const keep = document.getElementById("hdAppleKindSeg");
+    const fullList = document.getElementById("fullDealsList");
+    const candidates = document.querySelectorAll("header [role=\"tablist\"], header .segmented, nav [role=\"tablist\"], main [role=\"tablist\"], [class*=\"seg\" i], [class*=\"switch\" i], [id*=\"kind\" i], [id*=\"tab\" i]");
+    candidates.forEach((el) => {
+      if (!el || el === keep || el.contains(keep) || keep?.contains(el)) return;
+      if (fullList && (el.compareDocumentPosition(fullList) & Node.DOCUMENT_POSITION_FOLLOWING) === 0) return;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const hasFood = /\bRuoka\b/i.test(txt);
+      const hasNonFood = /(Käyttötavarat|vaatteet)/i.test(txt);
+      const btnCount = el.querySelectorAll("button, [role=\"tab\"], a").length;
+      if (hasFood && hasNonFood && btnCount >= 2 && btnCount <= 5 && txt.length < 120) {
+        el.remove();
+      }
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", purge, { once: true });
+  } else {
+    purge();
+  }
+  new MutationObserver(purge).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 </body>
