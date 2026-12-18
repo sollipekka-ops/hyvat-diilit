@@ -335,6 +335,62 @@
     color: #0A84FF;
   }
 </style>
+<style id="hdSegmentStyle">
+  .hd-seg-wrap {
+    display: flex;
+    align-items: center;
+    background: rgba(118, 118, 128, 0.12);
+    padding: 3px;
+    border-radius: 12px;
+    margin: 8px 0 10px 0;
+    gap: 2px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dark .hd-seg-wrap, html.dark .hd-seg-wrap {
+    background: rgba(118, 118, 128, 0.24);
+  }
+  .hd-seg-btn {
+    flex: 1;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    white-space: nowrap;
+  }
+  .hd-seg-btn.is-active {
+    background: #ffffff;
+    color: #111111;
+    opacity: 1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .dark .hd-seg-btn.is-active, html.dark .hd-seg-btn.is-active {
+    background: #2c2c2e;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .hd-seg-hidden {
+    display: none !important;
+  }
+  .hd-seg-empty {
+    text-align: center;
+    padding: 28px 16px;
+    opacity: 0.65;
+    font-size: 14px;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2461,6 +2517,167 @@
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdSegmentScript">
+(function () {
+  var STORAGE_KEY = "hd_active_segment";
+  var activeMode = "food";
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "food" || saved === "nonfood") activeMode = saved;
+  } catch (e) {}
+
+  var NONFOOD_STORES = [
+    "sokos", "emotion", "tokmanni", "puuilo", "motonet", "rusta",
+    "gigantti", "verkkokauppa", "stadium", "xxl", "intersport",
+    "lindex", "kappahl", "dressmann", "cubus", "clas ohlson",
+    "jysk", "ikea", "k-rauta", "stark", "bauhaus", "biltema",
+    "normal", "suomalainen", "musti", "carlson", "halpa-halli"
+  ];
+
+  var NONFOOD_KEYWORDS = [
+    "takki", "housut", "paita", "neule", "mekko", "kengät", "lenkkarit",
+    "sukat", "alusvaat", "pyjama", "pipo", "hanskat", "laukku", "reppu",
+    "vaate", "vaatteet", "farkut", "huppari", "college", "t-paita", "leggings",
+    "shampoo", "hoitoaine", "voide", "kosmetiikka", "kynsilakka", "meikki",
+    "hajuvesi", "deodorantti", "hammastahna", "saippua", "suihkugeeli",
+    "paistinpannu", "kattila", "imuri", "kahvinkeitin", "airfryer",
+    "kuulokkeet", "laturi", "lamppu", "valaisin", "tyyny", "peitto",
+    "lakana", "pyyhe", "matto", "työkalu", "porakone", "ruuvimeisseli",
+    "lelu", "lego", "kynttilä", "kukkaruukku", "puutarha", "moottoriöljy",
+    "lasinpesu", "piha", "koti & sisustus", "käyttötavara"
+  ];
+
+  function classifyText(text) {
+    var t = (text || "").toLowerCase();
+    for (var i = 0; i < NONFOOD_STORES.length; i++) {
+      if (t.indexOf(NONFOOD_STORES[i]) !== -1) return "nonfood";
+    }
+    for (var j = 0; j < NONFOOD_KEYWORDS.length; j++) {
+      if (t.indexOf(NONFOOD_KEYWORDS[j]) !== -1) return "nonfood";
+    }
+    return "food";
+  }
+
+  function findSearchInput() {
+    return document.querySelector("#searchInput, input[type=search], input[placeholder*=Hae], input[placeholder*=hae]");
+  }
+
+  function ensureSegmentBar() {
+    if (document.getElementById("hdSegmentBar")) return;
+    var search = findSearchInput();
+    if (!search) return;
+    var anchor = search.closest("form, .search-box, .search-wrap, div") || search;
+    if (!anchor || !anchor.parentNode) return;
+
+    var bar = document.createElement("div");
+    bar.id = "hdSegmentBar";
+    bar.className = "hd-seg-wrap";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Tarjouskategoria");
+
+    var btnFood = document.createElement("button");
+    btnFood.type = "button";
+    btnFood.className = "hd-seg-btn";
+    btnFood.setAttribute("data-seg", "food");
+    btnFood.textContent = "🛒 Ruoka";
+
+    var btnNonFood = document.createElement("button");
+    btnNonFood.type = "button";
+    btnNonFood.className = "hd-seg-btn";
+    btnNonFood.setAttribute("data-seg", "nonfood");
+    btnNonFood.textContent = "🛍️ Käyttötavarat & vaatteet";
+
+    btnFood.addEventListener("click", function () { setMode("food"); });
+    btnNonFood.addEventListener("click", function () { setMode("nonfood"); });
+
+    bar.appendChild(btnFood);
+    bar.appendChild(btnNonFood);
+    anchor.parentNode.insertBefore(bar, anchor);
+  }
+
+  function updateStorePills() {
+    var buttons = document.querySelectorAll("button, .chip, .pill, [data-store]");
+    buttons.forEach(function (btn) {
+      if (btn.closest("#hdSegmentBar") || btn.closest("nav") || btn.closest("article, [data-deal-id], .deal-card")) return;
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      if (!txt || txt.indexOf("kaikki") !== -1) return;
+      var isNonFoodStore = false;
+      for (var i = 0; i < NONFOOD_STORES.length; i++) {
+        if (txt.indexOf(NONFOOD_STORES[i]) !== -1) { isNonFoodStore = true; break; }
+      }
+      var isPureFoodStore = (txt.indexOf("s-market") !== -1 || txt.indexOf("k-market") !== -1 || txt.indexOf("k-supermarket") !== -1 || txt.indexOf("sale") !== -1 || txt.indexOf("alepa") !== -1);
+      if (activeMode === "food" && isNonFoodStore) {
+        btn.classList.add("hd-seg-hidden");
+      } else if (activeMode === "nonfood" && isPureFoodStore) {
+        btn.classList.add("hd-seg-hidden");
+      } else if (isNonFoodStore || isPureFoodStore) {
+        btn.classList.remove("hd-seg-hidden");
+      }
+    });
+  }
+
+  function applyFilter() {
+    ensureSegmentBar();
+    var bar = document.getElementById("hdSegmentBar");
+    if (bar) {
+      bar.querySelectorAll(".hd-seg-btn").forEach(function (b) {
+        b.classList.toggle("is-active", b.getAttribute("data-seg") === activeMode);
+      });
+    }
+    var search = findSearchInput();
+    if (search) {
+      search.placeholder = activeMode === "food" ? "Hae ruokatarjouksia..." : "Hae vaatteita ja käyttötavaroita...";
+    }
+    updateStorePills();
+
+    var cards = document.querySelectorAll("article, [data-deal-id], .deal-card");
+    var visibleCount = 0;
+    var parentContainer = null;
+    cards.forEach(function (card) {
+      if (!parentContainer) parentContainer = card.parentNode;
+      var cat = classifyText(card.textContent || "");
+      var match = (cat === activeMode);
+      card.classList.toggle("hd-seg-hidden", !match);
+      if (match) visibleCount++;
+    });
+
+    var existingEmpty = document.getElementById("hdSegEmptyMsg");
+    if (cards.length > 0 && visibleCount === 0 && parentContainer) {
+      if (!existingEmpty) {
+        existingEmpty = document.createElement("div");
+        existingEmpty.id = "hdSegEmptyMsg";
+        existingEmpty.className = "hd-seg-empty";
+        parentContainer.appendChild(existingEmpty);
+      }
+      existingEmpty.textContent = activeMode === "food"
+        ? "Ei ruokatarjouksia nykyisellä suodatuksella."
+        : "Ei käyttötavara- tai vaatetarjouksia nykyisellä suodatuksella.";
+      existingEmpty.classList.remove("hd-seg-hidden");
+    } else if (existingEmpty) {
+      existingEmpty.classList.add("hd-seg-hidden");
+    }
+  }
+
+  function setMode(mode) {
+    if (mode !== "food" && mode !== "nonfood") return;
+    activeMode = mode;
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) {}
+    applyFilter();
+  }
+
+  function init() {
+    applyFilter();
+    var timer = null;
+    var obs = new MutationObserver(function () {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(applyFilter, 120);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
