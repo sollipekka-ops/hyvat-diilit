@@ -2956,49 +2956,35 @@
 </script>
 <script id="hdAutoGpsScript">
 (function () {
-  if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") return;
-
-  var origGetPos = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
-  navigator.geolocation.getCurrentPosition = function (success, error, opts) {
-    var merged = Object.assign({ enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 }, opts || {});
-    return origGetPos(success, error, merged);
-  };
-
-  function distKm(lat1, lon1, lat2, lon2) {
-    var R = 6371;
-    var dLat = (lat2 - lat1) * Math.PI / 180;
-    var dLon = (lon2 - lon1) * Math.PI / 180;
-    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // Pakota tuore ja tarkka GPS kaikkiin getCurrentPosition-kutsuihin
+  if (navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function") {
+    var origGetPos = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = function (success, error, opts) {
+      var merged = Object.assign({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }, opts || {});
+      merged.enableHighAccuracy = true;
+      merged.maximumAge = 0;
+      return origGetPos(success, error, merged);
+    };
   }
-
-  function runSilentOnce() {
-    var KEY = "hd_last_gps_pos";
-    origGetPos(function (pos) {
-      var lat = pos.coords.latitude;
-      var lon = pos.coords.longitude;
-      var moved = true;
-      try {
-        var prev = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (prev && typeof prev.lat === "number" && typeof prev.lon === "number") {
-          moved = distKm(prev.lat, prev.lon, lat, lon) > 0.3;
-        }
-        localStorage.setItem(KEY, JSON.stringify({ lat: lat, lon: lon, t: Date.now() }));
-      } catch (_) {}
-      if (moved) {
-        var btn = document.getElementById("gpsBtn");
-        if (btn && typeof btn.click === "function") btn.click();
+  var lastTrigger = 0;
+  function triggerAutoGps() {
+    var now = Date.now();
+    if (now - lastTrigger < 5000) return;
+    var btn = document.getElementById("gpsBtn");
+    if (btn && typeof btn.click === "function") {
+      lastTrigger = now;
+      btn.click();
+    }
+  }
+  function init() {
+    setTimeout(triggerAutoGps, 450);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        setTimeout(triggerAutoGps, 300);
       }
-    }, function () {}, { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 });
+    });
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(runSilentOnce, 250); });
-  } else {
-    setTimeout(runSilentOnce, 250);
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 <script id="hdStoreLinkScript">
