@@ -1031,18 +1031,16 @@
     grid-template-columns: 1fr 1fr;
     align-items: center;
     padding: 3px;
-    border-radius: 12px;
-    background: rgba(118, 118, 128, 0.14);
-    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 13px;
+    background: rgba(118, 118, 128, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     margin: 0 0 14px 0;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  html.dark .hd-apple-seg, @media (prefers-color-scheme: dark) {
-    .hd-apple-seg {
-      background: rgba(118, 118, 128, 0.28);
-      border-color: rgba(255, 255, 255, 0.1);
-    }
+  html:not(.dark) .hd-apple-seg {
+    background: rgba(118, 118, 128, 0.14);
+    border-color: rgba(0, 0, 0, 0.06);
   }
   .hd-apple-seg__thumb {
     position: absolute;
@@ -1050,17 +1048,15 @@
     bottom: 3px;
     left: 3px;
     width: calc(50% - 3px);
-    border-radius: 9px;
-    background: #FFFFFF;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    border-radius: 10px;
+    background: #3A3A3C;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
     pointer-events: none;
   }
-  html.dark .hd-apple-seg__thumb, @media (prefers-color-scheme: dark) {
-    .hd-apple-seg__thumb {
-      background: #3A3A3C;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    }
+  html:not(.dark) .hd-apple-seg__thumb {
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   }
   .hd-apple-seg[data-mode="nonfood"] .hd-apple-seg__thumb {
     transform: translateX(100%);
@@ -1068,33 +1064,29 @@
   .hd-apple-seg__btn {
     position: relative;
     z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border: 0;
     background: transparent;
-    padding: 8px 14px;
-    font-size: 14.5px;
+    padding: 8px 12px;
+    font-size: 13.5px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    color: #3A3A3C;
+    color: #A1A1AA;
     cursor: pointer;
     white-space: nowrap;
     transition: color 180ms ease;
   }
-  html.dark .hd-apple-seg__btn, @media (prefers-color-scheme: dark) {
-    .hd-apple-seg__btn { color: #D1D1D6; }
-  }
-  .hd-apple-seg__btn[aria-selected="true"] {
-    color: #000000;
-  }
-  html.dark .hd-apple-seg__btn[aria-selected="true"], @media (prefers-color-scheme: dark) {
-    .hd-apple-seg__btn[aria-selected="true"] { color: #FFFFFF; }
-  }
-</style>
-<style id="hdHideHeaderKindSwitch">
-  header [role="tablist"],
-  h1 + div [role="tablist"],
-  h1 ~ [data-hd-kind],
-  h1 ~ [data-kind] {
-    display: none !important;
+  html:not(.dark) .hd-apple-seg__btn { color: #3A3A3C; }
+  .hd-apple-seg__btn[aria-selected="true"] { color: #FFFFFF; }
+  html:not(.dark) .hd-apple-seg__btn[aria-selected="true"] { color: #000000; }
+  .hd-apple-seg__ico {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    opacity: 0.9;
   }
 </style>
 </head>
@@ -1305,6 +1297,17 @@
       </div>
 
       <!-- Korttilista -->
+      <div id="hdAppleKindSeg" class="hd-apple-seg" role="tablist" aria-label="Ruoka ja käyttötavarat" data-mode="food">
+  <span class="hd-apple-seg__thumb" aria-hidden="true"></span>
+  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="food" aria-selected="true">
+    <svg class="hd-apple-seg__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+    <span>Ruoka</span>
+  </button>
+  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="nonfood" aria-selected="false">
+    <svg class="hd-apple-seg__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>Käyttötavarat &amp; vaatteet</span>
+  </button>
+</div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
@@ -3716,6 +3719,17 @@
     if (cat === "muut") return true;
     return nonFoodRe.test(txt);
   }
+  function hideHeaderDuplicates() {
+    const header = document.querySelector("header");
+    if (!header) return;
+    header.querySelectorAll("[role=\"tablist\"], .segmented").forEach((el) => {
+      if (el.id === "hdAppleKindSeg") return;
+      const txt = (el.textContent || "").toLowerCase();
+      if (txt.includes("ruoka") && (txt.includes("käyttötavara") || txt.includes("vaate"))) {
+        el.style.display = "none";
+      }
+    });
+  }
   function apply(mode) {
     seg.dataset.mode = mode;
     btns.forEach((b) => b.setAttribute("aria-selected", b.dataset.kind === mode ? "true" : "false"));
@@ -3730,34 +3744,9 @@
   btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind)));
   const list = document.getElementById("fullDealsList");
   if (list) new MutationObserver(() => apply(seg.dataset.mode || "food")).observe(list, { childList: true });
-  document.addEventListener("DOMContentLoaded", () => apply(seg.dataset.mode || "food"));
+  document.addEventListener("DOMContentLoaded", () => { hideHeaderDuplicates(); apply(seg.dataset.mode || "food"); });
+  hideHeaderDuplicates();
   apply("food");
-})();
-</script>
-<script id="hdPurgeTopKindSwitch">
-(() => {
-  const purge = () => {
-    const keep = document.getElementById("hdAppleKindSeg");
-    const fullList = document.getElementById("fullDealsList");
-    const candidates = document.querySelectorAll("header [role=\"tablist\"], header .segmented, nav [role=\"tablist\"], main [role=\"tablist\"], [class*=\"seg\" i], [class*=\"switch\" i], [id*=\"kind\" i], [id*=\"tab\" i]");
-    candidates.forEach((el) => {
-      if (!el || el === keep || el.contains(keep) || keep?.contains(el)) return;
-      if (fullList && (el.compareDocumentPosition(fullList) & Node.DOCUMENT_POSITION_FOLLOWING) === 0) return;
-      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const hasFood = /\bRuoka\b/i.test(txt);
-      const hasNonFood = /(Käyttötavarat|vaatteet)/i.test(txt);
-      const btnCount = el.querySelectorAll("button, [role=\"tab\"], a").length;
-      if (hasFood && hasNonFood && btnCount >= 2 && btnCount <= 5 && txt.length < 120) {
-        el.remove();
-      }
-    });
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", purge, { once: true });
-  } else {
-    purge();
-  }
-  new MutationObserver(purge).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 </body>
