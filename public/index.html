@@ -2136,6 +2136,10 @@
         if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
         const __hdMatchCat = (deal, cat) => {
+          const title = (deal.title || '').toLowerCase();
+          const dc = (deal.category || '').toLowerCase();
+          const hasWord = (arr) => arr.some((w) => {
+            const esc = w.replace(/[.*+?^$()|[\]\\]/g, '\\const __hdMatchCat = (deal, cat) => {
           const hay = ((deal.title || '') + ' ' + (deal.condition_text || '')).toLowerCase();
           const dc = (deal.category || '').toLowerCase();
           const hasAny = (arr) => arr.some((w) => hay.includes(w));
@@ -2151,6 +2155,39 @@
           if (cat === 'Liha & Kala') return dc === 'liha & kala' || hasAny(meatFishW);
           if (cat === 'HeVi') return dc === 'hevi' || hasAny(heviW);
           if (cat === 'Muut') return !hasAny(coffeeW) && !hasAny(cheeseW) && !hasAny(dairyW) && !hasAny(meatFishW) && !hasAny(heviW);
+          return dc === cat.toLowerCase();
+        };');
+            return new RegExp('(^|[^a-zåäö0-9])' + esc, 'i').test(title);
+          });
+          const hasSub = (arr) => arr.some((w) => title.includes(w));
+
+          const coffeeW = ['kahvi', 'presidentti', 'juhla mokka', 'juhlamokka', 'kulta katriina', 'kultakatriina', 'paulig', 'löfbergs', 'lofbergs', 'arvid nordquist', 'costa rica', 'saludo', 'espresso', 'suodatinkahvi', 'kahvipapu', 'nescafe', 'jacobs', 'gevalia', 'cappuccino', 'latte'];
+          const coffeeEx = ['kahvinkeitin', 'suodatin', 'muki', 'kuppi', 'pulla', 'leipä', 'kakku', 'keksi', 'jäätelö', 'karkki', 'suklaa', 'teline', 'vaahdotin'];
+
+          const cheeseW = ['juusto', 'oltermanni', 'edam', 'emmental', 'mozzarella', 'feta', 'parmesan', 'tuorejuusto', 'sulatejuusto', 'raejuusto', 'brie', 'aurajuusto', 'valio aura', 'aura juusto', 'aura-juusto', 'halloumi', 'gouda', 'cheddar', 'kermajuusto', 'sinihome', 'valkohome', 'koskenlaskija', 'leipäjuusto'];
+          const cheeseEx = ['naksu', 'sipsi', 'kakku', 'pulla', 'sämpylä', 'pizza', 'pitsa', 'piirakka', 'hampurilainen', 'burger', 'höylä', 'raastin', 'veitsi', 'kastike', 'dippi', 'keitto', 'pasta', 'makaroni', 'salaatti'];
+
+          const dairyW = ['maito', 'rahka', 'jogurtti', 'jugurtti', 'kerma', 'meijerivoi', 'kirnuvoi', 'luomuvoi', 'valio voi', 'arla voi', 'voipaketti', 'oivariini', 'margariini', 'viili', 'kaurajuoma', 'proteiinivanukas', 'vanukas', 'piimä', 'kermaviili', 'smetana', 'ranskankerma'];
+          const dairyEx = ['suklaa', 'karkki', 'kakku', 'pulla', 'piirakka', 'munkki', 'toffee', 'jäätelö', 'kahvi', 'bakteeri', 'vaahdotin', 'leipä', 'taikina', 'sarvi', 'keksi', 'peruna', 'voide', 'shampoo'];
+
+          const meatFishW = ['jauheliha', 'broileri', 'kanafilee', 'kanasuikale', 'kanankoipi', 'kananrinta', 'kanapihvi', 'porsas', 'porsaan', 'possu', 'possun', 'naudan', 'nauta', 'makkara', 'nakki', 'pekoni', 'kinkku', 'filee', 'pihvi', 'paisti', 'leikkele', 'metwursti', 'salami', 'kalkkuna', 'lohi', 'kirjolohi', 'silakka', 'tonnikala', 'katkarapu', 'silli', 'muikku', 'kuha', 'ahven', 'kalapuikko', 'lihapulla', 'lihasuikale'];
+          const meatFishEx = ['kananmuna', 'muna', 'lakana', 'kaneli', 'munkki', 'pizza', 'pitsa', 'piirakka', 'sipsi', 'naksu', 'kastike', 'liemi', 'kuutio', 'mauste', 'kasvispihvi', 'soijapihvi', 'härkispihvi', 'kasvissuikale', 'juustosuikale', 'kaurasuikale', 'koira', 'kissa', 'lemmikki', 'kalanmaksa', 'kassillinen'];
+
+          const heviW = ['omena', 'banaani', 'appelsiini', 'mandariini', 'klementiini', 'päärynä', 'viinirypäle', 'kiivi', 'mango', 'ananas', 'sitruuna', 'meloni', 'mansikka', 'mustikka', 'vadelma', 'kurkku', 'tomaatti', 'paprika', 'salaatti', 'peruna', 'porkkana', 'sipuli', 'kaali', 'parsakaali', 'kukkakaali', 'kesäkurpitsa', 'avokado', 'herkkusieni', 'hedelmä', 'vihannes', 'kasvis'];
+          const heviEx = ['mehu', 'limu', 'limsa', 'limonadi', 'siideri', 'olut', 'lonkero', 'viini', 'etikka', 'hillo', 'marmeladi', 'sose', 'piltti', 'jogurtti', 'jugurtti', 'rahka', 'vanukas', 'jäätelö', 'sorbetti', 'suklaa', 'karkki', 'pastilli', 'purkka', 'sipsi', 'lastu', 'kakku', 'piirakka', 'pulla', 'sämpylä', 'leipä', 'keksi', 'kastike', 'murska', 'pyree', 'keitto', 'laatikko', 'kääryle', 'mauste', 'pippuri', 'jauhe', 'tee', 'kahvi', 'shampoo', 'saippua', 'pesuaine', 'voide', 'perunasalaatti', 'italiansalaatti', 'punajuurisalaatti', 'kurkkusalaatti', 'suolakurkku', 'maustekurkku', 'säilyke', 'ottimet'];
+
+          const isCoffee = (dc === 'kahvi' || hasWord(coffeeW)) && !hasSub(coffeeEx);
+          const isCheese = hasWord(cheeseW) && !hasSub(cheeseEx);
+          const isDairy = !isCheese && hasWord(dairyW) && !hasSub(dairyEx);
+          const isMeatFish = (dc === 'liha & kala' || hasWord(meatFishW)) && !hasSub(meatFishEx);
+          const isHevi = (dc === 'hevi' || hasWord(heviW)) && !hasSub(heviEx);
+
+          if (cat === 'Kahvi') return isCoffee;
+          if (cat === 'Juusto') return isCheese;
+          if (cat === 'Maito & Rahka') return isDairy;
+          if (cat === 'Liha & Kala') return isMeatFish;
+          if (cat === 'HeVi') return isHevi;
+          if (cat === 'Muut') return !isCoffee && !isCheese && !isDairy && !isMeatFish && !isHevi;
           return dc === cat.toLowerCase();
         };
         if (
