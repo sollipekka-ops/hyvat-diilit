@@ -3525,7 +3525,7 @@
 <script id="hdSmartFilterScript">
 (function () {
   var SYNONYMS = {
-    "kahvi": ["kahvi", "juhla mokka", "presidentti", "kulta katriina", "paulig", "löfbergs", "lofbergs", "arvid nordquist", "costa rica", "saludo", "espresso", "suodatinkahvi", "kahvipapu", "nescafe", "jacobs"],
+    "kahvi": ["kahvi", "juhla mokka", "presidentti", "kulta katriina", "paulig", "löfbergs", "lofbergs", "arvid nordquist", "costa rica", "saludo", "espresso", "suodatinkahvi", "kahvipapu", "nescafe", "jacobs", "gevalia", "kaffekapslen"],
     "liha": ["liha", "jauheliha", "kana", "broileri", "porsas", "possu", "nauta", "makkara", "nakki", "pekoni", "kinkku", "filee", "pihvi", "paisti", "suikale", "leikkele", "metwursti", "salami", "kalkkuna"],
     "kala": ["kala", "lohi", "kirjolohi", "silakka", "tonnikala", "katkarapu", "silli", "muikku", "kuha", "ahven", "kalapuikko"],
     "maito": ["maito", "juusto", "oltermanni", "edam", "emmental", "jogurtti", "jugurtti", "rahka", "voi", "oivariini", "margariini", "kerma", "viili", "raejuusto", "mozzarella", "feta", "kaurajuoma", "valio", "arla"],
@@ -3543,6 +3543,7 @@
 
   var activeSmartCat = "";
   var activeSmartChain = "";
+  var isInternalClick = false;
 
   function normalize(s) {
     return (s || "").toLowerCase().replace(/s+/g, " ").trim();
@@ -3562,7 +3563,13 @@
   function getCards() {
     var list = document.getElementById("fullDealsList");
     if (!list) return [];
-    return Array.from(list.querySelectorAll("article, [data-deal-id], .deal-card"));
+    return Array.from(list.children).filter(function (el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.id === "hdSegEmptyMsg") return false;
+      var txt = normalize(el.textContent || "");
+      if (txt.indexOf("ei tarjouksia") !== -1 || txt.indexOf("ei hakutuloksia") !== -1) return false;
+      return txt.indexOf("€") !== -1 || el.matches("article, [data-deal-id], .deal-card");
+    });
   }
 
   function parsePrice(card) {
@@ -3632,7 +3639,7 @@
       }
       var chainOk = true;
       if (chainNorm) {
-        var shortChain = chainNorm.replace("k-citymarket", "citymarket").replace("s-market", "s-market");
+        var shortChain = chainNorm.replace("k-citymarket", "citymarket");
         chainOk = txt.indexOf(chainNorm) !== -1 || txt.indexOf(shortChain) !== -1;
       }
       var show = catOk && chainOk;
@@ -3652,7 +3659,7 @@
   function findAllBtn(container) {
     if (!container) return null;
     var btns = Array.from(container.querySelectorAll("button"));
-    return btns.find(function (b) { return normalize(b.textContent).indexOf("kaikki") !== -1; }) || null;
+    return btns.find(function (b) { return normalize(b.textContent).indexOf("kaikki") !== -1; }) || btns[0] || null;
   }
 
   function markActive(container, activeBtn) {
@@ -3670,6 +3677,7 @@
     el.dataset.hdSmartWired = "1";
 
     el.addEventListener("click", function (e) {
+      if (isInternalClick) return;
       var btn = e.target.closest("button");
       if (!btn || !el.contains(btn)) return;
       var label = (btn.textContent || "").trim();
@@ -3692,11 +3700,13 @@
           if (type === "chain") activeSmartChain = label;
           var allBtn = findAllBtn(el);
           if (allBtn && allBtn !== btn) {
+            isInternalClick = true;
             allBtn.click();
+            isInternalClick = false;
             setTimeout(function () {
               markActive(el, btn);
               runSmartFallback();
-            }, 50);
+            }, 80);
           } else {
             runSmartFallback();
           }
@@ -3705,7 +3715,7 @@
           if (type === "chain") activeSmartChain = "";
           applySmartSort();
         }
-      }, 70);
+      }, 90);
     });
   }
 
