@@ -354,8 +354,8 @@ async function fetchSokosDeals() {
 async function askGemini(models, label, text, images = []) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
-  const dealType = label === "Sokos" ? "kampanja-, kosmetiikka-, koti-, pukeutumis- ja päivittäistavaratarjoukset" : "ruoka- ja päivittäistavaratarjoukset";
-  const prompt = `Poimi tekstistä, kuvista tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 25 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
+  const dealType = "ruoka-, päivittäistavara-, käyttötavara-, koti- ja vaatetarjoukset (ota mukaan vain hyvät tarjoukset joissa alennus vähintään 10 %)";
+  const prompt = `Poimi tekstistä, kuvista tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 35 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -400,6 +400,18 @@ async function pushDeals(chain, items) {
     id: `${chain.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now()}-${i}`,
     ...scoreDeal(d)
   })).sort((a, b) => b.score - a.score);
+  // hdFilterMinDiscount: suodata alle 10% alennukset kayttotavaroista ja vaatteista
+  deals = deals.filter((d) => {
+    const title = (d.title || "").toLowerCase();
+    const isNonFood = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|colleget|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|kumisaapas|urheiluvaate|ulkovaate|sadevaate|haalari|body|potkupuku)/i.test(title) || (d.category || "") === "Käyttötavarat & vaatteet";
+    const pct = Number(d.discount_pct || 0);
+    const reg = Number(d.regular_price || 0);
+    const price = Number(d.price || 0);
+    const calcPct = (reg > 0 && price > 0 && reg > price) ? Math.round(((reg - price) / reg) * 100) : pct;
+    if (isNonFood && calcPct < 10) return false;
+    if (calcPct > 0 && pct === 0) d.discount_pct = calcPct;
+    return true;
+  });
   deals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
   if (chain === "Sokos") {
     let starCount = 0;
@@ -464,6 +476,20 @@ async function main() {
         await pushDeals("S-Market", sItems);
       }
     } catch (e) { console.error("S-ryhma virhe:", e.message); }
+
+    await sleep(2000);
+
+    try {
+      const prismaNonFoodText = await scrapeUrls(browser, [
+        "https://www.prisma.fi/kampanjat",
+        "https://www.prisma.fi/kategoriat/vaatteet-ja-asusteet"
+      ]);
+      if (prismaNonFoodText.length > 200) {
+        const pItems = await askGemini(models, "Prisma (käyttötavarat & vaatteet)", prismaNonFoodText);
+        const goodP = (pItems || []).filter((d) => Number(d.discount_pct || 0) >= 10);
+        if (goodP.length > 0) await pushDeals("Prisma", goodP);
+      }
+    } catch (e) { console.error("Prisma käyttötavarat virhe:", e.message); }
 
     await sleep(2500);
 
