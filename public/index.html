@@ -1009,6 +1009,34 @@
     line-height: inherit !important;
   }
 </style>
+<style id="hdCleanKindSwitch">
+  header [data-hd-kind],
+  header .hd-kind-btn,
+  .hd-top-kind-bar,
+  [id*="kindSwitch"]:not(#hdKindSwitchBar),
+  [id*="KindSwitch"]:not(#hdKindSwitchBar) {
+    display: none !important;
+  }
+  #hdKindSwitchBar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    margin: 2px 0 14px 0 !important;
+  }
+  #hdKindSwitchBar::-webkit-scrollbar { display: none; }
+  #hdKindSwitchBar .hd-kind-btn {
+    font-size: 14.5px !important;
+    line-height: 1.2 !important;
+    padding: 7px 14px !important;
+    min-height: 34px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1217,11 +1245,11 @@
       </div>
 
       <!-- Korttilista -->
-      <div id="hdKindSwitchBar" class="flex items-center gap-2 mb-3" role="tablist" aria-label="Tarjoustyyppi">
-          <button type="button" data-hd-kind="all" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">Kaikki</button>
-          <button type="button" data-hd-kind="food" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]">Ruoka</button>
-          <button type="button" data-hd-kind="nonfood" class="hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]">Käyttötavarat &amp; vaatteet</button>
-        </div>
+      <div id="hdKindSwitchBar" role="tablist" aria-label="Tarjoustyyppi">
+  <button type="button" data-hd-kind="all" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap">Kaikki</button>
+  <button type="button" data-hd-kind="food" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap">Ruoka</button>
+  <button type="button" data-hd-kind="nonfood" class="hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap">Käyttötavarat &amp; vaatteet</button>
+</div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
@@ -3618,57 +3646,55 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
-<script>
+<script id="hdUnifiedKindFilter">
 (() => {
-  let hdKindFilterActive = "all";
-  const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|peli|lelu)/i;
-  function hdIsNonFood(el) {
-    const cat = (el.dataset.category || el.getAttribute("data-category") || "").toLowerCase();
-    if (cat.includes("käyttötavara") || cat.includes("vaate") || cat === "muut") {
-      const txt = (el.textContent || "");
-      if (/pakastepizza|joululaatikot/i.test(txt)) return false;
-      return true;
-    }
-    return nonFoodRe.test(el.textContent || "");
+  if (window.__hdUnifiedKindFilterBound) return;
+  window.__hdUnifiedKindFilterBound = true;
+  let activeKind = "all";
+  const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|peli|lelu|sähköhammasharja)/i;
+  const foodOverrideRe = /(pakastepizza|joululaatikot|klementiini|appelsiini|omena|rahka|juusto|kerma|kahvi|leipä|ruispalat|makkara|liha|kala)/i;
+  function isNonFoodCard(el) {
+    const cat = String(el.dataset.category || el.getAttribute("data-category") || "").toLowerCase();
+    const txt = String(el.textContent || "");
+    if (cat.includes("käyttötavara") || cat.includes("vaate")) return true;
+    if (cat === "muut") return !foodOverrideRe.test(txt);
+    return nonFoodRe.test(txt) && !foodOverrideRe.test(txt);
   }
-  function applyKindFilter() {
-    document.querySelectorAll("#starDealsList > *, #fullDealsList > *").forEach((card) => {
-      const isNf = hdIsNonFood(card);
-      const show = hdKindFilterActive === "all" || (hdKindFilterActive === "nonfood" ? isNf : !isNf);
-      card.style.display = show ? "" : "none";
+  function syncButtons() {
+    document.querySelectorAll("#hdKindSwitchBar .hd-kind-btn").forEach((btn) => {
+      const isActive = btn.dataset.hdKind === activeKind;
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      btn.className = isActive
+        ? "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap"
+        : "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap";
     });
-    document.querySelectorAll(".hd-kind-btn").forEach((btn) => {
-      const active = btn.dataset.hdKind === hdKindFilterActive;
-      btn.className = active ? "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap" : "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap";
+  }
+  function applyFilter() {
+    syncButtons();
+    document.querySelectorAll("#fullDealsList > *, #starDealsList > *").forEach((card) => {
+      if (card.id === "hdKindSwitchBar") return;
+      const isNf = isNonFoodCard(card);
+      const show = activeKind === "all" || (activeKind === "nonfood" ? isNf : !isNf);
+      card.style.display = show ? "" : "none";
     });
   }
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest(".hd-kind-btn");
+    const btn = e.target.closest("#hdKindSwitchBar .hd-kind-btn");
     if (!btn) return;
-    hdKindFilterActive = btn.dataset.hdKind || "all";
-    applyKindFilter();
+    activeKind = btn.dataset.hdKind || "all";
+    applyFilter();
   });
-  const observer = new MutationObserver(() => applyKindFilter());
+  let rafId = 0;
+  const scheduleFilter = () => {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; applyFilter(); });
+  };
   document.addEventListener("DOMContentLoaded", () => {
-    ["starDealsList", "fullDealsList"].forEach((id) => {
+    ["fullDealsList", "starDealsList"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) observer.observe(el, { childList: true });
+      if (el) new MutationObserver(scheduleFilter).observe(el, { childList: true });
     });
-    applyKindFilter();
-  });
-})();
-</script>
-<script id="hdSyncTopKindBarSize">
-(() => {
-  document.addEventListener("DOMContentLoaded", () => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    header.querySelectorAll("div, nav").forEach((el) => {
-      const txt = (el.textContent || "");
-      if (/Ruoka/i.test(txt) && /(Käyttötavarat|Kaikki)/i.test(txt) && el.querySelectorAll("button, a").length >= 2) {
-        el.classList.add("hd-top-kind-bar");
-      }
-    });
+    applyFilter();
   });
 })();
 </script>
