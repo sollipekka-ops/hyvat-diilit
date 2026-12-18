@@ -947,16 +947,47 @@
   }
 </style>
 <style id="hdChainFiltersWrapFix">
+  /* Apple-tyylinen 3x2 segmenttikapseli kaupoille */
   #chainFilters {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    overflow-x: visible !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 6px !important;
+    padding: 5px !important;
+    border-radius: 16px !important;
+    background: rgba(118, 118, 128, 0.12) !important;
+    border: 1px solid rgba(118, 118, 128, 0.14) !important;
+    overflow: visible !important;
+  }
+  .dark #chainFilters {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
   }
   #chainFilters > button {
     display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     visibility: visible !important;
     opacity: 1 !important;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease !important;
+  }
+  #chainFilters > button:active {
+    transform: scale(0.97) !important;
+  }
+  /* Siisti Apple-tyyli myös pudotusvalikoille */
+  select {
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
   }
 </style>
 </head>
