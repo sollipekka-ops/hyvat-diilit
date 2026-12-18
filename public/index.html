@@ -3581,5 +3581,49 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
+<script id="hdSokosAutoShowFix">
+(function () {
+  function activateNonFoodForSokos() {
+    // 1. Jos Ruoka/Käyttötavarat-valitsin on sivulla, vaihda Käyttötavarat aktiiviseksi
+    var btns = Array.prototype.slice.call(document.querySelectorAll("button, [role=tab]"));
+    var nonFoodBtn = btns.find(function (b) {
+      var t = (b.textContent || "").toLowerCase();
+      var k = (b.getAttribute("data-kind") || b.getAttribute("data-hd-kind") || "").toLowerCase();
+      return k === "nonfood" || k === "kayttotavarat" || k === "goods" || t.indexOf("käyttötavara") !== -1 || t.indexOf("kayttotavara") !== -1;
+    });
+    if (nonFoodBtn && nonFoodBtn.getAttribute("aria-pressed") !== "true" && !nonFoodBtn.classList.contains("active") && !nonFoodBtn.classList.contains("is-active")) {
+      nonFoodBtn.click();
+    }
+    // 2. Jos kategoria on jokin ruokakategoria, nollaa Kaikki-tilaan jotta Sokos näkyy heti
+    if (typeof window.setCategoryFilter === "function") {
+      var activeCat = document.querySelector("#categoryFilters button.bg-\[\#FF9F0A\]");
+      if (activeCat && (activeCat.textContent || "").trim() !== "Kaikki") {
+        window.setCategoryFilter("Kaikki");
+      }
+    }
+  }
+
+  function hookSetChainFilter() {
+    if (typeof window.setChainFilter === "function" && !window.setChainFilter.__hdSokosWrapped) {
+      var orig = window.setChainFilter;
+      window.setChainFilter = function (chain) {
+        var res = orig.apply(this, arguments);
+        if (String(chain || "").toLowerCase() === "sokos") {
+          setTimeout(activateNonFoodForSokos, 0);
+        }
+        return res;
+      };
+      window.setChainFilter.__hdSokosWrapped = true;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hookSetChainFilter, { once: true });
+  } else {
+    hookSetChainFilter();
+  }
+  setTimeout(hookSetChainFilter, 300);
+})();
+</script>
 </body>
 </html>
