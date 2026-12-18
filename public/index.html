@@ -948,47 +948,65 @@
 </style>
 <style id="hdGoldAndKindScale">
   .hd-gold-title {
-    background: linear-gradient(125deg, #8A5A00 0%, #D49B1A 35%, #F7D36A 58%, #B87B07 100%);
+    display: inline-block;
+    background: linear-gradient(110deg, #9A6400 0%, #EAB308 24%, #FFF3B0 48%, #D99B12 72%, #FFE07D 90%, #8F5B00 100%);
+    background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+    -webkit-text-stroke: 0.45px rgba(120, 74, 0, 0.35);
+    filter: drop-shadow(0 1px 1px rgba(60, 35, 0, 0.25)) drop-shadow(0 0 10px rgba(245, 196, 48, 0.35));
     font-weight: 800;
     letter-spacing: -0.025em;
   }
   @media (prefers-color-scheme: dark) {
     .hd-gold-title {
-      background: linear-gradient(125deg, #FFF1B8 0%, #F5C84C 45%, #D99B16 85%, #FFE38A 100%);
+      background: linear-gradient(110deg, #D99B16 0%, #FFE885 26%, #FFFFFF 48%, #F5C33B 72%, #FFF0A8 92%, #C98A0B 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 1px 8px rgba(245, 200, 76, 0.35));
+      -webkit-text-stroke: 0.35px rgba(255, 224, 120, 0.35);
+      filter: drop-shadow(0 1px 10px rgba(255, 214, 79, 0.45));
     }
   }
   html.dark .hd-gold-title {
-    background: linear-gradient(125deg, #FFF1B8 0%, #F5C84C 45%, #D99B16 85%, #FFE38A 100%);
+    background: linear-gradient(110deg, #D99B16 0%, #FFE885 26%, #FFFFFF 48%, #F5C33B 72%, #FFF0A8 92%, #C98A0B 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 1px 8px rgba(245, 200, 76, 0.35));
+    -webkit-text-stroke: 0.35px rgba(255, 224, 120, 0.35);
+    filter: drop-shadow(0 1px 10px rgba(255, 214, 79, 0.45));
   }
   #hdKindSwitchBar {
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 8px;
-    margin-bottom: 18px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    margin-top: 6px !important;
+    margin-bottom: 14px !important;
   }
-  #hdKindSwitchBar .hd-kind-btn {
-    font-size: 19.5px !important;
-    line-height: 1.25 !important;
-    padding: 11px 21px !important;
+  #hdKindSwitchBar::-webkit-scrollbar { display: none; }
+  #hdKindSwitchBar .hd-kind-btn,
+  header [role="tablist"] > button,
+  header [role="tablist"] > a,
+  .hd-top-kind-bar > button,
+  .hd-top-kind-bar .hd-kind-btn {
+    font-size: 14.5px !important;
+    line-height: 1.2 !important;
+    padding: 7px 14px !important;
+    min-height: 34px !important;
     border-radius: 999px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
   }
   #hdKindSwitchBar .hd-kind-btn *,
-  [data-hd-kind],
-  [data-hd-kind] * {
-    font-size: inherit;
+  header [role="tablist"] > button *,
+  .hd-top-kind-bar > button * {
+    font-size: inherit !important;
+    line-height: inherit !important;
   }
 </style>
 </head>
@@ -3621,7 +3639,7 @@
     });
     document.querySelectorAll(".hd-kind-btn").forEach((btn) => {
       const active = btn.dataset.hdKind === hdKindFilterActive;
-      btn.className = active ? "hd-kind-btn px-5 py-2.5 rounded-full text-[20px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm" : "hd-kind-btn px-5 py-2.5 rounded-full text-[20px] font-semibold bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]";
+      btn.className = active ? "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm whitespace-nowrap" : "hd-kind-btn px-3.5 py-1.5 rounded-full text-[14.5px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7] whitespace-nowrap";
     });
   }
   document.addEventListener("click", (e) => {
@@ -3637,6 +3655,20 @@
       if (el) observer.observe(el, { childList: true });
     });
     applyKindFilter();
+  });
+})();
+</script>
+<script id="hdSyncTopKindBarSize">
+(() => {
+  document.addEventListener("DOMContentLoaded", () => {
+    const header = document.querySelector("header");
+    if (!header) return;
+    header.querySelectorAll("div, nav").forEach((el) => {
+      const txt = (el.textContent || "");
+      if (/Ruoka/i.test(txt) && /(Käyttötavarat|Kaikki)/i.test(txt) && el.querySelectorAll("button, a").length >= 2) {
+        el.classList.add("hd-top-kind-bar");
+      }
+    });
   });
 })();
 </script>
