@@ -946,6 +946,15 @@
     letter-spacing: -0.01em !important;
   }
 </style>
+<style id="hdForceFullViewStyle">
+  /* Tarjoukset-valilehdella naytetaan aina Taysi-nakyma (#viewTaysi) */
+  body:not(.hd-tab-charging):not(.hd-tab-settings) #viewSimppeli {
+    display: none !important;
+  }
+  body:not(.hd-tab-charging):not(.hd-tab-settings) #viewTaysi {
+    display: block !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -3572,6 +3581,30 @@
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script id="hdForceFullViewScript">
+(function () {
+  function ensureTaysiActive() {
+    var tabTaysi = document.getElementById("tabTaysi");
+    var viewTaysi = document.getElementById("viewTaysi");
+    var viewSimppeli = document.getElementById("viewSimppeli");
+    if (viewSimppeli) viewSimppeli.classList.add("hidden");
+    if (viewTaysi) viewTaysi.classList.remove("hidden");
+    if (tabTaysi && !tabTaysi.dataset.hdForcedOnce) {
+      tabTaysi.dataset.hdForcedOnce = "1";
+      tabTaysi.click();
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      ensureTaysiActive();
+      setTimeout(ensureTaysiActive, 250);
+    });
+  } else {
+    ensureTaysiActive();
+    setTimeout(ensureTaysiActive, 250);
+  }
 })();
 </script>
 </body>
