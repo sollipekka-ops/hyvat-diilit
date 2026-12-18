@@ -1,21 +1,6 @@
 <!DOCTYPE html>
 <html lang="fi" class="antialiased">
 <head>
-<script id="hdDefaultDarkTheme">
-(() => {
-  try {
-    const keys = ["hd_theme", "theme", "hd-theme", "hyvat_diilit_theme"];
-    const saved = keys.map((k) => localStorage.getItem(k)).find(Boolean);
-    const isLight = saved === "light";
-    const root = document.documentElement;
-    root.classList.toggle("dark", !isLight);
-    root.dataset.theme = isLight ? "light" : "dark";
-    root.style.colorScheme = isLight ? "light" : "dark";
-  } catch (_) {
-    document.documentElement.classList.add("dark");
-  }
-})();
-</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
@@ -961,134 +946,6 @@
     letter-spacing: -0.01em !important;
   }
 </style>
-<style id="hdGoldAndKindScale">
-  .hd-gold-title {
-    display: inline-block;
-    background: linear-gradient(110deg, #9A6400 0%, #EAB308 24%, #FFF3B0 48%, #D99B12 72%, #FFE07D 90%, #8F5B00 100%);
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 0.45px rgba(120, 74, 0, 0.35);
-    filter: drop-shadow(0 1px 1px rgba(60, 35, 0, 0.25)) drop-shadow(0 0 10px rgba(245, 196, 48, 0.35));
-    font-weight: 800;
-    letter-spacing: -0.025em;
-  }
-  @media (prefers-color-scheme: dark) {
-    .hd-gold-title {
-      background: linear-gradient(110deg, #D99B16 0%, #FFE885 26%, #FFFFFF 48%, #F5C33B 72%, #FFF0A8 92%, #C98A0B 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      -webkit-text-stroke: 0.35px rgba(255, 224, 120, 0.35);
-      filter: drop-shadow(0 1px 10px rgba(255, 214, 79, 0.45));
-    }
-  }
-  html.dark .hd-gold-title {
-    background: linear-gradient(110deg, #D99B16 0%, #FFE885 26%, #FFFFFF 48%, #F5C33B 72%, #FFF0A8 92%, #C98A0B 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 0.35px rgba(255, 224, 120, 0.35);
-    filter: drop-shadow(0 1px 10px rgba(255, 214, 79, 0.45));
-  }
-  #hdKindSwitchBar {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 7px !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
-    margin-top: 6px !important;
-    margin-bottom: 14px !important;
-  }
-  #hdKindSwitchBar::-webkit-scrollbar { display: none; }
-  #hdKindSwitchBar .hd-kind-btn,
-  header [role="tablist"] > button,
-  header [role="tablist"] > a,
-  .hd-top-kind-bar > button,
-  .hd-top-kind-bar .hd-kind-btn {
-    font-size: 14.5px !important;
-    line-height: 1.2 !important;
-    padding: 7px 14px !important;
-    min-height: 34px !important;
-    border-radius: 999px !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-  }
-  #hdKindSwitchBar .hd-kind-btn *,
-  header [role="tablist"] > button *,
-  .hd-top-kind-bar > button * {
-    font-size: inherit !important;
-    line-height: inherit !important;
-  }
-</style>
-<style id="hdAppleKindSlider">
-  .hd-apple-seg {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    padding: 3px;
-    border-radius: 13px;
-    background: rgba(118, 118, 128, 0.24);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    margin: 0 0 14px 0;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  html:not(.dark) .hd-apple-seg {
-    background: rgba(118, 118, 128, 0.14);
-    border-color: rgba(0, 0, 0, 0.06);
-  }
-  .hd-apple-seg__thumb {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
-    width: calc(50% - 3px);
-    border-radius: 10px;
-    background: #3A3A3C;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
-    pointer-events: none;
-  }
-  html:not(.dark) .hd-apple-seg__thumb {
-    background: #FFFFFF;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  }
-  .hd-apple-seg[data-mode="nonfood"] .hd-apple-seg__thumb {
-    transform: translateX(100%);
-  }
-  .hd-apple-seg__btn {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 0;
-    background: transparent;
-    padding: 8px 12px;
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: #A1A1AA;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 180ms ease;
-  }
-  html:not(.dark) .hd-apple-seg__btn { color: #3A3A3C; }
-  .hd-apple-seg__btn[aria-selected="true"] { color: #FFFFFF; }
-  html:not(.dark) .hd-apple-seg__btn[aria-selected="true"] { color: #000000; }
-  .hd-apple-seg__ico {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 auto;
-    opacity: 0.9;
-  }
-</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1102,7 +959,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="hd-logo-wrap shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="hd-logo-svg" width="42" height="42" fill="none"><defs><linearGradient id="hdBg" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E2024"/><stop offset="52%" stop-color="#122119"/><stop offset="100%" stop-color="#0B3B26"/></linearGradient><radialGradient id="hdGlowG" cx="18" cy="54" r="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34C759" stop-opacity="0.48"/><stop offset="100%" stop-color="#34C759" stop-opacity="0"/></radialGradient><radialGradient id="hdGlowY" cx="50" cy="12" r="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFD60A" stop-opacity="0.34"/><stop offset="100%" stop-color="#FFD60A" stop-opacity="0"/></radialGradient><linearGradient id="hdTag" x1="-16" y1="-12" x2="18" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#F2F7F4"/><stop offset="100%" stop-color="#DCEEE3"/></linearGradient><linearGradient id="hdStar" x1="30" y1="28" x2="41" y2="41" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE047"/><stop offset="55%" stop-color="#FFB000"/><stop offset="100%" stop-color="#FF8800"/></linearGradient><filter id="hdTagShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.34"/></filter></defs><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdBg)"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdGlowG)"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdGlowY)"/><rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/><g transform="translate(32 32) rotate(42)" filter="url(#hdTagShadow)"><path d="M -17 -3 L -10 -11 Q -8.5 -12.5 -6 -12.5 L 14 -12.5 Q 19 -12.5 19 -7.5 L 19 7.5 Q 19 12.5 14 12.5 L -6 12.5 Q -8.5 12.5 -10 11 L -17 3 Q -19.5 0 -17 -3 Z" fill="url(#hdTag)"/><circle cx="-10.5" cy="0" r="2.8" fill="#11241B"/></g><polygon points="35.3,28.1 37.0,32.6 41.9,32.9 38.1,35.9 39.4,40.6 35.3,38.0 31.2,40.6 32.5,35.9 28.7,32.9 33.6,32.6" fill="url(#hdStar)" stroke="#E58300" stroke-width="0.4" stroke-linejoin="round"/></svg></div>
           <div class="min-w-0">
-            <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight truncate text-[#1C1C1E] dark:text-[#F5F5F7]"><span class="hd-gold-title">Hyvät Diilit</span></h1>
+            <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight truncate text-[#1C1C1E] dark:text-[#F5F5F7]">Hyvät Diilit</h1>
             <!-- Sijaintipilleri -->
             <div class="flex items-center gap-1 mt-0.5">
               <button id="gpsBtn" type="button" title="Paikanna GPS:llä" class="inline-flex items-center justify-center text-dealGreen hover:opacity-80 transition-opacity p-0.5 -ml-0.5">
@@ -1253,6 +1110,7 @@
           </div>
           <span id="starDealsCount" class="tabular-nums text-[13px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#A85500] dark:text-[#FFD60A]">0 kpl</span>
         </div>
+
         <div id="starDealsList" class="space-y-3.5"></div>
 
         <div class="mt-5 text-center">
@@ -1297,17 +1155,6 @@
       </div>
 
       <!-- Korttilista -->
-      <div id="hdAppleKindSeg" class="hd-apple-seg" role="tablist" aria-label="Ruoka ja käyttötavarat" data-mode="food">
-  <span class="hd-apple-seg__thumb" aria-hidden="true"></span>
-  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="food" aria-selected="true">
-    <svg class="hd-apple-seg__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-    <span>Ruoka</span>
-  </button>
-  <button type="button" class="hd-apple-seg__btn" role="tab" data-kind="nonfood" aria-selected="false">
-    <svg class="hd-apple-seg__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-    <span>Käyttötavarat &amp; vaatteet</span>
-  </button>
-</div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
@@ -3702,51 +3549,6 @@
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-<script id="hdAppleKindSliderScript">
-(() => {
-  const seg = document.getElementById("hdAppleKindSeg");
-  if (!seg) return;
-  const btns = [...seg.querySelectorAll(".hd-apple-seg__btn")];
-  const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|tossut|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|playstation|peli|lelu|sähköhammasharja)/i;
-  const foodRe = /(pakastepizza|joululaatikot|klementiini|appelsiini|omena|rahka|juusto|kerma|kahvi|leipä|ruispalat|makkara|liha|kala|smetana|mango|sipuli|jäätelö)/i;
-  function isNonFood(el) {
-    const cat = String(el.dataset.category || el.getAttribute("data-category") || "").toLowerCase();
-    const txt = String(el.textContent || "");
-    if (cat.includes("käyttötavara") || cat.includes("vaate")) return true;
-    if (foodRe.test(txt)) return false;
-    if (cat === "muut") return true;
-    return nonFoodRe.test(txt);
-  }
-  function hideHeaderDuplicates() {
-    const header = document.querySelector("header");
-    if (!header) return;
-    header.querySelectorAll("[role=\"tablist\"], .segmented").forEach((el) => {
-      if (el.id === "hdAppleKindSeg") return;
-      const txt = (el.textContent || "").toLowerCase();
-      if (txt.includes("ruoka") && (txt.includes("käyttötavara") || txt.includes("vaate"))) {
-        el.style.display = "none";
-      }
-    });
-  }
-  function apply(mode) {
-    seg.dataset.mode = mode;
-    btns.forEach((b) => b.setAttribute("aria-selected", b.dataset.kind === mode ? "true" : "false"));
-    const list = document.getElementById("fullDealsList");
-    if (!list) return;
-    [...list.children].forEach((card) => {
-      const nf = isNonFood(card);
-      const show = mode === "nonfood" ? nf : !nf;
-      card.style.display = show ? "" : "none";
-    });
-  }
-  btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind)));
-  const list = document.getElementById("fullDealsList");
-  if (list) new MutationObserver(() => apply(seg.dataset.mode || "food")).observe(list, { childList: true });
-  document.addEventListener("DOMContentLoaded", () => { hideHeaderDuplicates(); apply(seg.dataset.mode || "food"); });
-  hideHeaderDuplicates();
-  apply("food");
 })();
 </script>
 </body>
