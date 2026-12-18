@@ -401,7 +401,7 @@ async function pushDeals(chain, items) {
     ...scoreDeal(d)
   })).sort((a, b) => b.score - a.score);
   // hdFilterMinDiscount: suodata alle 10% alennukset kayttotavaroista ja vaatteista
-  deals = deals.filter((d) => {
+  let filteredDeals = deals.filter((d) => {
     const title = (d.title || "").toLowerCase();
     const isNonFood = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanskat|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|t-paita|colleget|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaalit|saapas|kumisaapas|urheiluvaate|ulkovaate|sadevaate|haalari|body|potkupuku)/i.test(title) || (d.category || "") === "Käyttötavarat & vaatteet";
     const pct = Number(d.discount_pct || 0);
@@ -412,7 +412,7 @@ async function pushDeals(chain, items) {
     if (calcPct > 0 && pct === 0) d.discount_pct = calcPct;
     return true;
   });
-  deals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
+  filteredDeals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
   if (chain === "Sokos") {
     let starCount = 0;
     for (const d of deals) {
