@@ -850,6 +850,102 @@
     display: none !important;
   }
 </style>
+<style id="hdSettingsTabStyle">
+  /* Asetukset koko nayton valilehtena, ei ponnahdusikkunana */
+  body:not(.hd-tab-settings) #hdCleanSettingsModal {
+    display: none !important;
+  }
+  body.hd-tab-settings #hdCleanSettingsModal {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9500 !important;
+    background: #F2F2F7 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow-y: auto !important;
+    padding: 20px 16px 104px 16px !important;
+  }
+  .dark body.hd-tab-settings #hdCleanSettingsModal,
+  html.dark body.hd-tab-settings #hdCleanSettingsModal {
+    background: #000000 !important;
+  }
+  #hdCleanSettingsModal .hd-set-sheet {
+    max-width: 42rem !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  #hdCleanSettingsModal .hd-set-head {
+    margin-bottom: 18px !important;
+  }
+  #hdCleanSettingsModal .hd-set-title {
+    font-size: 30px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em !important;
+  }
+  #hdCleanSettingsModal #hdSetCloseBtn {
+    display: none !important;
+  }
+</style>
+<style id="hdHeaderPolishStyle">
+  /* Piilota ylaosan asetus- ja teemanapit (loytyvat nyt Asetukset-valilehdelta) */
+  header #openSettingsBtn,
+  header #themeToggle,
+  header div:has(> #openSettingsBtn) {
+    display: none !important;
+  }
+
+  /* Keskitetty, ilmava Apple-tyylin otsikko ja sijaintipilleri */
+  header > div {
+    padding-top: 16px !important;
+    padding-bottom: 6px !important;
+  }
+  header > div > div:first-child {
+    justify-content: center !important;
+    margin-bottom: 14px !important;
+  }
+  header > div > div:first-child > div:first-child {
+    justify-content: center !important;
+    width: 100% !important;
+  }
+  header .min-w-0:has(> h1) {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: center !important;
+    text-align: center !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+  header h1 {
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.035em !important;
+    line-height: 1.1 !important;
+    text-align: center !important;
+    margin: 0 !important;
+  }
+  header h1 + div {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(118, 118, 128, 0.11) !important;
+    padding: 4px 12px 4px 10px !important;
+    border-radius: 999px !important;
+    margin: 0 !important;
+  }
+  .dark header h1 + div, html.dark header h1 + div {
+    background: rgba(118, 118, 128, 0.22) !important;
+  }
+  #citySelect {
+    text-align: center !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -3291,6 +3387,7 @@
   }
 
   function closeSettingsIfOpen() {
+    document.body.classList.remove("hd-tab-settings");
     var setModal = document.getElementById("hdCleanSettingsModal");
     if (setModal) setModal.classList.remove("is-open");
     var oldSet = document.getElementById("settingsModal");
@@ -3367,9 +3464,11 @@
 
     if (target === "settings") {
       closeCartIfOpen();
+      document.body.classList.remove("hd-tab-charging");
       syncThemeButtons();
+      document.body.classList.add("hd-tab-settings");
       var setModal = document.getElementById("hdCleanSettingsModal");
-      if (setModal) setModal.classList.add("is-open");
+      if (setModal) setModal.scrollTop = 0;
       setActiveNav("settings");
     }
   }
@@ -3407,20 +3506,10 @@
       });
     }
 
-    var setModal = document.getElementById("hdCleanSettingsModal");
-    var closeSetBtn = document.getElementById("hdSetCloseBtn");
-    function onCloseSettings() {
-      if (setModal) setModal.classList.remove("is-open");
-      setActiveNav(document.body.classList.contains("hd-tab-charging") ? "map" : "deals");
-    }
-    if (closeSetBtn) closeSetBtn.addEventListener("click", onCloseSettings);
-    if (setModal) {
-      setModal.addEventListener("click", function (e) {
-        if (e.target === setModal) onCloseSettings();
-      });
-    }
     document.querySelectorAll("#hdCleanSettingsModal .hd-theme-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () { setTheme(btn.getAttribute("data-theme")); });
+      var clone = btn.cloneNode(true);
+      btn.parentNode.replaceChild(clone, btn);
+      clone.addEventListener("click", function () { setTheme(clone.getAttribute("data-theme")); });
     });
 
     syncBadge();
