@@ -946,6 +946,51 @@
     letter-spacing: -0.01em !important;
   }
 </style>
+<style id="hdGoldAndKindScale">
+  .hd-gold-title {
+    background: linear-gradient(125deg, #8A5A00 0%, #D49B1A 35%, #F7D36A 58%, #B87B07 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hd-gold-title {
+      background: linear-gradient(125deg, #FFF1B8 0%, #F5C84C 45%, #D99B16 85%, #FFE38A 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 8px rgba(245, 200, 76, 0.35));
+    }
+  }
+  html.dark .hd-gold-title {
+    background: linear-gradient(125deg, #FFF1B8 0%, #F5C84C 45%, #D99B16 85%, #FFE38A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 8px rgba(245, 200, 76, 0.35));
+  }
+  #hdKindSwitchBar {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+    margin-bottom: 18px;
+  }
+  #hdKindSwitchBar .hd-kind-btn {
+    font-size: 19.5px !important;
+    line-height: 1.25 !important;
+    padding: 11px 21px !important;
+    border-radius: 999px !important;
+  }
+  #hdKindSwitchBar .hd-kind-btn *,
+  [data-hd-kind],
+  [data-hd-kind] * {
+    font-size: inherit;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -959,7 +1004,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="hd-logo-wrap shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="hd-logo-svg" width="42" height="42" fill="none"><defs><linearGradient id="hdBg" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E2024"/><stop offset="52%" stop-color="#122119"/><stop offset="100%" stop-color="#0B3B26"/></linearGradient><radialGradient id="hdGlowG" cx="18" cy="54" r="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34C759" stop-opacity="0.48"/><stop offset="100%" stop-color="#34C759" stop-opacity="0"/></radialGradient><radialGradient id="hdGlowY" cx="50" cy="12" r="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFD60A" stop-opacity="0.34"/><stop offset="100%" stop-color="#FFD60A" stop-opacity="0"/></radialGradient><linearGradient id="hdTag" x1="-16" y1="-12" x2="18" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#F2F7F4"/><stop offset="100%" stop-color="#DCEEE3"/></linearGradient><linearGradient id="hdStar" x1="30" y1="28" x2="41" y2="41" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE047"/><stop offset="55%" stop-color="#FFB000"/><stop offset="100%" stop-color="#FF8800"/></linearGradient><filter id="hdTagShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.34"/></filter></defs><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdBg)"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdGlowG)"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.5" fill="url(#hdGlowY)"/><rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/><g transform="translate(32 32) rotate(42)" filter="url(#hdTagShadow)"><path d="M -17 -3 L -10 -11 Q -8.5 -12.5 -6 -12.5 L 14 -12.5 Q 19 -12.5 19 -7.5 L 19 7.5 Q 19 12.5 14 12.5 L -6 12.5 Q -8.5 12.5 -10 11 L -17 3 Q -19.5 0 -17 -3 Z" fill="url(#hdTag)"/><circle cx="-10.5" cy="0" r="2.8" fill="#11241B"/></g><polygon points="35.3,28.1 37.0,32.6 41.9,32.9 38.1,35.9 39.4,40.6 35.3,38.0 31.2,40.6 32.5,35.9 28.7,32.9 33.6,32.6" fill="url(#hdStar)" stroke="#E58300" stroke-width="0.4" stroke-linejoin="round"/></svg></div>
           <div class="min-w-0">
-            <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight truncate text-[#1C1C1E] dark:text-[#F5F5F7]">Hyvät Diilit</h1>
+            <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] leading-tight truncate text-[#1C1C1E] dark:text-[#F5F5F7]"><span class="hd-gold-title">Hyvät Diilit</span></h1>
             <!-- Sijaintipilleri -->
             <div class="flex items-center gap-1 mt-0.5">
               <button id="gpsBtn" type="button" title="Paikanna GPS:llä" class="inline-flex items-center justify-center text-dealGreen hover:opacity-80 transition-opacity p-0.5 -ml-0.5">
@@ -3576,9 +3621,7 @@
     });
     document.querySelectorAll(".hd-kind-btn").forEach((btn) => {
       const active = btn.dataset.hdKind === hdKindFilterActive;
-      btn.className = active
-        ? "hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-        : "hd-kind-btn px-3 py-1.5 rounded-full text-[13px] font-medium bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]";
+      btn.className = active ? "hd-kind-btn px-5 py-2.5 rounded-full text-[20px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm" : "hd-kind-btn px-5 py-2.5 rounded-full text-[20px] font-semibold bg-black/5 text-[#1C1C1E] dark:bg-white/10 dark:text-[#F2F2F7]";
     });
   }
   document.addEventListener("click", (e) => {
