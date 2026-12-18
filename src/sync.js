@@ -354,8 +354,8 @@ async function fetchSokosDeals() {
 async function askGemini(models, label, text, images = []) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date());
   const nextWeek = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
-  const dealType = "ruoka-, päivittäistavara-, käyttötavara-, koti- ja vaatetarjoukset (ota mukaan vain hyvät tarjoukset joissa alennus vähintään 10 %)";
-  const prompt = `Poimi tekstistä, kuvista tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 35 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
+  const dealType = "kaikki ruoka- ja päivittäistavaratarjoukset (myös ilman alennusprosenttia, kunhan euromääräinen hinta näkyy) sekä käyttötavara-, koti- ja vaatetarjoukset (käyttötavaroista ja vaatteista vain vähintään 10 % alennukset)";
+  const prompt = `Poimi tekstistä, kuvista tai JSON-datasta kaupan (${label}) ${dealType} JSON-taulukkona (max 50 kpl). Ota mukaan vain tuotteet joilla on euromääräinen hinta. Tänään on ${today}. Kentät: title (string), category ("Liha & Kala"|"Maito & Juusto"|"Hedelmät & Vihannekset"|"Juomat"|"Kuiva-aineet"|"Herkut"|"Muut"), price (number), regular_price (number|null), discount_pct (number), unit_price (string|null), condition_text (string|null), limit_text (string|null), valid_from ("${today}"), valid_until ("${nextWeek}").\nData:\n${text}`;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -415,7 +415,7 @@ async function pushDeals(chain, items) {
   filteredDeals.filter((d) => (d.discount_pct || 0) > 0).slice(0, 8).forEach((d) => { d.is_star_deal = true; });
   if (chain === "Sokos") {
     let starCount = 0;
-    for (const d of deals) {
+    for (const d of filteredDeals) {
       if (d.is_star_deal && starCount < 15) starCount++;
       else d.is_star_deal = false;
     }
@@ -424,7 +424,7 @@ async function pushDeals(chain, items) {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SYNC_SECRET}` },
     signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({ chain, deals })
+    body: JSON.stringify({ chain, deals: filteredDeals })
   });
   console.log(`${chain} D1 (${push.status}):`, await push.text());
 }
@@ -468,17 +468,18 @@ async function main() {
 
     await sleep(2500);
 
+    let sFoodItems = [];
     try {
       const sText = await scrapeUrls(browser, ["https://www.s-kaupat.fi/tuotteet/kampanjat"]);
       if (sText.length > 200) {
-        const sItems = await askGemini(models, "Prisma ja S-Market", sText);
-        await pushDeals("Prisma", sItems);
-        await pushDeals("S-Market", sItems);
+        sFoodItems = await askGemini(models, "Prisma ja S-Market", sText);
+        if (sFoodItems.length > 0) await pushDeals("S-Market", sFoodItems);
       }
     } catch (e) { console.error("S-ryhma virhe:", e.message); }
 
     await sleep(2000);
 
+    let prismaNonFoodItems = [];
     try {
       const prismaNonFoodText = await scrapeUrls(browser, [
         "https://www.prisma.fi/kampanjat",
@@ -486,10 +487,14 @@ async function main() {
       ]);
       if (prismaNonFoodText.length > 200) {
         const pItems = await askGemini(models, "Prisma (käyttötavarat & vaatteet)", prismaNonFoodText);
-        const goodP = (pItems || []).filter((d) => Number(d.discount_pct || 0) >= 10);
-        if (goodP.length > 0) await pushDeals("Prisma", goodP);
+        prismaNonFoodItems = (pItems || []).filter((d) => Number(d.discount_pct || 0) >= 10);
       }
     } catch (e) { console.error("Prisma käyttötavarat virhe:", e.message); }
+
+    const combinedPrisma = [...sFoodItems, ...prismaNonFoodItems];
+    if (combinedPrisma.length > 0) {
+      await pushDeals("Prisma", combinedPrisma);
+    }
 
     await sleep(2500);
 
