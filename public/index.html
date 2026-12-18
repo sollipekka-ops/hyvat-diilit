@@ -810,6 +810,46 @@
     background: rgba(10, 132, 255, 0.2);
   }
 </style>
+<style id="hdUnifiedNavStyle">
+  /* Alapalkki pysyy aina paallimmaisena */
+  #hdBottomNav {
+    z-index: 9999 !important;
+  }
+
+  /* Ostoslista: toimii alapalkin ylapuolella ilman sotkevaa sulkurastia */
+  #cartModal {
+    z-index: 9000 !important;
+    padding-bottom: 72px !important;
+  }
+  #cartModal #closeCartBtn,
+  #cartModal #doneCartBtn {
+    display: none !important;
+  }
+
+  /* Asetukset-ikkuna alapalkin ylapuolella mutta alapalkki aina kaytettavissa */
+  #hdCleanSettingsModal {
+    z-index: 9500 !important;
+    padding-bottom: 84px !important;
+  }
+
+  /* Latausasemat & paikat -valilehti */
+  body:not(.hd-tab-charging) #hdChargingView {
+    display: none !important;
+  }
+  body.hd-tab-charging #hdChargingView {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.hd-tab-charging #viewSimppeli,
+  body.hd-tab-charging #viewTaysi,
+  body.hd-tab-charging #loadingSkeleton,
+  body.hd-tab-charging #hdSegmentBar,
+  body.hd-tab-charging #hdExtraToggleWrap,
+  body.hd-tab-charging #hdListActiveFilterBar {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -3195,50 +3235,6 @@
     </button>
   </div>
 </nav>
-<script id="hdBottomNavFixScript">
-(function () {
-  function wireNav() {
-    var nav = document.getElementById("hdBottomNav");
-    if (!nav || nav.dataset.wired) return;
-    nav.dataset.wired = "1";
-    nav.querySelectorAll(".hd-bnav-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var target = btn.getAttribute("data-nav");
-        nav.querySelectorAll(".hd-bnav-btn").forEach(function (b) { b.classList.remove("is-active"); });
-        btn.classList.add("is-active");
-        if (target === "deals") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } else if (target === "cart") {
-          var cartBtn = document.getElementById("openCartBtn");
-          if (cartBtn) cartBtn.click();
-        } else if (target === "map") {
-          var evEl = document.querySelector("#evSection, #chargingSection, [id*=ev], [id*=lataus], [id*=station]");
-          if (evEl) {
-            evEl.scrollIntoView({ behavior: "smooth", block: "start" });
-          } else {
-            var gpsBtn = document.getElementById("gpsBtn");
-            if (gpsBtn) gpsBtn.click();
-          }
-        } else if (target === "settings") {
-          var setBtn = document.getElementById("openSettingsBtn");
-          if (setBtn) setBtn.click();
-        }
-      });
-    });
-    function syncBadge() {
-      var orig = document.getElementById("cartBadge");
-      var navB = document.getElementById("hdNavCartBadge");
-      if (!orig || !navB) return;
-      var val = (orig.textContent || "0").trim();
-      navB.textContent = val;
-      navB.classList.toggle("is-empty", orig.classList.contains("hidden") || val === "0" || val === "");
-    }
-    syncBadge();
-    setInterval(syncBadge, 800);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireNav); else wireNav();
-})();
-</script>
 <div id="hdCleanSettingsModal" role="dialog" aria-modal="true" aria-labelledby="hdSetTitle">
   <div class="hd-set-sheet">
     <div class="hd-set-head">
@@ -3273,36 +3269,35 @@
     </div>
   </div>
 </div>
-<script id="hdSettingsAndEvScript">
+<script id="hdUnifiedNavScript">
 (function () {
-  function findEvSection() {
-    var direct = document.querySelector("#evSection, #chargingSection, #evCard, #evPanel, [id*=ev], [id*=lataus], [id*=charging], [id*=station]");
-    if (direct) return direct;
-    var headings = document.querySelectorAll("h2, h3, h4, section, div");
-    for (var i = 0; i < headings.length; i++) {
-      var el = headings[i];
-      if (el.closest("#hdBottomNav") || el.closest("#hdCleanSettingsModal")) continue;
-      var t = (el.textContent || "").toLowerCase();
-      if (el.tagName && /^H[2-4]$/.test(el.tagName) && (t.indexOf("lataus") !== -1 || t.indexOf("sähköauto") !== -1)) {
-        return el.closest("section, .rounded-2xl, div") || el;
-      }
-    }
-    return null;
+  function setActiveNav(key) {
+    var nav = document.getElementById("hdBottomNav");
+    if (!nav) return;
+    nav.querySelectorAll(".hd-bnav-btn").forEach(function (b) {
+      b.classList.toggle("is-active", b.getAttribute("data-nav") === key);
+    });
   }
 
-  function openEvStations() {
-    var ev = findEvSection();
-    var tabTaysi = document.getElementById("tabTaysi");
-    if ((!ev || ev.offsetParent === null) && tabTaysi) {
-      tabTaysi.click();
+  function closeCartIfOpen() {
+    var modal = document.getElementById("cartModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    var closeBtn = document.getElementById("closeCartBtn");
+    if (closeBtn) {
+      closeBtn.click();
+    } else {
+      modal.classList.add("hidden");
     }
-    setTimeout(function () {
-      var target = findEvSection();
-      if (target) {
-        target.classList.remove("hidden", "hd-noise-item", "hd-seg-hidden");
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }, 120);
+  }
+
+  function closeSettingsIfOpen() {
+    var setModal = document.getElementById("hdCleanSettingsModal");
+    if (setModal) setModal.classList.remove("is-open");
+    var oldSet = document.getElementById("settingsModal");
+    if (oldSet && !oldSet.classList.contains("hidden")) {
+      var oldClose = document.getElementById("closeSettingsBtn");
+      if (oldClose) oldClose.click(); else oldSet.classList.add("hidden");
+    }
   }
 
   function syncThemeButtons() {
@@ -3328,42 +3323,108 @@
     setTimeout(syncThemeButtons, 30);
   }
 
+  function openTab(target) {
+    if (target === "deals") {
+      closeCartIfOpen();
+      closeSettingsIfOpen();
+      document.body.classList.remove("hd-tab-charging");
+      var ev = document.getElementById("hdChargingView");
+      if (ev) ev.classList.add("hidden");
+      setActiveNav("deals");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (target === "cart") {
+      closeSettingsIfOpen();
+      document.body.classList.remove("hd-tab-charging");
+      var modal = document.getElementById("cartModal");
+      if (!modal || modal.classList.contains("hidden")) {
+        var openBtn = document.getElementById("openCartBtn");
+        if (openBtn) openBtn.click();
+      }
+      setActiveNav("cart");
+      return;
+    }
+
+    if (target === "map") {
+      closeCartIfOpen();
+      closeSettingsIfOpen();
+      document.body.classList.add("hd-tab-charging");
+      var evView = document.getElementById("hdChargingView");
+      if (evView) {
+        evView.classList.remove("hidden", "hd-noise-item", "hd-seg-hidden");
+        var p = evView.parentElement;
+        while (p && p !== document.body) {
+          p.classList.remove("hidden");
+          p = p.parentElement;
+        }
+      }
+      setActiveNav("map");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (target === "settings") {
+      closeCartIfOpen();
+      syncThemeButtons();
+      var setModal = document.getElementById("hdCleanSettingsModal");
+      if (setModal) setModal.classList.add("is-open");
+      setActiveNav("settings");
+    }
+  }
+
+  function syncBadge() {
+    var orig = document.getElementById("cartBadge");
+    var navB = document.getElementById("hdNavCartBadge");
+    if (!orig || !navB) return;
+    var val = (orig.textContent || "0").trim();
+    navB.textContent = val;
+    navB.classList.toggle("is-empty", orig.classList.contains("hidden") || val === "0" || val === "");
+  }
+
   function init() {
-    var modal = document.getElementById("hdCleanSettingsModal");
-    var closeBtn = document.getElementById("hdSetCloseBtn");
-    if (closeBtn && modal) {
-      closeBtn.addEventListener("click", function () { modal.classList.remove("is-open"); });
-      modal.addEventListener("click", function (e) {
-        if (e.target === modal) modal.classList.remove("is-open");
+    var nav = document.getElementById("hdBottomNav");
+    if (nav) {
+      nav.querySelectorAll(".hd-bnav-btn").forEach(function (btn) {
+        var clone = btn.cloneNode(true);
+        btn.parentNode.replaceChild(clone, btn);
+        clone.addEventListener("click", function () {
+          openTab(clone.getAttribute("data-nav"));
+        });
+      });
+    }
+
+    var cartBackdrop = document.getElementById("cartBackdrop");
+    if (cartBackdrop) {
+      cartBackdrop.addEventListener("click", function () {
+        setTimeout(function () {
+          var m = document.getElementById("cartModal");
+          if (m && m.classList.contains("hidden")) {
+            setActiveNav(document.body.classList.contains("hd-tab-charging") ? "map" : "deals");
+          }
+        }, 30);
+      });
+    }
+
+    var setModal = document.getElementById("hdCleanSettingsModal");
+    var closeSetBtn = document.getElementById("hdSetCloseBtn");
+    function onCloseSettings() {
+      if (setModal) setModal.classList.remove("is-open");
+      setActiveNav(document.body.classList.contains("hd-tab-charging") ? "map" : "deals");
+    }
+    if (closeSetBtn) closeSetBtn.addEventListener("click", onCloseSettings);
+    if (setModal) {
+      setModal.addEventListener("click", function (e) {
+        if (e.target === setModal) onCloseSettings();
       });
     }
     document.querySelectorAll("#hdCleanSettingsModal .hd-theme-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { setTheme(btn.getAttribute("data-theme")); });
     });
 
-    // Ohjaa alapalkin Latausasemat & paikat seka Asetukset oikeisiin nakymiin
-    var nav = document.getElementById("hdBottomNav");
-    if (nav) {
-      var mapBtn = nav.querySelector("[data-nav=map]");
-      if (mapBtn) {
-        var newMapBtn = mapBtn.cloneNode(true);
-        mapBtn.parentNode.replaceChild(newMapBtn, mapBtn);
-        newMapBtn.addEventListener("click", function () {
-          nav.querySelectorAll(".hd-bnav-btn").forEach(function (b) { b.classList.remove("is-active"); });
-          newMapBtn.classList.add("is-active");
-          openEvStations();
-        });
-      }
-      var setBtn = nav.querySelector("[data-nav=settings]");
-      if (setBtn && modal) {
-        var newSetBtn = setBtn.cloneNode(true);
-        setBtn.parentNode.replaceChild(newSetBtn, setBtn);
-        newSetBtn.addEventListener("click", function () {
-          syncThemeButtons();
-          modal.classList.add("is-open");
-        });
-      }
-    }
+    syncBadge();
+    setInterval(syncBadge, 700);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
