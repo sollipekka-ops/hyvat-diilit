@@ -391,6 +391,91 @@
     font-size: 14px;
   }
 </style>
+<style id="hdCalmHomeStyle">
+  /* Apple-tyylin rauhallinen tausta ja yleinen hengitystila */
+  body {
+    background-color: #F2F2F7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .dark body, html.dark body {
+    background-color: #000000;
+  }
+
+  /* Ylaosan laatikko-laatikon-sisalla -kehysten ja varjojen poisto */
+  header, .header, .top-bar, .hero, .controls, .filters, .filter-bar, .toolbar {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: rgba(128, 128, 128, 0.14) !important;
+  }
+
+  /* Tiiviimpi ja rauhallisempi otsikko- ja ylasektio */
+  header h1, .header h1, .app-title {
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    margin-bottom: 6px !important;
+  }
+
+  /* Hakukentta: pehmea iOS-tyyli ilman kovaa reunaviivaa */
+  #searchInput, input[type="search"] {
+    background: rgba(118, 118, 128, 0.12) !important;
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    font-size: 15px !important;
+  }
+  .dark #searchInput, html.dark #searchInput, .dark input[type="search"], html.dark input[type="search"] {
+    background: rgba(118, 118, 128, 0.24) !important;
+  }
+
+  /* Suodatin- ja kauppapilleririvit: yksi siisti vieritettava rivi */
+  .chips, .pills, .store-filters, .category-filters, .filter-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px !important;
+    padding: 4px 0 8px 0 !important;
+    margin-bottom: 6px !important;
+  }
+  .chips::-webkit-scrollbar, .pills::-webkit-scrollbar, .store-filters::-webkit-scrollbar, .category-filters::-webkit-scrollbar, .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Neutraalit pillerit ylaosassa, vain aktiivinen korostuu */
+  .chip, .pill, .filter-btn, .store-btn {
+    flex: 0 0 auto;
+    border: none !important;
+    background: rgba(118, 118, 128, 0.12) !important;
+    box-shadow: none !important;
+    border-radius: 999px !important;
+    font-weight: 500 !important;
+    font-size: 13px !important;
+    padding: 6px 12px !important;
+    white-space: nowrap !important;
+  }
+  .dark .chip, html.dark .chip, .dark .pill, html.dark .pill, .dark .filter-btn, html.dark .filter-btn, .dark .store-btn, html.dark .store-btn {
+    background: rgba(118, 118, 128, 0.24) !important;
+  }
+  .chip.active, .pill.active, .filter-btn.active, .store-btn.active, .chip[aria-pressed="true"], .pill[aria-pressed="true"] {
+    background: #007AFF !important;
+    color: #ffffff !important;
+  }
+  .dark .chip.active, html.dark .chip.active, .dark .pill.active, html.dark .pill.active {
+    background: #0A84FF !important;
+    color: #ffffff !important;
+  }
+
+  /* Selkea hengitystila ylaosan ja tarjouslistan valiin */
+  #hdSegmentBar {
+    margin: 10px 0 12px 0 !important;
+  }
+  #dealsList, .deals-list, .deals-grid {
+    margin-top: 10px !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
