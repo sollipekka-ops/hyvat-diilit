@@ -2038,7 +2038,6 @@ body:not(.dark) {
 }
 </style>
 <style id="hdGoldAndVakiotSwitchStyle">
-/* 1. Selkeämpi, vähemmän kiiltävä kullanhohtoinen otsikko */
 .hd-gold-title {
   background: linear-gradient(180deg, #B88B2B 0%, #99701B 52%, #755312 100%) !important;
   -webkit-background-clip: text !important;
@@ -2055,55 +2054,115 @@ body:not(.dark) {
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-
-/* 2. Alkuperäinen "Vain omat" -nappi Apple-liukukytkimeksi */
-.hd-vain-omat-switch {
+button.hd-ios-vakiot-btn {
+  position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 4px 10px 4px 6px !important;
+  padding: 5px 10px 5px 52px !important;
+  min-height: 32px !important;
   border-radius: 9999px !important;
-  background: rgba(118, 118, 128, 0.10) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: #1D1D1F !important;
-  border: 1px solid rgba(60, 60, 67, 0.12) !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
-  font-size: 13px !important;
   cursor: pointer !important;
+  white-space: nowrap !important;
+  -webkit-tap-highlight-color: transparent;
 }
-.dark .hd-vain-omat-switch, html.dark .hd-vain-omat-switch {
-  background: rgba(255, 255, 255, 0.10) !important;
+.dark button.hd-ios-vakiot-btn, html.dark button.hd-ios-vakiot-btn {
   color: #F5F5F7 !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
 }
-.hd-vain-omat-track {
-  position: relative;
-  width: 36px;
-  height: 22px;
-  border-radius: 9999px;
-  background: rgba(120, 120, 128, 0.34);
-  transition: background-color 0.18s ease;
-  flex-shrink: 0;
-  display: inline-block;
-}
-.hd-vain-omat-track::after {
+button.hd-ios-vakiot-btn::before {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 25px;
+  border-radius: 9999px;
+  background: rgba(120, 120, 128, 0.32);
+  transition: background-color 0.2s ease;
+}
+button.hd-ios-vakiot-btn::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  transition: transform 0.18s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.26), 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hd-vain-omat-switch.is-switch-on .hd-vain-omat-track {
+button.hd-ios-vakiot-btn.is-ios-on::before {
   background: #34C759;
 }
-.hd-vain-omat-switch.is-switch-on .hd-vain-omat-track::after {
-  transform: translateX(14px);
+button.hd-ios-vakiot-btn.is-ios-on::after {
+  transform: translate(17px, -50%);
 }
 </style>
+<script id="hdFastGpsNoFlashScript">
+(function () {
+  var GPS_KEY = "hd_last_gps_v1";
+  function readCachedGps() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(GPS_KEY) || "null");
+      if (raw && typeof raw.lat === "number" && typeof raw.lon === "number") return raw;
+    } catch (_) {}
+    return null;
+  }
+  function saveCachedGps(lat, lon, acc) {
+    try {
+      localStorage.setItem(GPS_KEY, JSON.stringify({ lat: lat, lon: lon, acc: acc || 30, ts: Date.now() }));
+    } catch (_) {}
+  }
+  function distMeters(lat1, lon1, lat2, lon2) {
+    var R = 6371000;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  if (navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function" && !navigator.geolocation.__hdFastWrapped) {
+    var origGet = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = function (success, error, opts) {
+      var cached = readCachedGps();
+      var deliveredInstant = false;
+      if (cached && typeof success === "function") {
+        deliveredInstant = true;
+        try {
+          success({
+            coords: { latitude: cached.lat, longitude: cached.lon, accuracy: cached.acc || 25 },
+            timestamp: cached.ts
+          });
+        } catch (_) {}
+      }
+      var highAccOpts = Object.assign({ enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }, opts || {});
+      origGet(function (pos) {
+        var lat = pos.coords.latitude;
+        var lon = pos.coords.longitude;
+        var acc = pos.coords.accuracy;
+        saveCachedGps(lat, lon, acc);
+        if (deliveredInstant && cached && distMeters(cached.lat, cached.lon, lat, lon) < 150) {
+          return; /* Sijainti sama (<150m): ei turhaa ruudun uudelleenpiirtoa ja vilkkumista */
+        }
+        if (typeof success === "function") success(pos);
+      }, function (err) {
+        if (!deliveredInstant && typeof error === "function") error(err);
+      }, highAccOpts);
+    };
+    navigator.geolocation.__hdFastWrapped = true;
+  }
+})();
+</script>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6445,41 +6504,55 @@ body:not(.dark) {
 </script>
 <script id="hdGoldAndVakiotSwitchScript">
 (function () {
-  function enhanceVainOmatButton() {
+  function isButtonActive(btn) {
+    var cls = btn.className || "";
+    if (btn.getAttribute("aria-pressed") === "true") return true;
+    if (/bg-black|bg-blue|bg-amber|bg-emerald|bg-green|bg-\[#007AFF\]|bg-\[#1C1C1E\]|text-white|is-active/i.test(cls)) return true;
+    try {
+      if (typeof state !== "undefined" && state && (state.onlyStaples || state.staplesOnly || state.staplesFilter)) return true;
+      if (localStorage.getItem("hd_only_staples") === "1") return true;
+    } catch (_) {}
+    return false;
+  }
+  function syncVakiotSwitches() {
     var btns = document.querySelectorAll("button");
     for (var i = 0; i < btns.length; i++) {
       var btn = btns[i];
       var txt = (btn.textContent || "").trim().toLowerCase();
       if (txt !== "vain omat") continue;
-      if (!btn.querySelector(".hd-vain-omat-track")) {
-        btn.classList.add("hd-vain-omat-switch");
-        var track = document.createElement("span");
-        track.className = "hd-vain-omat-track";
-        track.setAttribute("aria-hidden", "true");
-        btn.insertBefore(track, btn.firstChild);
-        btn.addEventListener("click", function () {
-          setTimeout(syncAll, 30);
-          setTimeout(syncAll, 150);
-        });
-      }
-      syncBtn(btn);
+      var active = isButtonActive(btn);
+      btn.classList.add("hd-ios-vakiot-btn");
+      btn.classList.toggle("is-ios-on", active);
+      btn.setAttribute("role", "switch");
+      btn.setAttribute("aria-checked", active ? "true" : "false");
     }
   }
-  function syncBtn(btn) {
-    var cls = btn.className || "";
-    var isOn = /bg-black|bg-blue|bg-amber|bg-emerald|bg-green|bg-\[#007AFF\]|is-active/i.test(cls)
-      || btn.getAttribute("aria-pressed") === "true"
-      || (typeof state !== "undefined" && state && (state.onlyStaples || state.staplesOnly || state.staplesFilter));
-    btn.classList.toggle("is-switch-on", !!isOn);
-    btn.setAttribute("aria-checked", isOn ? "true" : "false");
+  function hookRenderStaples() {
+    if (typeof window.renderStaplesBox === "function" && !window.renderStaplesBox.__hdSwitchHooked) {
+      var orig = window.renderStaplesBox;
+      window.renderStaplesBox = function () {
+        var res = orig.apply(this, arguments);
+        syncVakiotSwitches();
+        return res;
+      };
+      window.renderStaplesBox.__hdSwitchHooked = true;
+    }
   }
-  function syncAll() {
-    document.querySelectorAll(".hd-vain-omat-switch").forEach(syncBtn);
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    if ((btn.textContent || "").trim().toLowerCase() === "vain omat") {
+      setTimeout(syncVakiotSwitches, 20);
+      setTimeout(syncVakiotSwitches, 120);
+    }
+  }, true);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { hookRenderStaples(); syncVakiotSwitches(); }, { once: true });
+  } else {
+    hookRenderStaples(); syncVakiotSwitches();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceVainOmatButton, { once: true });
-  else enhanceVainOmatButton();
-  setTimeout(enhanceVainOmatButton, 450);
-  setTimeout(enhanceVainOmatButton, 1300);
+  setTimeout(function () { hookRenderStaples(); syncVakiotSwitches(); }, 300);
+  setTimeout(function () { hookRenderStaples(); syncVakiotSwitches(); }, 1000);
 })();
 </script>
 </body>
