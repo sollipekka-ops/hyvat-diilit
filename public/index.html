@@ -3778,72 +3778,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
-<script id="hdSokosAutoShowFix">
-(function () {
-  function activateNonFoodForSokos() {
-    // 1. Jos Ruoka/Käyttötavarat-valitsin on sivulla, vaihda Käyttötavarat aktiiviseksi
-    var btns = Array.prototype.slice.call(document.querySelectorAll("button, [role=tab]"));
-    var nonFoodBtn = btns.find(function (b) {
-      var t = (b.textContent || "").toLowerCase();
-      var k = (b.getAttribute("data-kind") || b.getAttribute("data-hd-kind") || "").toLowerCase();
-      return k === "nonfood" || k === "kayttotavarat" || k === "goods" || t.indexOf("käyttötavara") !== -1 || t.indexOf("kayttotavara") !== -1;
-    });
-    if (nonFoodBtn && nonFoodBtn.getAttribute("aria-pressed") !== "true" && !nonFoodBtn.classList.contains("active") && !nonFoodBtn.classList.contains("is-active")) {
-      nonFoodBtn.click();
-    }
-    // 2. Jos kategoria on jokin ruokakategoria, nollaa Kaikki-tilaan jotta Sokos näkyy heti
-    if (typeof window.setCategoryFilter === "function") {
-      var activeCat = document.querySelector("#categoryFilters button.bg-\[\#FF9F0A\]");
-      if (activeCat && (activeCat.textContent || "").trim() !== "Kaikki") {
-        window.setCategoryFilter("Kaikki");
-      }
-    }
-  }
-
-  function hookSetChainFilter() {
-    if (typeof window.setChainFilter === "function" && !window.setChainFilter.__hdSokosWrapped) {
-      var orig = window.setChainFilter;
-      window.setChainFilter = function (chain) {
-        var res = orig.apply(this, arguments);
-        if (String(chain || "").toLowerCase() === "sokos") {
-          setTimeout(activateNonFoodForSokos, 0);
-        }
-        return res;
-      };
-      window.setChainFilter.__hdSokosWrapped = true;
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", hookSetChainFilter, { once: true });
-  } else {
-    hookSetChainFilter();
-  }
-  setTimeout(hookSetChainFilter, 300);
-})();
-</script>
-<script id="hdKindSegmentScript">
-(function () {
-  window.__hdKindFilter = window.__hdKindFilter || "all";
-  function setKind(kind) {
-    window.__hdKindFilter = kind;
-    var bar = document.getElementById("hdKindSegment");
-    if (bar) {
-      bar.querySelectorAll("button[data-hd-kind]").forEach(function (b) {
-        var active = b.getAttribute("data-hd-kind") === kind;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", active ? "true" : "false");
-      });
-    }
-    if (typeof renderTaysi === "function") renderTaysi();
-  }
-  document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest("#hdKindSegment button[data-hd-kind]") : null;
-    if (!btn) return;
-    setKind(btn.getAttribute("data-hd-kind") || "all");
-  });
-})();
-</script>
 <style id="hdSourcesCleanStyle">
   #hdSourcesInfoBox {
     margin-top: 14px;
@@ -3886,6 +3820,108 @@
     mountSourcesBox();
   }
   setTimeout(mountSourcesBox, 400);
+})();
+</script>
+<script id="hdUnifiedFilterController">
+(function () {
+  window.__hdKindFilter = window.__hdKindFilter || "all";
+  var lastChain = "Kaikki";
+
+  function syncKindButtons(kind) {
+    var bar = document.getElementById("hdKindSegment");
+    if (!bar) return;
+    bar.querySelectorAll("button[data-hd-kind]").forEach(function (b) {
+      var active = b.getAttribute("data-hd-kind") === kind;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function clearLegacyHiding() {
+    var list = document.getElementById("fullDealsList");
+    if (!list) return;
+    Array.prototype.forEach.call(list.children, function (el) {
+      if (el.style && el.style.display === "none") el.style.display = "";
+      if (el.hidden) el.hidden = false;
+    });
+  }
+
+  function setKind(kind, skipRender) {
+    window.__hdKindFilter = kind;
+    syncKindButtons(kind);
+    if (!skipRender && typeof renderTaysi === "function") {
+      renderTaysi();
+      setTimeout(clearLegacyHiding, 0);
+    }
+  }
+
+  // 1. Segmenttipalkin (Kaikki | Ruoka | Käyttötavarat & vaatteet) klikkaukset
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#hdKindSegment button[data-hd-kind]") : null;
+    if (!btn) return;
+    var kind = btn.getAttribute("data-hd-kind") || "all";
+    if (kind === "food" && typeof state !== "undefined" && state.filters && state.filters.chain === "Sokos") {
+      state.filters.chain = "Kaikki";
+      lastChain = "Kaikki";
+    }
+    if (kind === "nonfood" && typeof state !== "undefined" && state.filters && state.filters.category && state.filters.category !== "Kaikki") {
+      state.filters.category = "Kaikki";
+    }
+    setKind(kind, false);
+  });
+
+  // 2. Kytke ketju- ja kategoriavalitsimet loogisesti yhteen
+  function hookFilters() {
+    if (typeof window.setChainFilter === "function" && !window.setChainFilter.__hdUnified) {
+      var origChain = window.setChainFilter;
+      window.setChainFilter = function (chain) {
+        var next = String(chain || "Kaikki");
+        if (next === "Sokos") {
+          window.__hdKindFilter = "nonfood";
+          syncKindButtons("nonfood");
+          if (typeof state !== "undefined" && state.filters) state.filters.category = "Kaikki";
+        } else if (lastChain === "Sokos" && window.__hdKindFilter === "nonfood") {
+          window.__hdKindFilter = "all";
+          syncKindButtons("all");
+        }
+        lastChain = next;
+        var res = origChain.apply(this, arguments);
+        setTimeout(clearLegacyHiding, 0);
+        return res;
+      };
+      window.setChainFilter.__hdUnified = true;
+    }
+
+    if (typeof window.setCategoryFilter === "function" && !window.setCategoryFilter.__hdUnified) {
+      var origCat = window.setCategoryFilter;
+      window.setCategoryFilter = function (cat) {
+        var c = String(cat || "Kaikki");
+        var isFoodCat = ["Kahvi", "Juusto", "Maito & Rahka", "Liha & Kala", "HeVi", "Makeiset"].indexOf(c) !== -1;
+        if (isFoodCat) {
+          if (window.__hdKindFilter === "nonfood") {
+            window.__hdKindFilter = "food";
+            syncKindButtons("food");
+          }
+          if (typeof state !== "undefined" && state.filters && state.filters.chain === "Sokos") {
+            state.filters.chain = "Kaikki";
+            lastChain = "Kaikki";
+          }
+        }
+        var res = origCat.apply(this, arguments);
+        setTimeout(clearLegacyHiding, 0);
+        return res;
+      };
+      window.setCategoryFilter.__hdUnified = true;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { hookFilters(); clearLegacyHiding(); }, { once: true });
+  } else {
+    hookFilters();
+    clearLegacyHiding();
+  }
+  setTimeout(function () { hookFilters(); clearLegacyHiding(); }, 350);
 })();
 </script>
 </body>
