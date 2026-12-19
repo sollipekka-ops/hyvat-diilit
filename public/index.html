@@ -4264,6 +4264,21 @@
 
         var left = document.createElement("div");
         left.className = "hd-card-tools-left";
+        if (info.chain) {
+          var navBtn = document.createElement("button");
+          navBtn.type = "button";
+          navBtn.className = "hd-mini-btn hd-nav-store-btn";
+          navBtn.textContent = "📍 Reitti";
+          navBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (typeof window.__hdNavigateToStore === "function") {
+              window.__hdNavigateToStore(info.chain);
+            } else {
+              window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(info.chain), "_blank", "noopener");
+            }
+          });
+          left.appendChild(navBtn);
+        }
         if (charger) {
           var evBtn = document.createElement("button");
           evBtn.type = "button";
@@ -4672,7 +4687,7 @@
     renderStaplesBox(matchCount);
   }
 
-  // --- Kauppavertailu ostoslistassa ---
+  // --- Kauppavertailu ostoslistassa (sis. säästö per kauppa) ---
   function updateCartStoreCompare() {
     var cartList = document.getElementById("cartItemsContainer");
     if (!cartList || !cartList.parentNode) return;
@@ -4681,19 +4696,27 @@
     var stores = {};
     var chains = ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"];
 
-    // 1. Ensisijaisesti suoraan state.cart + state.deals -datasta
     if (typeof state !== "undefined" && Array.isArray(state.cart) && state.cart.length > 0 && Array.isArray(state.deals) && state.deals.length > 0) {
       var byId = {};
       state.deals.forEach(function (d) { if (d && d.id != null) byId[String(d.id)] = d; });
       state.cart.forEach(function (it) {
         var d = (it && it.id != null && byId[String(it.id)]) ? byId[String(it.id)] : it;
         var ch = (d && d.chain) ? d.chain : "Muu";
-        if (!stores[ch]) stores[ch] = { count: 0, total: 0 };
+        if (!stores[ch]) stores[ch] = { count: 0, total: 0, savings: 0 };
+        var p = parsePrice(d && d.price);
+        var oldP = parsePrice(d && (d.old_price || d.normal_price || d.original_price || d.was_price));
+        var sav = 0;
+        if (oldP > p && p > 0) {
+          sav = oldP - p;
+        } else {
+          var pct = Number(d && (d.discount_pct || d.discount) || 0) || 0;
+          if (pct > 0 && pct < 95 && p > 0) sav = (p / (1 - pct / 100)) - p;
+        }
         stores[ch].count += 1;
-        stores[ch].total += parsePrice(d && d.price);
+        stores[ch].total += p;
+        stores[ch].savings += sav;
       });
     } else {
-      // 2. Varalla suoraan ostoslistan piirretyistä kaupparyhmistä (checkboxit + otsikkosumma)
       Array.prototype.forEach.call(cartList.children, function (groupEl) {
         if (!groupEl || groupEl.nodeType !== 1 || groupEl.id === "hdCartStoreCompare") return;
         var txt = (groupEl.innerText || groupEl.textContent || "").trim();
@@ -4707,17 +4730,22 @@
         var headerPriceMatch = firstLine.match(/(\d+[.,]\d{2})\s*€/) || txt.match(/(\d+[.,]\d{2})\s*€/);
         var groupTotal = headerPriceMatch ? parsePrice(headerPriceMatch[1]) : 0;
 
+        var groupSavings = 0;
+        var savMatches = txt.match(/[-−]\s*\d+[.,]\d{2}\s*€/g) || [];
+        savMatches.forEach(function (m) { groupSavings += parsePrice(m); });
+
         if (itemCount > 0 || groupTotal > 0) {
-          if (!stores[foundChain]) stores[foundChain] = { count: 0, total: 0 };
+          if (!stores[foundChain]) stores[foundChain] = { count: 0, total: 0, savings: 0 };
           stores[foundChain].count += Math.max(itemCount, 1);
           stores[foundChain].total += groupTotal;
+          stores[foundChain].savings += groupSavings;
         }
       });
     }
 
     var ranked = Object.keys(stores).map(function (k) {
-      return { chain: k, count: stores[k].count, total: stores[k].total };
-    }).sort(function (a, b) { return b.count - a.count || a.total - b.total; });
+      return { chain: k, count: stores[k].count, total: stores[k].total, savings: stores[k].savings };
+    }).sort(function (a, b) { return b.count - a.count || b.savings - a.savings || a.total - b.total; });
 
     if (ranked.length === 0) {
       if (box) box.style.display = "none";
@@ -4738,7 +4766,8 @@
     var best = ranked[0];
     var rowsHtml = ranked.map(function (r, idx) {
       var mark = idx === 0 ? "🏆 " : "";
-      return '<div class="hd-compare-row"><span>' + mark + '<strong>' + r.chain + '</strong> (' + r.count + ' kpl)</span><span style="font-weight:600;">' + r.total.toFixed(2).replace(".", ",") + ' €</span></div>';
+      var savHtml = r.savings > 0.01 ? ' <span style="color:#10b981;font-weight:700;">(säästö ' + r.savings.toFixed(2).replace(".", ",") + ' €)</span>' : "";
+      return '<div class="hd-compare-row"><span>' + mark + '<strong>' + r.chain + '</strong> (' + r.count + ' kpl)</span><span style="font-weight:600;text-align:right;">' + r.total.toFixed(2).replace(".", ",") + ' €' + savHtml + '</span></div>';
     }).join("");
     box.innerHTML = '<div style="font-weight:700;margin-bottom:4px;">🛒 Kannattavin kauppa: ' + best.chain + '</div>' + rowsHtml;
   }
@@ -4831,6 +4860,8 @@
       window.open(url, "_blank", "noopener");
     });
   }
+
+  window.__hdNavigateToStore = navigateToStore;
 
   function detectChain(card) {
     var raw = (card.innerText || card.textContent || "").toLowerCase();
