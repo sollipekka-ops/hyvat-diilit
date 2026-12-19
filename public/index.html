@@ -1715,27 +1715,33 @@
 <style id="hdAntiFlickerStyle">
 html, body {
   overscroll-behavior-y: none;
-  -webkit-overflow-scrolling: touch;
+  overflow-anchor: none;
 }
-#viewSimppeli, #viewTaysi, .animate-fade-in, .animate-pulse, .animate-bounce, .animate-ping {
+#starDealsList, #fullDealsList, #viewSimppeli, #viewTaysi {
+  overflow-anchor: none;
   animation: none !important;
 }
 article, .deal-card, [data-deal-id] {
+  content-visibility: visible !important;
+  contain: none !important;
   transform: none !important;
   will-change: auto !important;
-  contain: none !important;
   transition: none !important;
   animation: none !important;
+  overflow-anchor: none;
 }
 article *, .deal-card *, [data-deal-id] * {
   animation: none !important;
   transition: none !important;
   will-change: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-header, #hdBottomNav, .sticky, [class*="sticky"] {
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  transform: translate3d(0, 0, 0);
+article:hover, .deal-card:hover, [data-deal-id]:hover {
+  transform: none !important;
+}
+.animate-fade-in, .animate-pulse, .animate-bounce, .animate-ping {
+  animation: none !important;
 }
 .hd-card-act-btn--store {
   color: #1D4ED8;
@@ -1877,9 +1883,17 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
 }
 </style>
 <style id="hdTextScale20Style">
-#hdBtnFoodTop10, #hdBtnSokosTop10 {
-  font-size: 16.5px !important;
-  line-height: 1.25 !important;
+#hdBtnFoodTop10 {
+  font-size: clamp(11.5px, 3.2vw, 13.5px) !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+#hdBtnSokosTop10 {
+  font-size: clamp(12.5px, 3.5vw, 15px) !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
 }
 .hd-staples-title {
   font-size: 17px !important;
@@ -5739,7 +5753,7 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
 <script id="hdDealCardActionsScript">
 (function () {
   var HIDDEN_KEY = "hd_hidden_deals_v1";
-  var ACTION_VER = "7";
+  var ACTION_VER = "8";
   var isEnhancing = false;
   function getHiddenIds() {
     try {
@@ -5919,6 +5933,7 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
       });
       syncRestoreBar();
     } finally {
+      if (typeof activeObs !== "undefined" && activeObs) { try { activeObs.takeRecords(); } catch (_) {} }
       isEnhancing = false;
     }
   }
@@ -5931,13 +5946,19 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
     });
   }
   function attachObservers() {
-    var obs = new MutationObserver(function (muts) {
+    var activeObs = null;
+    var obs = activeObs = new MutationObserver(function (muts) {
       if (isEnhancing) return;
       for (var i = 0; i < muts.length; i++) {
         var m = muts[i];
         if (m.addedNodes && m.addedNodes.length > 0) {
-          schedule();
-          return;
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var n = m.addedNodes[j];
+            if (n && n.nodeType === 1 && !(n.classList && n.classList.contains("hd-card-actions")) && !(n.closest && n.closest(".hd-card-actions"))) {
+              schedule();
+              return;
+            }
+          }
         }
       }
     });
@@ -5951,9 +5972,8 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
     window.renderAll.__hdCardActWrapped = true;
   }
   document.addEventListener("click", function (e) {
-    if (e.target && e.target.closest && e.target.closest("#hdMealModal, #cartModal, .hd-card-actions")) return;
-    setTimeout(schedule, 60);
-    setTimeout(schedule, 220);
+    if (e.target && e.target.closest && e.target.closest("#hdMealModal, #cartModal, .hd-card-actions, article, .deal-card, [data-deal-id]")) return;
+    setTimeout(schedule, 120);
   });
   function init() {
     attachObservers();
