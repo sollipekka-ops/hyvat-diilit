@@ -1294,13 +1294,13 @@
 .hd-apple-pill {
   appearance: none;
   -webkit-appearance: none;
-  min-height: 44px;
+  min-height: 46px;
   padding: 11px 18px;
   border-radius: 14px;
   border: 1px solid rgba(60, 60, 67, 0.16);
   background: #FFFFFF;
   color: #1C1C1E;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -1308,23 +1308,10 @@
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.hd-apple-pill:hover {
-  background: #F9F9FB;
-  border-color: rgba(60, 60, 67, 0.28);
-}
-.hd-apple-pill:active {
-  background: #EFEFF4;
-}
-.hd-apple-pill.is-active {
-  border-color: #007AFF;
-  color: #007AFF;
-  background: #F2F7FF;
-}
-.hd-apple-pill--sokos.is-active {
-  border-color: #C40510;
-  color: #C40510;
-  background: #FFF5F6;
-}
+.hd-apple-pill:hover { background: #F9F9FB; border-color: rgba(60, 60, 67, 0.28); }
+.hd-apple-pill:active { background: #EFEFF4; }
+.hd-apple-pill.is-active { border-color: #007AFF; color: #007AFF; background: #F2F7FF; }
+.hd-apple-pill--sokos.is-active { border-color: #C40510; color: #C40510; background: #FFF5F6; }
 #hdMealModal.hd-modal-backdrop {
   position: fixed !important;
   inset: 0 !important;
@@ -1335,29 +1322,93 @@
   justify-content: center !important;
   padding: 16px !important;
   margin: 0 !important;
-  background: rgba(0, 0, 0, 0.36) !important;
+  background: rgba(0, 0, 0, 0.38) !important;
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   z-index: 99999 !important;
 }
-#hdMealModal.hd-modal-backdrop.is-open {
-  display: flex !important;
-}
+#hdMealModal.hd-modal-backdrop.is-open { display: flex !important; }
 #hdMealModal .hd-modal-card {
   position: relative !important;
   width: 100% !important;
-  max-width: 460px !important;
-  max-height: 82dvh !important;
+  max-width: 540px !important;
+  max-height: 86dvh !important;
   margin: auto !important;
   transform: none !important;
   left: auto !important;
   top: auto !important;
-  padding: 18px !important;
-  border-radius: 20px !important;
+  padding: 20px !important;
+  border-radius: 22px !important;
   background: #FFFFFF !important;
   color: #1C1C1E !important;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.2) !important;
   overflow: hidden !important;
+}
+.hd-top10-row {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 9px;
+  border-radius: 16px;
+  border: 1px solid rgba(60, 60, 67, 0.12);
+  background: #F9F9FB;
+  color: #1C1C1E;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.hd-top10-row:hover { background: #F2F2F7; }
+.hd-top10-row.is-added {
+  background: #F0FDF4;
+  border-color: rgba(22, 163, 74, 0.35);
+}
+.hd-top10-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: #1C1C1E;
+}
+.hd-top10-chain {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #8E8E93;
+  margin-top: 2px;
+}
+.hd-top10-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.hd-top10-price {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1C1C1E;
+  white-space: nowrap;
+}
+.hd-top10-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #16A34A;
+  background: rgba(22, 163, 74, 0.14);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.hd-top10-row.is-added .hd-top10-check {
+  opacity: 1;
+  transform: scale(1);
 }
 </style>
 </head>
@@ -4321,10 +4372,10 @@
     modal.className = "hd-modal-backdrop";
     modal.innerHTML = '<div class="hd-modal-card" style="border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,0.18);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '<strong id="hdMealModalTitle" style="font-size:15px;letter-spacing:-0.01em;">Top 10</strong>' +
+        '<strong id="hdMealModalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;">Top 10</strong>' +
         '<button type="button" id="hdMealModalClose" class="hd-mini-btn" style="border-radius:999px;padding:4px 10px;">Sulje</button>' +
       '</div>' +
-      '<div id="hdMealModalBody" style="max-height:72vh;overflow-y:auto;"></div>' +
+      '<div style="font-size:14px;color:#6E6E73;margin-bottom:10px;">Napauta riviä lisätäksesi kauppalistaan</div><div id="hdMealModalBody" style="max-height:68dvh;overflow-y:auto;padding-right:2px;"></div>' +
     '</div>';
     document.body.appendChild(modal);
     modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
@@ -4345,21 +4396,66 @@
       list = deals.filter(isFoodDeal);
     }
     var top10 = list.slice().sort(function (a, b) { return dealScore(b) - dealScore(a) || parsePrice(a.price) - parsePrice(b.price); }).slice(0, 10);
-    if (!top10.length) {
-      bodyEl.innerHTML = '<div class="hd-meal-card">Ei tarjouksia saatavilla.</div>';
-    } else {
-      bodyEl.innerHTML = top10.map(function (d, idx) {
-        var pct = Number(d.discount_pct || d.discount || 0) || 0;
-        var pctTxt = pct > 0 ? ' <span style="color:#10b981;font-weight:700;">-' + Math.round(pct) + '%</span>' : "";
-        var chainTxt = mode === "sokos" ? "" : '<span style="opacity:0.65;font-size:11px;margin-right:4px;">[' + (d.chain || "") + ']</span>';
-        return '<div class="hd-meal-card" style="padding:9px 12px;margin-bottom:6px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
-          '<span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>' + (idx + 1) + '.</strong> ' + chainTxt + (d.title || "") + '</span>' +
-          '<span style="white-space:nowrap;font-size:12.5px;font-weight:700;">' + fmtEuro(d.price) + pctTxt + '</span>' +
-        '</div>';
-      }).join("");
-    }
-    modal.classList.add("is-open");
-  }
+    function dealKey(d) { return String((d && d.id != null) ? d.id : ((d && d.chain ? d.chain : "") + "|" + (d && d.title ? d.title : ""))); }
+        function isInCart(d) {
+          var k = dealKey(d);
+          if (typeof state !== "undefined" && Array.isArray(state.cart)) {
+            return state.cart.some(function (it) { return dealKey(it) === k; });
+          }
+          return false;
+        }
+        function addDealToCart(d) {
+          if (!d) return;
+          if (typeof window.addToCart === "function") {
+            try { window.addToCart(d.id || d); } catch (_) {}
+          }
+          if (typeof state !== "undefined") {
+            if (!Array.isArray(state.cart)) state.cart = [];
+            var k = dealKey(d);
+            var exists = state.cart.some(function (it) { return dealKey(it) === k; });
+            if (!exists) {
+              state.cart.push(Object.assign({ qty: 1 }, d));
+            }
+            try { localStorage.setItem("hd_cart_v1", JSON.stringify(state.cart)); } catch (_) {}
+            if (typeof renderCart === "function") { try { renderCart(); } catch (_) {} }
+            if (typeof updateCartBadge === "function") { try { updateCartBadge(); } catch (_) {} }
+          }
+          if (typeof showToast === "function") {
+            showToast("Lisätty kauppalistaan: " + (d.title || ""));
+          }
+        }
+        if (!top10.length) {
+          bodyEl.innerHTML = '<div style="font-size:16px;padding:14px;">Ei tarjouksia saatavilla.</div>';
+        } else {
+          bodyEl.innerHTML = "";
+          top10.forEach(function (d, idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "hd-top10-row" + (isInCart(d) ? " is-added" : "");
+            var pct = Number(d.discount_pct || d.discount || 0) || 0;
+            var pctHtml = pct > 0 ? ' <span style="color:#16A34A;font-size:14px;font-weight:700;">-' + Math.round(pct) + '%</span>' : "";
+            var chainSub = d.chain ? '<div class="hd-top10-chain">' + d.chain + '</div>' : "";
+            btn.innerHTML =
+              '<div style="min-width:0;flex:1;">' +
+                '<div class="hd-top10-title">' + (idx + 1) + '. ' + (d.title || "") + '</div>' +
+                chainSub +
+              '</div>' +
+              '<div class="hd-top10-right">' +
+                '<span class="hd-top10-price">' + fmtEuro(d.price) + pctHtml + '</span>' +
+                '<span class="hd-top10-check" aria-hidden="true">✓</span>' +
+              '</div>';
+            btn.addEventListener("click", function () {
+              addDealToCart(d);
+              btn.classList.add("is-added");
+            });
+            bodyEl.appendChild(btn);
+          });
+        }
+        if (modal.parentNode !== document.body) document.body.appendChild(modal);
+        modal.style.setProperty("display", "flex", "important");
+        var card = modal.querySelector(".hd-modal-card");
+        if (card) { card.style.margin = "auto"; card.style.transform = "none"; card.style.position = "relative"; card.style.left = "auto"; card.style.top = "auto"; }
+        modal.classList.add("is-open");
   function mountAppleActionBar() {
     var anchor = document.getElementById("fullDealsList") || document.getElementById("starDealsList");
     if (!anchor || !anchor.parentNode) return;
