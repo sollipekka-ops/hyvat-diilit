@@ -5500,47 +5500,34 @@
     if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
     if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
     if (typeof showToast === "function") { try { showToast("Ostoslista tyhjennetty"); } catch (_) {} }
-    setTimeout(syncClearButton, 30);
+    setTimeout(syncClearButton, 40);
   }
-  function findCartAnchor() {
-    var byId = document.getElementById("cartItemsList")
-      || document.getElementById("cartList")
-      || document.getElementById("cartItems")
-      || document.getElementById("cartModalBody")
-      || document.getElementById("cartModalContent")
-      || document.getElementById("cartModal");
-    if (byId) return byId;
+  function findVisibleCartCard() {
+    var modal = document.getElementById("cartModal");
+    if (modal) {
+      // Etsi modaalin sisällä oleva varsinainen kortti (ei taustakerros)
+      var card = modal.querySelector(".bg-white, .rounded-2xl, .rounded-3xl, .hd-modal-card, [class*=\"modal-card\"], [class*=\"rounded\"]");
+      if (card) return card;
+      return modal;
+    }
     var headings = document.querySelectorAll("h1, h2, h3, h4");
     for (var i = 0; i < headings.length; i++) {
       var txt = (headings[i].textContent || "").trim().toLowerCase();
       if (txt.indexOf("ostoslista") !== -1 || txt.indexOf("kauppalista") !== -1) {
-        return headings[i].parentElement || headings[i];
+        return headings[i].closest("div") || headings[i].parentElement;
       }
     }
     return null;
   }
   function syncClearButton() {
     var count = getCartCount();
-    var nativeBtn = document.getElementById("clearCartBtn") || document.getElementById("btnClearCart");
-    if (nativeBtn) {
-      nativeBtn.classList.toggle("hidden", count === 0);
-      nativeBtn.style.display = count > 0 ? "inline-flex" : "none";
-      if (!nativeBtn.__hdClearBound) {
-        nativeBtn.__hdClearBound = true;
-        nativeBtn.addEventListener("click", function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          doClearCart();
-        });
-      }
-      return;
-    }
-    var anchor = findCartAnchor();
-    if (!anchor) return;
+    var card = findVisibleCartCard();
+    if (!card) return;
     var wrap = document.getElementById("hdClearCartWrap");
     if (!wrap) {
       wrap = document.createElement("div");
       wrap.id = "hdClearCartWrap";
+      wrap.style.cssText = "display:flex;justify-content:flex-end;padding:8px 16px 4px;width:100%;box-sizing:border-box;";
       var btn = document.createElement("button");
       btn.type = "button";
       btn.id = "hdClearCartBtn";
@@ -5551,18 +5538,19 @@
         doClearCart();
       });
       wrap.appendChild(btn);
-      if (anchor.id === "cartModal" || anchor.id === "cartModalBody" || anchor.id === "cartModalContent") {
-        anchor.insertBefore(wrap, anchor.firstChild);
-      } else if (anchor.parentNode) {
-        anchor.parentNode.insertBefore(wrap, anchor);
-      }
+    }
+    if (!card.contains(wrap)) {
+      // Aseta heti otsikkorivin jälkeen (tai kortin loppuun, jos otsikkoa ei löydy)
+      var header = card.firstElementChild;
+      if (header && header.nextSibling) card.insertBefore(wrap, header.nextSibling);
+      else card.appendChild(wrap);
     }
     wrap.classList.toggle("hidden", count === 0);
     wrap.style.display = count > 0 ? "flex" : "none";
   }
   document.addEventListener("click", function () {
     setTimeout(syncClearButton, 30);
-    setTimeout(syncClearButton, 150);
+    setTimeout(syncClearButton, 180);
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", syncClearButton, { once: true });
   else syncClearButton();
