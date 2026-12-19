@@ -5500,30 +5500,43 @@
     if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
     if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
     if (typeof showToast === "function") { try { showToast("Ostoslista tyhjennetty"); } catch (_) {} }
-    syncClearButton();
+    setTimeout(syncClearButton, 30);
   }
-  function findCartContainer() {
-    return document.getElementById("cartModal")
+  function findCartAnchor() {
+    var byId = document.getElementById("cartItemsList")
       || document.getElementById("cartList")
       || document.getElementById("cartItems")
-      || document.getElementById("shoppingList");
+      || document.getElementById("cartModalBody")
+      || document.getElementById("cartModalContent")
+      || document.getElementById("cartModal");
+    if (byId) return byId;
+    var headings = document.querySelectorAll("h1, h2, h3, h4");
+    for (var i = 0; i < headings.length; i++) {
+      var txt = (headings[i].textContent || "").trim().toLowerCase();
+      if (txt.indexOf("ostoslista") !== -1 || txt.indexOf("kauppalista") !== -1) {
+        return headings[i].parentElement || headings[i];
+      }
+    }
+    return null;
   }
   function syncClearButton() {
     var count = getCartCount();
     var nativeBtn = document.getElementById("clearCartBtn") || document.getElementById("btnClearCart");
     if (nativeBtn) {
       nativeBtn.classList.toggle("hidden", count === 0);
+      nativeBtn.style.display = count > 0 ? "inline-flex" : "none";
       if (!nativeBtn.__hdClearBound) {
         nativeBtn.__hdClearBound = true;
         nativeBtn.addEventListener("click", function (e) {
           e.preventDefault();
+          e.stopPropagation();
           doClearCart();
         });
       }
       return;
     }
-    var host = document.getElementById("cartList") || document.getElementById("cartItems") || findCartContainer();
-    if (!host || !host.parentNode) return;
+    var anchor = findCartAnchor();
+    if (!anchor) return;
     var wrap = document.getElementById("hdClearCartWrap");
     if (!wrap) {
       wrap = document.createElement("div");
@@ -5532,22 +5545,25 @@
       btn.type = "button";
       btn.id = "hdClearCartBtn";
       btn.textContent = "Tyhjennä lista";
-      btn.addEventListener("click", doClearCart);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        doClearCart();
+      });
       wrap.appendChild(btn);
-      host.parentNode.insertBefore(wrap, host);
+      if (anchor.id === "cartModal" || anchor.id === "cartModalBody" || anchor.id === "cartModalContent") {
+        anchor.insertBefore(wrap, anchor.firstChild);
+      } else if (anchor.parentNode) {
+        anchor.parentNode.insertBefore(wrap, anchor);
+      }
     }
     wrap.classList.toggle("hidden", count === 0);
+    wrap.style.display = count > 0 ? "flex" : "none";
   }
-  if (typeof window.renderCartModal === "function" && !window.renderCartModal.__hdClearWrapped) {
-    var origRender = window.renderCartModal;
-    window.renderCartModal = function () {
-      var res = origRender.apply(this, arguments);
-      syncClearButton();
-      return res;
-    };
-    window.renderCartModal.__hdClearWrapped = true;
-  }
-  document.addEventListener("click", function () { setTimeout(syncClearButton, 40); });
+  document.addEventListener("click", function () {
+    setTimeout(syncClearButton, 30);
+    setTimeout(syncClearButton, 150);
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", syncClearButton, { once: true });
   else syncClearButton();
 })();
