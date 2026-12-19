@@ -5620,7 +5620,7 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
     if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
     if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
     if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/q/search?q=" + enc;
-    if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/haku?q=" + enc;
+    if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/haku?search=" + enc;
     return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, q].filter(Boolean).join(" "));
   }
   function buildNavUrl(deal) {
@@ -5706,12 +5706,12 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
       var cards = root.querySelectorAll("article, [data-deal-id], .deal-card");
       cards.forEach(function (card) {
         if (card.closest("#hdMealModal") || card.closest("#cartModal")) return;
-        if (card.dataset.hdActions === "3") return;
+        if (card.dataset.hdActions === "4") return;
         var deal = findDealForCard(card);
         if (!deal) return;
         var idStr = String(deal.id != null ? deal.id : deal.title);
         if (hidden.indexOf(idStr) !== -1) card.classList.add("hd-deal-hidden");
-        card.dataset.hdActions = "3";
+        card.dataset.hdActions = "4";
         var oldRow = card.querySelector(".hd-card-actions");
         if (oldRow) oldRow.remove();
         var row = document.createElement("div");
