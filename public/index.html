@@ -1268,6 +1268,16 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px;
   }
 </style>
+<!-- hdPwaMetaStart -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hyvät Diilit">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png?v=20261219">
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261219">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261219">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261219">
+<!-- hdPwaMetaEnd -->
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4758,6 +4768,117 @@
     document.addEventListener("DOMContentLoaded", bootPro, { once: true });
   } else {
     bootPro();
+  }
+})();
+</script>
+<script id="hdNavScript">
+(function () {
+  var cachedPos = null;
+  var cachedAt = 0;
+
+  function getUserCoords(cb) {
+    if (cachedPos && (Date.now() - cachedAt) < 300000) {
+      cb(cachedPos);
+      return;
+    }
+    if (!navigator.geolocation) {
+      cb(null);
+      return;
+    }
+    var done = false;
+    var timer = setTimeout(function () {
+      if (!done) { done = true; cb(null); }
+    }, 3500);
+
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cachedPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        cachedAt = Date.now();
+        cb(cachedPos);
+      },
+      function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cb(null);
+      },
+      { enableHighAccuracy: false, timeout: 3200, maximumAge: 300000 }
+    );
+  }
+
+  function navigateToStore(chain) {
+    if (!chain) return;
+    var isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    getUserCoords(function (coords) {
+      var url = "";
+      if (coords) {
+        var origin = coords.lat.toFixed(5) + "," + coords.lng.toFixed(5);
+        if (isApple) {
+          url = "https://maps.apple.com/?saddr=" + encodeURIComponent(origin) + "&daddr=" + encodeURIComponent(chain);
+        } else {
+          url = "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(origin) + "&destination=" + encodeURIComponent(chain);
+        }
+      } else {
+        if (isApple) {
+          url = "https://maps.apple.com/?q=" + encodeURIComponent(chain);
+        } else {
+          url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(chain);
+        }
+      }
+      window.open(url, "_blank", "noopener");
+    });
+  }
+
+  function detectChain(card) {
+    var raw = (card.innerText || card.textContent || "").toLowerCase();
+    var chains = ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"];
+    for (var i = 0; i < chains.length; i++) {
+      if (raw.indexOf(chains[i].toLowerCase()) !== -1) return chains[i];
+    }
+    return "";
+  }
+
+  function addNavButtons() {
+    var containers = [document.getElementById("fullDealsList"), document.getElementById("starDealsList")].filter(Boolean);
+    containers.forEach(function (container) {
+      Array.prototype.forEach.call(container.children, function (card) {
+        if (!card || card.nodeType !== 1) return;
+        var toolsLeft = card.querySelector(".hd-card-tools-left");
+        if (!toolsLeft || toolsLeft.querySelector(".hd-nav-store-btn")) return;
+        var chain = detectChain(card);
+        if (!chain) return;
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hd-mini-btn hd-nav-store-btn";
+        btn.textContent = "📍 Reitti";
+        btn.setAttribute("aria-label", "Navigoi lähimpään " + chain + " -kauppaan");
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          navigateToStore(chain);
+        });
+        toolsLeft.insertBefore(btn, toolsLeft.firstChild);
+      });
+    });
+  }
+
+  var navTimer = null;
+  function scheduleNav() {
+    clearTimeout(navTimer);
+    navTimer = setTimeout(addNavButtons, 120);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      scheduleNav();
+      new MutationObserver(scheduleNav).observe(document.body, { childList: true, subtree: true });
+    }, { once: true });
+  } else {
+    scheduleNav();
+    new MutationObserver(scheduleNav).observe(document.body, { childList: true, subtree: true });
   }
 })();
 </script>
