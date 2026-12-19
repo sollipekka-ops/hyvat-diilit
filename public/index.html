@@ -2262,6 +2262,44 @@ body:not(.dark) {
   box-shadow: none !important;
 }
 </style>
+<style id="hdSubtleLocationPillStyle">
+.hd-apple-loc-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  margin-top: 2px !important;
+  padding: 1px 7px 1px 5px !important;
+  border-radius: 9999px !important;
+  background: rgba(118, 118, 128, 0.065) !important;
+  border: 1px solid rgba(60, 60, 67, 0.07) !important;
+  opacity: 0.82 !important;
+}
+.dark .hd-apple-loc-pill, html.dark .hd-apple-loc-pill {
+  background: rgba(255, 255, 255, 0.065) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.hd-apple-loc-pill #gpsBtn {
+  color: #8E8E93 !important;
+  padding: 0 !important;
+}
+.hd-apple-loc-pill #gpsBtn svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+.hd-apple-loc-pill #citySelect {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #6E6E73 !important;
+  max-width: 112px !important;
+}
+.dark .hd-apple-loc-pill #citySelect, html.dark .hd-apple-loc-pill #citySelect {
+  color: #98989D !important;
+}
+/* Varmista ettei hakutuloslistan alaosa jää alapalkin alle */
+#fullDealsList, #starDealsList, #myPicksList {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 

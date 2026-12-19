@@ -117,3 +117,30 @@ html,body,*,*::before,*::after,button,input,select,textarea{font-family:"Inter",
   background: rgba(255, 255, 255, 0.10) !important;
   color: #E5E5EA !important;
 }
+
+/* === HD SEARCH BOTTOM & NAV FIX === */
+html, body {
+  scroll-padding-bottom: 112px !important;
+}
+main, #app, .hd-main-content {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#hdListBanner {
+  overflow: visible !important;
+  position: relative;
+  z-index: 2;
+}
+#hdListModal.is-open {
+  z-index: 120 !important;
+}
+#hdListSheet {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#hdListResults {
+  padding-bottom: 24px !important;
+}
+#hdListActiveFilterBar {
+  position: relative;
+  z-index: 3;
+  margin-bottom: 14px !important;
+}
