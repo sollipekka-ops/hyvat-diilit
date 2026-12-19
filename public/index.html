@@ -2164,6 +2164,64 @@ body:not(.dark) {
   color: #98989D !important;
 }
 </style>
+<style id="hdCompactShoppingSearchStyle">
+.hd-apple-list-card {
+  padding: 10px 12px !important;
+  margin: 6px 0 10px !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid rgba(60, 60, 67, 0.10) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
+}
+.dark .hd-apple-list-card, html.dark .hd-apple-list-card {
+  background: rgba(28, 28, 30, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+}
+.hd-apple-list-card h2, .hd-apple-list-card h3 {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 0 4px !important;
+}
+.hd-apple-list-card p {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  margin: 0 0 6px !important;
+  color: #6E6E73 !important;
+}
+.dark .hd-apple-list-card p, html.dark .hd-apple-list-card p {
+  color: #98989D !important;
+}
+.hd-apple-list-card textarea, .hd-apple-list-card input[type="text"] {
+  min-height: 38px !important;
+  max-height: 72px !important;
+  padding: 7px 10px !important;
+  font-size: 13.5px !important;
+  line-height: 1.35 !important;
+  border-radius: 11px !important;
+  background: rgba(118, 118, 128, 0.08) !important;
+  border: 1px solid rgba(60, 60, 67, 0.10) !important;
+  box-shadow: none !important;
+  transition: max-height 0.18s ease, border-color 0.15s ease !important;
+}
+.hd-apple-list-card textarea:focus {
+  max-height: 130px !important;
+  border-color: rgba(0, 122, 255, 0.45) !important;
+}
+.dark .hd-apple-list-card textarea, html.dark .hd-apple-list-card textarea,
+.dark .hd-apple-list-card input[type="text"], html.dark .hd-apple-list-card input[type="text"] {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.hd-apple-list-card button {
+  padding: 5px 11px !important;
+  min-height: 30px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  border-radius: 9999px !important;
+  box-shadow: none !important;
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6728,6 +6786,32 @@ body:not(.dark) {
     document.addEventListener("DOMContentLoaded", function () { hookCartRender(); mountShareCartButton(); }, { once: true });
   } else { hookCartRender(); mountShareCartButton(); }
   setTimeout(function () { hookCartRender(); mountShareCartButton(); }, 400);
+})();
+</script>
+<script id="hdCompactShoppingSearchScript">
+(function () {
+  function markShoppingSearchCard() {
+    var nodes = document.querySelectorAll("h2, h3, div, p, span");
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].children.length > 1) continue;
+      var txt = (nodes[i].textContent || "").trim();
+      if (txt === "Kauppalistan tarjoushaku") {
+        var card = nodes[i].closest("section, div.rounded-2xl, div.rounded-3xl, div.rounded-xl, div.bg-white, div.hd-compact-hero-card");
+        if (card) {
+          card.classList.add("hd-apple-list-card");
+          var ta = card.querySelector("textarea");
+          if (ta && (!ta.getAttribute("rows") || Number(ta.getAttribute("rows")) > 2)) {
+            ta.setAttribute("rows", "1");
+          }
+        }
+        break;
+      }
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markShoppingSearchCard, { once: true });
+  else markShoppingSearchCard();
+  setTimeout(markShoppingSearchCard, 400);
+  setTimeout(markShoppingSearchCard, 1200);
 })();
 </script>
 </body>
