@@ -4406,7 +4406,7 @@
     }
 
     var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
-    var nonFoodRe = /(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki|paristo|lamppu|työkalu)/i;
+    var nonFoodRe = /(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki|paristo|lamppu|työkalu|kattila|pannu|astia)/i;
     var foodDeals = deals.filter(function (d) {
       if (!d || parsePrice(d.price) <= 0) return false;
       var t = String(d.title || "").toLowerCase();
@@ -4414,7 +4414,23 @@
       return !nonFoodRe.test(t);
     });
 
-    var chains = ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"];
+    function dealScore(d) {
+      var price = parsePrice(d.price);
+      var pct = Number(d.discount_pct || d.discount || 0) || 0;
+      var oldP = parsePrice(d.old_price || d.normal_price || d.original_price || d.was_price);
+      var savings = 0;
+      if (oldP > price && price > 0) {
+        savings = oldP - price;
+        if (pct <= 0) pct = ((oldP - price) / oldP) * 100;
+      } else if (pct > 0 && pct < 95 && price > 0) {
+        savings = (price / (1 - pct / 100)) - price;
+      }
+      var score = pct * 2.2 + Math.min(savings, 15) * 3.0;
+      if (price > 0 && price <= 25) score += 6;
+      if (/(jauheliha|kana|broileri|lohi|kirjolohi|kala|juusto|kahvi|pasta|riisi|peruna|leipä|voi|maito|muna)/i.test(d.title || "")) score += 8;
+      return score;
+    }
+
     var byChain = {};
     foodDeals.forEach(function (d) {
       var ch = d.chain || "Muu";
@@ -4422,29 +4438,42 @@
       byChain[ch].push(d);
     });
 
-    var orderedChains = chains.filter(function (c) { return byChain[c] && byChain[c].length > 0; });
-    Object.keys(byChain).forEach(function (c) {
-      if (orderedChains.indexOf(c) === -1 && byChain[c].length > 0) orderedChains.push(c);
-    });
+    var rankedChains = Object.keys(byChain)
+      .map(function (ch) {
+        var top10 = byChain[ch]
+          .slice()
+          .sort(function (a, b) { return dealScore(b) - dealScore(a) || parsePrice(a.price) - parsePrice(b.price); })
+          .slice(0, 10);
+        var avgScore = top10.reduce(function (acc, item) { return acc + dealScore(item); }, 0) / Math.max(top10.length, 1);
+        return { chain: ch, top10: top10, avgScore: avgScore };
+      })
+      .filter(function (entry) { return entry.top10.length > 0; })
+      .sort(function (a, b) { return b.avgScore - a.avgScore; });
 
-    function fmtP(d) { return parsePrice(d.price).toFixed(2).replace(".", ",") + " €"; }
+    function fmtP(d) {
+      var p = parsePrice(d.price).toFixed(2).replace(".", ",") + " €";
+      var pct = Number(d.discount_pct || d.discount || 0) || 0;
+      return pct > 0 ? (p + " (-" + Math.round(pct) + "%)") : p;
+    }
 
-    var cardsHtml = orderedChains.map(function (ch) {
-      var top5 = byChain[ch].slice().sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); }).slice(0, 5);
-      var rows = top5.map(function (d, idx) {
-        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:5px;">' +
-          '<span>' + (idx + 1) + '. ' + (d.title || "") + '</span>' +
+    var cardsHtml = rankedChains.map(function (entry, cIdx) {
+      var badge = cIdx === 0 ? "🏆 Paras valikoima" : (entry.top10.length + " parasta");
+      var rows = entry.top10.map(function (d, idx) {
+        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.3;margin-top:3px;">' +
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + (d.title || "") + '</span>' +
           '<span style="white-space:nowrap;font-weight:600;">' + fmtP(d) + '</span>' +
         '</div>';
       }).join("");
-      return '<div class="hd-meal-card">' +
+      return '<div class="hd-meal-card" style="padding:10px 12px;margin-bottom:8px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<strong style="font-size:13.5px;">' + ch + '</strong>' +
-          '<span style="font-size:11.5px;opacity:0.75;">' + top5.length + ' halvinta</span>' +
+          '<strong style="font-size:13px;">' + entry.chain + '</strong>' +
+          '<span style="font-size:11px;opacity:0.8;font-weight:600;">' + badge + '</span>' +
         '</div>' + rows + '</div>';
     }).join("");
 
     var body = document.getElementById("hdMealModalBody");
+    body.style.maxHeight = "72vh";
+    body.style.overflowY = "auto";
     body.innerHTML = cardsHtml || '<div class="hd-meal-card">Ei ruokatarjouksia saatavilla.</div>';
     modal.classList.add("is-open");
   }
