@@ -1098,6 +1098,26 @@
     opacity: 0.7 !important;
   }
 </style>
+<style id="hdTopAndBottomCleanup">
+  /* 1. Piilota ylempi päällekkäinen Ruoka / Käyttötavarat -palkki (vain CSS, ei riko JS:ää) */
+  #hdSegmentBar {
+    display: none !important;
+  }
+
+  /* 2. Yhtenäistä alapalkki yläpalkin vaalean sävyn kanssa ja poista vihreä alareuna */
+  #hdBottomNav {
+    bottom: 0 !important;
+    background: rgba(242, 242, 247, 0.94) !important;
+    border-top: 1px solid rgba(60, 60, 67, 0.12) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .dark #hdBottomNav, html.dark #hdBottomNav {
+    background: rgba(28, 28, 30, 0.94) !important;
+    border-top-color: rgba(255, 255, 255, 0.12) !important;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
