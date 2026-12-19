@@ -2054,11 +2054,10 @@ body:not(.dark) {
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-button.hd-ios-vakiot-btn {
+#hdToggleOnlyStaples {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 8px !important;
   padding: 5px 10px 5px 52px !important;
   min-height: 32px !important;
   border-radius: 9999px !important;
@@ -2072,10 +2071,10 @@ button.hd-ios-vakiot-btn {
   white-space: nowrap !important;
   -webkit-tap-highlight-color: transparent;
 }
-.dark button.hd-ios-vakiot-btn, html.dark button.hd-ios-vakiot-btn {
+.dark #hdToggleOnlyStaples, html.dark #hdToggleOnlyStaples {
   color: #F5F5F7 !important;
 }
-button.hd-ios-vakiot-btn::before {
+#hdToggleOnlyStaples::before {
   content: "";
   position: absolute;
   left: 4px;
@@ -2084,10 +2083,10 @@ button.hd-ios-vakiot-btn::before {
   width: 42px;
   height: 25px;
   border-radius: 9999px;
-  background: rgba(120, 120, 128, 0.32);
+  background: rgba(120, 120, 128, 0.34);
   transition: background-color 0.2s ease;
 }
-button.hd-ios-vakiot-btn::after {
+#hdToggleOnlyStaples::after {
   content: "";
   position: absolute;
   left: 6px;
@@ -2100,69 +2099,13 @@ button.hd-ios-vakiot-btn::after {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.26), 0 0 1px rgba(0, 0, 0, 0.12);
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-button.hd-ios-vakiot-btn.is-ios-on::before {
-  background: #34C759;
+#hdToggleOnlyStaples.hd-staple-only-active::before {
+  background: #34C759 !important;
 }
-button.hd-ios-vakiot-btn.is-ios-on::after {
-  transform: translate(17px, -50%);
+#hdToggleOnlyStaples.hd-staple-only-active::after {
+  transform: translate(17px, -50%) !important;
 }
 </style>
-<script id="hdFastGpsNoFlashScript">
-(function () {
-  var GPS_KEY = "hd_last_gps_v1";
-  function readCachedGps() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(GPS_KEY) || "null");
-      if (raw && typeof raw.lat === "number" && typeof raw.lon === "number") return raw;
-    } catch (_) {}
-    return null;
-  }
-  function saveCachedGps(lat, lon, acc) {
-    try {
-      localStorage.setItem(GPS_KEY, JSON.stringify({ lat: lat, lon: lon, acc: acc || 30, ts: Date.now() }));
-    } catch (_) {}
-  }
-  function distMeters(lat1, lon1, lat2, lon2) {
-    var R = 6371000;
-    var dLat = (lat2 - lat1) * Math.PI / 180;
-    var dLon = (lon2 - lon1) * Math.PI / 180;
-    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-  if (navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function" && !navigator.geolocation.__hdFastWrapped) {
-    var origGet = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
-    navigator.geolocation.getCurrentPosition = function (success, error, opts) {
-      var cached = readCachedGps();
-      var deliveredInstant = false;
-      if (cached && typeof success === "function") {
-        deliveredInstant = true;
-        try {
-          success({
-            coords: { latitude: cached.lat, longitude: cached.lon, accuracy: cached.acc || 25 },
-            timestamp: cached.ts
-          });
-        } catch (_) {}
-      }
-      var highAccOpts = Object.assign({ enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }, opts || {});
-      origGet(function (pos) {
-        var lat = pos.coords.latitude;
-        var lon = pos.coords.longitude;
-        var acc = pos.coords.accuracy;
-        saveCachedGps(lat, lon, acc);
-        if (deliveredInstant && cached && distMeters(cached.lat, cached.lon, lat, lon) < 150) {
-          return; /* Sijainti sama (<150m): ei turhaa ruudun uudelleenpiirtoa ja vilkkumista */
-        }
-        if (typeof success === "function") success(pos);
-      }, function (err) {
-        if (!deliveredInstant && typeof error === "function") error(err);
-      }, highAccOpts);
-    };
-    navigator.geolocation.__hdFastWrapped = true;
-  }
-})();
-</script>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4316,29 +4259,38 @@ button.hd-ios-vakiot-btn.is-ios-on::after {
 (function () {
   if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") return;
   var origGetPos = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+  function readCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem("hd_last_gps") || "null");
+      if (c && typeof c.lat === "number" && typeof c.lon === "number") return c;
+    } catch (_) {}
+    return null;
+  }
+  function saveCache(lat, lon) {
+    try { localStorage.setItem("hd_last_gps", JSON.stringify({ lat: lat, lon: lon, ts: Date.now() })); } catch (_) {}
+  }
+  function distM(aLat, aLon, bLat, bLon) {
+    var R = 6371000, dLat = (bLat - aLat) * Math.PI / 180, dLon = (bLon - aLon) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(aLat * Math.PI / 180) * Math.cos(bLat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
   navigator.geolocation.getCurrentPosition = function (success, error, opts) {
-    var merged = Object.assign({}, opts || {}, { enableHighAccuracy: true, maximumAge: 30000, timeout: 12000 });
-    return origGetPos(success, error, merged);
+    var cached = readCache();
+    var sentInstant = false;
+    if (cached && typeof success === "function") {
+      sentInstant = true;
+      try { success({ coords: { latitude: cached.lat, longitude: cached.lon, accuracy: 25 }, timestamp: cached.ts }); } catch (_) {}
+    }
+    var merged = Object.assign({}, opts || {}, { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 });
+    return origGetPos(function (pos) {
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      saveCache(lat, lon);
+      if (sentInstant && cached && distM(cached.lat, cached.lon, lat, lon) < 150) return;
+      if (typeof success === "function") success(pos);
+    }, function (err) {
+      if (!sentInstant && typeof error === "function") error(err);
+    }, merged);
   };
-  // Paikanna heti taustalla kerran ilman #gpsBtn-klikkausvalahdysta
-  function silentLocateOnce() {
-    if (window.__hdSilentGpsDone) return;
-    window.__hdSilentGpsDone = true;
-    origGetPos(
-      function (pos) {
-        try {
-          localStorage.setItem("hd_last_gps", JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude, ts: Date.now() }));
-        } catch (_) {}
-      },
-      function () {},
-      { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 }
-    );
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", silentLocateOnce, { once: true });
-  } else {
-    silentLocateOnce();
-  }
 })();
 </script>
 <script id="hdStoreLinkScript">
@@ -5377,7 +5329,7 @@ button.hd-ios-vakiot-btn.is-ios-on::after {
       '<div class="hd-staples-head">' +
         '<span>⭐ Vakio-ostokset (' + matchCount + ' osumaa)</span>' +
         '<div style="display:flex;gap:6px;">' +
-          '<button type="button" id="hdToggleOnlyStaples" class="hd-mini-btn ' + (onlyStaplesActive ? "hd-staple-only-active" : "") + '">' + (onlyStaplesActive ? "Näytä kaikki" : "Vain omat") + '</button>' +
+          '<button type="button" id="hdToggleOnlyStaples" class="hd-mini-btn ' + (onlyStaplesActive ? "hd-staple-only-active" : "") + '">' + "Vain omat" + '</button>' +
           '<button type="button" id="hdToggleEditStaples" class="hd-mini-btn">' + (staplesExpanded ? "Valmis" : "Muokkaa") + '</button>' +
         '</div>' +
       '</div>' +
@@ -6500,59 +6452,6 @@ button.hd-ios-vakiot-btn.is-ios-on::after {
   else applyGoldRedesignClasses();
   setTimeout(applyGoldRedesignClasses, 400);
   setTimeout(applyGoldRedesignClasses, 1200);
-})();
-</script>
-<script id="hdGoldAndVakiotSwitchScript">
-(function () {
-  function isButtonActive(btn) {
-    var cls = btn.className || "";
-    if (btn.getAttribute("aria-pressed") === "true") return true;
-    if (/bg-black|bg-blue|bg-amber|bg-emerald|bg-green|bg-\[#007AFF\]|bg-\[#1C1C1E\]|text-white|is-active/i.test(cls)) return true;
-    try {
-      if (typeof state !== "undefined" && state && (state.onlyStaples || state.staplesOnly || state.staplesFilter)) return true;
-      if (localStorage.getItem("hd_only_staples") === "1") return true;
-    } catch (_) {}
-    return false;
-  }
-  function syncVakiotSwitches() {
-    var btns = document.querySelectorAll("button");
-    for (var i = 0; i < btns.length; i++) {
-      var btn = btns[i];
-      var txt = (btn.textContent || "").trim().toLowerCase();
-      if (txt !== "vain omat") continue;
-      var active = isButtonActive(btn);
-      btn.classList.add("hd-ios-vakiot-btn");
-      btn.classList.toggle("is-ios-on", active);
-      btn.setAttribute("role", "switch");
-      btn.setAttribute("aria-checked", active ? "true" : "false");
-    }
-  }
-  function hookRenderStaples() {
-    if (typeof window.renderStaplesBox === "function" && !window.renderStaplesBox.__hdSwitchHooked) {
-      var orig = window.renderStaplesBox;
-      window.renderStaplesBox = function () {
-        var res = orig.apply(this, arguments);
-        syncVakiotSwitches();
-        return res;
-      };
-      window.renderStaplesBox.__hdSwitchHooked = true;
-    }
-  }
-  document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest("button") : null;
-    if (!btn) return;
-    if ((btn.textContent || "").trim().toLowerCase() === "vain omat") {
-      setTimeout(syncVakiotSwitches, 20);
-      setTimeout(syncVakiotSwitches, 120);
-    }
-  }, true);
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { hookRenderStaples(); syncVakiotSwitches(); }, { once: true });
-  } else {
-    hookRenderStaples(); syncVakiotSwitches();
-  }
-  setTimeout(function () { hookRenderStaples(); syncVakiotSwitches(); }, 300);
-  setTimeout(function () { hookRenderStaples(); syncVakiotSwitches(); }, 1000);
 })();
 </script>
 </body>
