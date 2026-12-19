@@ -1404,14 +1404,7 @@
             Tallenna & Päivitä
           </button>
         </div>
-      
-      <div id="hdSourcesInfoBox" class="mt-4 pt-4 border-t border-slate-200/80 dark:border-darkBorder">
-        <h3 class="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Mistä tarjoukset tulevat?</h3>
-        <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-          Tarjoukset kootaan automaattisesti K-Citymarketin, Prisman, S-Marketin, Lidlin ja Sokoksen julkisista viikkotarjouksista ja kampanjasivuilta. Hinnat ja saatavuus voivat vaihdella myymälöittäin – tarkista tarjouksen voimassaolo aina kaupassa.
-        </p>
-      </div>
-      </form>
+</form>
     </div>
   </div>
 
@@ -3769,6 +3762,50 @@
     if (!btn) return;
     setKind(btn.getAttribute("data-hd-kind") || "all");
   });
+})();
+</script>
+<style id="hdSourcesCleanStyle">
+  #hdSourcesInfoBox {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(118, 118, 128, 0.08);
+    border: 1px solid rgba(118, 118, 128, 0.14);
+  }
+  .dark #hdSourcesInfoBox, html.dark #hdSourcesInfoBox {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  #hdSourcesInfoBox h3 {
+    margin: 0 0 6px 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  #hdSourcesInfoBox p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.78;
+  }
+</style>
+<script id="hdSourcesCleanScript">
+(function () {
+  function mountSourcesBox() {
+    var modal = document.getElementById("hdCleanSettingsModal");
+    if (!modal || document.getElementById("hdSourcesInfoBox")) return;
+    var host = modal.querySelector(".hd-set-sheet") || modal;
+    var box = document.createElement("div");
+    box.id = "hdSourcesInfoBox";
+    box.innerHTML = "<h3>Mistä tarjoukset tulevat?</h3><p>Tarjoukset kootaan automaattisesti K-Citymarketin, Prisman, S-Marketin, Lidlin ja Sokoksen julkisista viikkotarjouksista ja kampanjasivuilta. Hinnat ja saatavuus voivat vaihdella myymälöittäin – tarkista tarjouksen voimassaolo aina kaupassa.</p>";
+    host.appendChild(box);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountSourcesBox, { once: true });
+  } else {
+    mountSourcesBox();
+  }
+  setTimeout(mountSourcesBox, 400);
 })();
 </script>
 </body>
