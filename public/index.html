@@ -1717,18 +1717,20 @@ html, body {
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
 }
-#viewSimppeli, #viewTaysi, .animate-fade-in, .animate-pulse {
+#viewSimppeli, #viewTaysi, .animate-fade-in, .animate-pulse, .animate-bounce, .animate-ping {
   animation: none !important;
 }
 article, .deal-card, [data-deal-id] {
   transform: none !important;
   will-change: auto !important;
-  contain: style;
+  contain: none !important;
   transition: none !important;
+  animation: none !important;
 }
-article span, article div, .deal-card span, .deal-card div, [data-deal-id] span, [data-deal-id] div {
+article *, .deal-card *, [data-deal-id] * {
   animation: none !important;
   transition: none !important;
+  will-change: auto !important;
 }
 header, #hdBottomNav, .sticky, [class*="sticky"] {
   -webkit-backface-visibility: hidden;
@@ -1872,6 +1874,22 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
 }
 .hd-staples-shell.is-off .hd-staples-body-hidden {
   display: none !important;
+}
+</style>
+<style id="hdTextScale20Style">
+#hdBtnFoodTop10, #hdBtnSokosTop10 {
+  font-size: 16.5px !important;
+  line-height: 1.25 !important;
+}
+.hd-staples-title {
+  font-size: 17px !important;
+}
+.hd-staples-toggle, .hd-vakiot-bigger {
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+}
+.hd-staples-sub {
+  font-size: 14px !important;
 }
 </style>
 </head>
@@ -6124,6 +6142,24 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
   else applyStaplesUi();
   setTimeout(applyStaplesUi, 500);
   setTimeout(applyStaplesUi, 1400);
+})();
+</script>
+<script id="hdVakiotScaleScript">
+(function () {
+  function tagVakiot() {
+    var els = document.querySelectorAll("button, label, a, summary, span");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.children.length > 2) continue;
+      var t = (el.textContent || "").trim().toLowerCase();
+      if (t.indexOf("omat vakiot") !== -1 || t.indexOf("vakio-ostokset") !== -1 || t.indexOf("vakioostokset") !== -1) {
+        el.classList.add("hd-vakiot-bigger");
+      }
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tagVakiot, { once: true });
+  else tagVakiot();
+  setTimeout(tagVakiot, 600);
 })();
 </script>
 </body>
