@@ -3960,5 +3960,48 @@
   setTimeout(function () { hookFilters(); clearLegacyHiding(); }, 350);
 })();
 </script>
+<script id="hdSearchSubmitFocusFix">
+(function () {
+  function scrollToResults() {
+    var input = document.getElementById("searchInput");
+    if (input) input.blur();
+    var list = document.getElementById("fullDealsList");
+    if (!list) return;
+    setTimeout(function () {
+      var header = document.querySelector("header");
+      var offset = header ? header.getBoundingClientRect().height + 10 : 72;
+      var top = list.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }, 80);
+  }
+
+  function initSearchUX() {
+    var input = document.getElementById("searchInput");
+    if (!input || input.__hdSearchUXBound) return;
+    input.__hdSearchUXBound = true;
+    input.setAttribute("enterkeyhint", "search");
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        scrollToResults();
+      }
+    });
+
+    input.addEventListener("search", function () {
+      if ((input.value || "").trim().length > 0) {
+        scrollToResults();
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSearchUX, { once: true });
+  } else {
+    initSearchUX();
+  }
+  setTimeout(initSearchUX, 300);
+})();
+</script>
 </body>
 </html>
