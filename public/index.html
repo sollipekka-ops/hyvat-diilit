@@ -2111,27 +2111,58 @@ body:not(.dark) {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin: 10px 0 12px;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+#hdShareCartImgBtn, #hdClearCartBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 5px 11px !important;
+  min-height: 28px !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(60, 60, 67, 0.12) !important;
+  background: rgba(118, 118, 128, 0.08) !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 0.15s ease, opacity 0.15s ease !important;
 }
 #hdShareCartImgBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 9px 15px;
-  border-radius: 12px;
-  border: none;
-  background: #007AFF;
-  color: #FFFFFF;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+  color: #007AFF !important;
 }
-#hdShareCartImgBtn:active { transform: scale(0.97); }
-#hdShareCartImgBtn:disabled { opacity: 0.6; cursor: wait; }
+#hdClearCartBtn {
+  color: #8E8E93 !important;
+}
+#hdShareCartImgBtn:hover, #hdClearCartBtn:hover {
+  background: rgba(118, 118, 128, 0.14) !important;
+}
+#hdClearCartBtn:hover {
+  color: #FF3B30 !important;
+}
+#hdShareCartImgBtn:active, #hdClearCartBtn:active {
+  opacity: 0.7 !important;
+  transform: none !important;
+}
+#hdShareCartImgBtn:disabled {
+  opacity: 0.5 !important;
+  cursor: wait !important;
+}
+.dark #hdShareCartImgBtn, html.dark #hdShareCartImgBtn,
+.dark #hdClearCartBtn, html.dark #hdClearCartBtn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.dark #hdShareCartImgBtn, html.dark #hdShareCartImgBtn {
+  color: #0A84FF !important;
+}
+.dark #hdClearCartBtn, html.dark #hdClearCartBtn {
+  color: #98989D !important;
+}
 </style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
@@ -6661,7 +6692,7 @@ body:not(.dark) {
     var btn = document.createElement("button");
     btn.id = "hdShareCartImgBtn";
     btn.type = "button";
-    btn.textContent = "📤 Jaa kuvana";
+    btn.textContent = "Jaa kuvana";
     btn.addEventListener("click", function (e) { e.preventDefault(); shareCartAsImage(btn); });
 
     var clearBtn = modal.querySelector("#hdClearCartBtn")
