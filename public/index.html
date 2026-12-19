@@ -2204,7 +2204,7 @@
 
     function renderTaysi() {
       const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
-      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Muut'];
+      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Makeiset', 'Muut'];
 
       document.getElementById('chainFilters').innerHTML = chains
         .map((c) => {
@@ -2239,7 +2239,8 @@
         if (__hdKind !== 'all') {
           const __t = ((d.title || '') + ' ' + (d.category || '')).toLowerCase();
           const __isFoodCat = /^(liha & kala|maito & juusto|hedelmät & vihannekset|hevi|juomat|kuiva-aineet|herkut|kahvi|juusto|maito & rahka)$/i.test((d.category || '').trim());
-          const __isNonFood = (d.chain === 'Sokos') || /käyttötavara|vaatteet/i.test(d.category || '') || (!__isFoodCat && /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi)/i.test(__t));
+          const __isSweets = /(suklaa|konvehti|konvehdit|karkki|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|pastilli|purukumi|fazer|marabou|panda|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|fazerina|julia|vihreät kuulat|marmeladi|tryffeli|praliini|vaahtokarkki)/i.test(__t);
+          const __isNonFood = !__isSweets && ((d.chain === 'Sokos') || /käyttötavara|vaatteet/i.test(d.category || '') || (!__isFoodCat && /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi)/i.test(__t)));
           if (__hdKind === 'food' && __isNonFood) return false;
           if (__hdKind === 'nonfood' && !__isNonFood) return false;
         }
@@ -2253,7 +2254,11 @@
           const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|suihkugeeli|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi|höylä|veitsi|raastin|kahvinkeitin|suodatinpussi|koiranruoka|kissanruoka)/i;
           const isNonFood = deal.chain === 'Sokos' || /käyttötavara|vaatteet/i.test(dc) || nonFoodRe.test(title);
 
+          const sweetsRe = /(suklaa|konvehti|konvehdit|karkki|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|pastilli|purukumi|fazer|marabou|panda|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|fazerina|julia|vihreät kuulat|marmeladi|tryffeli|praliini|vaahtokarkki)/i;
+          const isSweets = sweetsRe.test(title) && !/(shampoo|suihkugeeli|voide|kynttilä|huulipuna|meikki|parfyymi|tuoksu)/i.test(title);
+
           const classify = () => {
+            if (isSweets) return 'Makeiset';
             if (isNonFood) return 'Muut';
 
             // Kahvi (ei värinimiä tai keittimiä)
