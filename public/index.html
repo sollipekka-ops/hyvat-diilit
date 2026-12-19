@@ -4366,23 +4366,55 @@
     if (/(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki|paristo|lamppu|työkalu|kattila|pannu|astia|kosmetiikka|voide|tuoksu)/i.test(t + " " + cat)) return false;
     return true;
   }
+  function dealKey(d) {
+    return String((d && d.id != null) ? d.id : ((d && d.chain ? d.chain : "") + "|" + (d && d.title ? d.title : "")));
+  }
+  function isInCart(d) {
+    var k = dealKey(d);
+    return (typeof state !== "undefined" && Array.isArray(state.cart)) && state.cart.some(function (it) { return dealKey(it) === k; });
+  }
+  function addDealToCart(d) {
+    if (!d) return;
+    if (typeof window.addToCart === "function") {
+      try { window.addToCart(d.id || d); } catch (_) {}
+    }
+    if (typeof state !== "undefined") {
+      if (!Array.isArray(state.cart)) state.cart = [];
+      var k = dealKey(d);
+      if (!state.cart.some(function (it) { return dealKey(it) === k; })) {
+        state.cart.push(Object.assign({ qty: 1 }, d));
+      }
+      try { localStorage.setItem("hd_cart_v1", JSON.stringify(state.cart)); } catch (_) {}
+      if (typeof renderCart === "function") { try { renderCart(); } catch (_) {} }
+      if (typeof updateCartBadge === "function") { try { updateCartBadge(); } catch (_) {} }
+    }
+    if (typeof showToast === "function") {
+      showToast("Lisätty kauppalistaan: " + (d.title || ""));
+    }
+  }
+  function closeModal(modal) {
+    modal.classList.remove("is-open");
+    modal.style.removeProperty("display");
+  }
   function ensureModal() {
     var modal = document.getElementById("hdMealModal");
-        if (modal && modal.parentNode !== document.body) { document.body.appendChild(modal); }
-    if (modal) return modal;
-    modal = document.createElement("div");
-    modal.id = "hdMealModal";
-    modal.className = "hd-modal-backdrop";
-    modal.innerHTML = '<div class="hd-modal-card" style="border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,0.18);">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '<strong id="hdMealModalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;">Top 10</strong>' +
-        '<button type="button" id="hdMealModalClose" class="hd-mini-btn" style="border-radius:999px;padding:4px 10px;">Sulje</button>' +
-      '</div>' +
-      '<div style="font-size:14px;color:#6E6E73;margin-bottom:10px;">Napauta riviä lisätäksesi kauppalistaan</div><div id="hdMealModalBody" style="max-height:68dvh;overflow-y:auto;padding-right:2px;"></div>' +
-    '</div>';
-    document.body.appendChild(modal);
-    modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
-    modal.querySelector("#hdMealModalClose").addEventListener("click", function () { modal.classList.remove("is-open"); });
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "hdMealModal";
+      modal.className = "hd-modal-backdrop";
+      modal.innerHTML = '<div class="hd-modal-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+          '<strong id="hdMealModalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;">Top 10</strong>' +
+          '<button type="button" id="hdMealModalClose" class="hd-mini-btn" style="border-radius:999px;padding:6px 12px;font-size:14px;">Sulje</button>' +
+        '</div>' +
+        '<div style="font-size:14px;color:#6E6E73;margin-bottom:10px;">Napauta riviä lisätäksesi kauppalistaan</div>' +
+        '<div id="hdMealModalBody" style="max-height:68dvh;overflow-y:auto;padding-right:2px;"></div>' +
+      '</div>';
+      document.body.appendChild(modal);
+      modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(modal); });
+      modal.querySelector("#hdMealModalClose").addEventListener("click", function () { closeModal(modal); });
+    }
+    if (modal.parentNode !== document.body) document.body.appendChild(modal);
     return modal;
   }
   function openTop10Modal(mode) {
@@ -4390,117 +4422,108 @@
     var modal = ensureModal();
     var titleEl = document.getElementById("hdMealModalTitle");
     var bodyEl = document.getElementById("hdMealModalBody");
-    var list = [];
-    if (mode === "sokos") {
-      titleEl.textContent = "Sokos · Parhaat tarjoukset Top 10";
-      list = deals.filter(function (d) { return d && d.chain === "Sokos" && parsePrice(d.price) > 0; });
-    } else {
-      titleEl.textContent = "Mitä tänään syötäisiin? · Ruoka Top 10";
-      list = deals.filter(isFoodDeal);
-    }
+    var list = mode === "sokos"
+      ? deals.filter(function (d) { return d && d.chain === "Sokos" && parsePrice(d.price) > 0; })
+      : deals.filter(isFoodDeal);
+    titleEl.textContent = mode === "sokos" ? "Sokos · Parhaat tarjoukset Top 10" : "Mitä tänään syötäisiin? · Ruoka Top 10";
     var top10 = list.slice().sort(function (a, b) { return dealScore(b) - dealScore(a) || parsePrice(a.price) - parsePrice(b.price); }).slice(0, 10);
-    function dealKey(d) { return String((d && d.id != null) ? d.id : ((d && d.chain ? d.chain : "") + "|" + (d && d.title ? d.title : ""))); }
-        function isInCart(d) {
-          var k = dealKey(d);
-          if (typeof state !== "undefined" && Array.isArray(state.cart)) {
-            return state.cart.some(function (it) { return dealKey(it) === k; });
-          }
-          return false;
-        }
-        function addDealToCart(d) {
-          if (!d) return;
-          if (typeof window.addToCart === "function") {
-            try { window.addToCart(d.id || d); } catch (_) {}
-          }
-          if (typeof state !== "undefined") {
-            if (!Array.isArray(state.cart)) state.cart = [];
-            var k = dealKey(d);
-            var exists = state.cart.some(function (it) { return dealKey(it) === k; });
-            if (!exists) {
-              state.cart.push(Object.assign({ qty: 1 }, d));
-            }
-            try { localStorage.setItem("hd_cart_v1", JSON.stringify(state.cart)); } catch (_) {}
-            if (typeof renderCart === "function") { try { renderCart(); } catch (_) {} }
-            if (typeof updateCartBadge === "function") { try { updateCartBadge(); } catch (_) {} }
-          }
-          if (typeof showToast === "function") {
-            showToast("Lisätty kauppalistaan: " + (d.title || ""));
-          }
-        }
-        if (!top10.length) {
-          bodyEl.innerHTML = '<div style="font-size:16px;padding:14px;">Ei tarjouksia saatavilla.</div>';
-        } else {
-          bodyEl.innerHTML = "";
-          top10.forEach(function (d, idx) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "hd-top10-row" + (isInCart(d) ? " is-added" : "");
-            var pct = Number(d.discount_pct || d.discount || 0) || 0;
-            var pctHtml = pct > 0 ? ' <span style="color:#16A34A;font-size:14px;font-weight:700;">-' + Math.round(pct) + '%</span>' : "";
-            var chainSub = d.chain ? '<div class="hd-top10-chain">' + d.chain + '</div>' : "";
-            btn.innerHTML =
-              '<div style="min-width:0;flex:1;">' +
-                '<div class="hd-top10-title">' + (idx + 1) + '. ' + (d.title || "") + '</div>' +
-                chainSub +
-              '</div>' +
-              '<div class="hd-top10-right">' +
-                '<span class="hd-top10-price">' + fmtEuro(d.price) + pctHtml + '</span>' +
-                '<span class="hd-top10-check" aria-hidden="true">✓</span>' +
-              '</div>';
-            btn.addEventListener("click", function () {
-              addDealToCart(d);
-              btn.classList.add("is-added");
-            });
-            bodyEl.appendChild(btn);
-          });
-        }
-        if (modal.parentNode !== document.body) document.body.appendChild(modal);
-        modal.style.setProperty("display", "flex", "important");
-        var card = modal.querySelector(".hd-modal-card");
-        if (card) { card.style.margin = "auto"; card.style.transform = "none"; card.style.position = "relative"; card.style.left = "auto"; card.style.top = "auto"; }
-        modal.classList.add("is-open");
+    bodyEl.innerHTML = "";
+    if (!top10.length) {
+      bodyEl.innerHTML = '<div style="font-size:16px;padding:14px;">Ei tarjouksia saatavilla.</div>';
+    } else {
+      top10.forEach(function (d, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hd-top10-row" + (isInCart(d) ? " is-added" : "");
+        var pct = Number(d.discount_pct || d.discount || 0) || 0;
+        var pctHtml = pct > 0 ? ' <span style="color:#16A34A;font-size:14px;font-weight:700;">-' + Math.round(pct) + '%</span>' : "";
+        var chainSub = d.chain ? '<div class="hd-top10-chain">' + d.chain + '</div>' : "";
+        btn.innerHTML =
+          '<div style="min-width:0;flex:1;">' +
+            '<div class="hd-top10-title">' + (idx + 1) + '. ' + (d.title || "") + '</div>' +
+            chainSub +
+          '</div>' +
+          '<div class="hd-top10-right">' +
+            '<span class="hd-top10-price">' + fmtEuro(d.price) + pctHtml + '</span>' +
+            '<span class="hd-top10-check" aria-hidden="true">✓</span>' +
+          '</div>';
+        btn.addEventListener("click", function () {
+          addDealToCart(d);
+          btn.classList.add("is-added");
+        });
+        bodyEl.appendChild(btn);
+      });
+    }
+    modal.style.setProperty("display", "flex", "important");
+    var card = modal.querySelector(".hd-modal-card");
+    if (card) { card.style.margin = "auto"; card.style.transform = "none"; card.style.position = "relative"; card.style.left = "auto"; card.style.top = "auto"; }
+    modal.classList.add("is-open");
+  }
+  window.hdOpenTop10Modal = openTop10Modal;
+  function isVisible(el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none";
+  }
   function mountAppleActionBar() {
-    var anchor = document.getElementById("fullDealsList") || document.getElementById("starDealsList");
-    if (!anchor || !anchor.parentNode) return;
     var bar = document.getElementById("hdAppleActionBar");
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "hdAppleActionBar";
       bar.className = "hd-apple-actions";
       var foodBtn = document.createElement("button");
-      foodBtn.type = "button";
-      foodBtn.id = "hdBtnFoodTop10";
+      foodBtn.type = "button"; foodBtn.id = "hdBtnFoodTop10";
       foodBtn.className = "hd-apple-pill hd-apple-pill--food is-active";
       foodBtn.textContent = "🍽️ Mitä tänään syötäisiin? · Top 10";
-      foodBtn.addEventListener("click", function () {
-        foodBtn.classList.add("is-active");
-        sokosBtn.classList.remove("is-active");
-        openTop10Modal("food");
-      });
       var sokosBtn = document.createElement("button");
-      sokosBtn.type = "button";
-      sokosBtn.id = "hdBtnSokosTop10";
+      sokosBtn.type = "button"; sokosBtn.id = "hdBtnSokosTop10";
       sokosBtn.className = "hd-apple-pill hd-apple-pill--sokos";
       sokosBtn.textContent = "🛍️ Sokos · Top 10";
+      foodBtn.addEventListener("click", function () {
+        foodBtn.classList.add("is-active"); sokosBtn.classList.remove("is-active");
+        openTop10Modal("food");
+      });
       sokosBtn.addEventListener("click", function () {
-        sokosBtn.classList.add("is-active");
-        foodBtn.classList.remove("is-active");
+        sokosBtn.classList.add("is-active"); foodBtn.classList.remove("is-active");
         openTop10Modal("sokos");
       });
-      bar.appendChild(foodBtn);
-      bar.appendChild(sokosBtn);
-      anchor.parentNode.insertBefore(bar, anchor);
+      bar.appendChild(foodBtn); bar.appendChild(sokosBtn);
+    }
+    var candidates = [
+      document.getElementById("fullDealsList"),
+      document.getElementById("starDealsList"),
+      document.getElementById("viewSimppeli"),
+      document.getElementById("viewTaysi"),
+      document.querySelector("main")
+    ];
+    var target = null;
+    for (var i = 0; i < candidates.length; i++) {
+      if (isVisible(candidates[i])) { target = candidates[i]; break; }
+    }
+    if (target && target.parentNode) {
+      if (bar.parentNode !== target.parentNode || bar.nextSibling !== target) {
+        target.parentNode.insertBefore(bar, target);
+      }
+    } else if (!bar.parentNode && document.body) {
+      document.body.insertBefore(bar, document.body.firstChild);
     }
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      mountAppleActionBar();
-      new MutationObserver(mountAppleActionBar).observe(document.body, { childList: true, subtree: true });
-    }, { once: true });
-  } else {
+  var __hdMountTimer = null;
+  function start() {
     mountAppleActionBar();
-    new MutationObserver(mountAppleActionBar).observe(document.body, { childList: true, subtree: true });
+    var obs = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var t = mutations[i].target;
+        if (!t) continue;
+        if (t.id === "hdAppleActionBar" || t.id === "hdMealModal" || (t.closest && (t.closest("#hdAppleActionBar") || t.closest("#hdMealModal") || t.closest(".hd-unit-price")))) continue;
+        clearTimeout(__hdMountTimer); __hdMountTimer = setTimeout(mountAppleActionBar, 250); break;
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
+  setTimeout(mountAppleActionBar, 400);
+  setTimeout(mountAppleActionBar, 1200);
 })();
 </script>
 <script id="hdProFeaturesScript">
