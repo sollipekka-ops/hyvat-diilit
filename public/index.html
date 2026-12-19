@@ -4406,107 +4406,46 @@
     }
 
     var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var nonFoodRe = /(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki|paristo|lamppu|työkalu)/i;
     var foodDeals = deals.filter(function (d) {
-      if (!d || d.chain === "Sokos" || parsePrice(d.price) <= 0) return false;
+      if (!d || parsePrice(d.price) <= 0) return false;
       var t = String(d.title || "").toLowerCase();
-      return !/(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki)/i.test(t);
+      if (d.chain === "Sokos" && !/(kahvi|tee|suklaa|keksi|makeis|limu|mehu|öljy|mauste|pasta|riisi)/i.test(t)) return false;
+      return !nonFoodRe.test(t);
     });
 
-    function byPriceAsc(a, b) { return parsePrice(a.price) - parsePrice(b.price); }
-    function usedKey(d) { return String(d.id || (d.chain + "|" + d.title)); }
+    var chains = ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"];
+    var byChain = {};
+    foodDeals.forEach(function (d) {
+      var ch = d.chain || "Muu";
+      if (!byChain[ch]) byChain[ch] = [];
+      byChain[ch].push(d);
+    });
 
-    function pickPool(regex, usedSet, fallbackPool) {
-      var hits = foodDeals.filter(function (d) { return regex.test(d.title || ""); }).sort(byPriceAsc);
-      var fresh = hits.filter(function (d) { return !usedSet[usedKey(d)]; });
-      if (fresh.length) return fresh;
-      if (hits.length) return hits;
-      var fb = (fallbackPool || foodDeals).filter(function (d) { return !usedSet[usedKey(d)]; });
-      return fb.length ? fb : foodDeals;
-    }
-
-    var meatPool = foodDeals.filter(function (d) { return /(jauheliha|porsas|nauta|makkara|nakki|filee|suikale|possu|pekoni|liha)/i.test(d.title || ""); }).sort(byPriceAsc);
-    var fishPool = foodDeals.filter(function (d) { return /(lohi|kirjolohi|tonnikala|seiti|kuha|silakka|muikku|katkarapu|kala)/i.test(d.title || ""); }).sort(byPriceAsc);
-    var poultryPool = foodDeals.filter(function (d) { return /(broileri|kana|kalkkuna|siipi|nugetti)/i.test(d.title || ""); }).sort(byPriceAsc);
-    var vegePool = foodDeals.filter(function (d) { return /(tofu|nyhtökaura|härkis|vege|kasvis|soija|seitan|tempeh|falafel|papu|linssi|halloumi)/i.test(d.title || ""); }).sort(byPriceAsc);
-    var sidePool = foodDeals.filter(function (d) { return /(peruna|riisi|pasta|makaroni|nuudeli|tortilla|leipä|ranskalais|salaatti|porkkana|parsakaali|kaali|couscous)/i.test(d.title || ""); }).sort(byPriceAsc);
-    var dessertPool = foodDeals.filter(function (d) { return /(jäätelö|leivos|kakku|suklaa|keksi|pull|munkki|rahka|vanukas|marja|piirakka|donitsi|irtokarkki)/i.test(d.title || ""); }).sort(byPriceAsc);
-
-    // Kootaan enintään 3 kolmen ruokalajin menua (pääruoka: liha/kala/kana + lisuke + jälkiruoka)
-    var mainBuckets = [
-      { label: "Liha", pool: meatPool },
-      { label: "Kala", pool: fishPool },
-      { label: "Kana", pool: poultryPool }
-    ].filter(function (b) { return b.pool.length > 0; });
-
-    // Jos jokin pääruokaryhmä puuttuu, täydennetään muilla ruokatarjouksilla
-    var used = {};
-    var menus = [];
-    var targetMenus = foodDeals.length >= 6 ? 3 : 2;
-
-    function takeFrom(pool, idx) {
-      if (!pool || !pool.length) return null;
-      var unused = pool.filter(function (d) { return !used[usedKey(d)]; });
-      var pick = unused[idx % unused.length] || pool[idx % pool.length];
-      if (pick) used[usedKey(pick)] = true;
-      return pick || null;
-    }
-
-    for (var i = 0; i < 3; i++) {
-      var bucket = mainBuckets[i] || null;
-      var mainDeal = bucket ? takeFrom(bucket.pool, 0) : takeFrom(foodDeals, i);
-      var mainType = bucket ? bucket.label : "Pääruoka";
-      var sideDeal = takeFrom(sidePool.length ? sidePool : foodDeals, i);
-      var dessertDeal = takeFrom(dessertPool.length ? dessertPool : foodDeals, i);
-      if (mainDeal && sideDeal && dessertDeal) {
-        menus.push({
-          title: "Menu " + (menus.length + 1) + " · " + mainType,
-          mainType: mainType,
-          main: mainDeal,
-          side: sideDeal,
-          dessert: dessertDeal
-        });
-      }
-    }
-
-    // Varmista aina vähintään 2 korttia, jos ruokatarjouksia on riittävästi
-    while (menus.length < 2 && foodDeals.length >= 2) {
-      var mA = takeFrom(foodDeals, menus.length);
-      var mB = takeFrom(sidePool.length ? sidePool : foodDeals, menus.length + 1);
-      var mC = takeFrom(dessertPool.length ? dessertPool : foodDeals, menus.length + 2);
-      if (!mA || !mB || !mC) break;
-      menus.push({ title: "Menu " + (menus.length + 1), mainType: "Pääruoka", main: mA, side: mB, dessert: mC });
-    }
-    if (menus.length > targetMenus) menus = menus.slice(0, targetMenus);
-
-    var vegeHint = vegePool.length ? vegePool[0] : null;
+    var orderedChains = chains.filter(function (c) { return byChain[c] && byChain[c].length > 0; });
+    Object.keys(byChain).forEach(function (c) {
+      if (orderedChains.indexOf(c) === -1 && byChain[c].length > 0) orderedChains.push(c);
+    });
 
     function fmtP(d) { return parsePrice(d.price).toFixed(2).replace(".", ",") + " €"; }
-    function line(lbl, d) {
-      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:5px;">' +
-        '<span><strong>' + lbl + ':</strong> ' + (d.chain ? d.chain + ": " : "") + (d.title || "") + '</span>' +
-        '<span style="white-space:nowrap;font-weight:600;">' + fmtP(d) + '</span>' +
-      '</div>';
-    }
 
-    var cardsHtml = menus.map(function (m) {
-      var sum = parsePrice(m.main.price) + parsePrice(m.side.price) + parsePrice(m.dessert.price);
+    var cardsHtml = orderedChains.map(function (ch) {
+      var top5 = byChain[ch].slice().sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); }).slice(0, 5);
+      var rows = top5.map(function (d, idx) {
+        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-top:5px;">' +
+          '<span>' + (idx + 1) + '. ' + (d.title || "") + '</span>' +
+          '<span style="white-space:nowrap;font-weight:600;">' + fmtP(d) + '</span>' +
+        '</div>';
+      }).join("");
       return '<div class="hd-meal-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<strong style="font-size:13.5px;">🍽️ ' + m.title + '</strong>' +
-          '<span style="font-size:12.5px;font-weight:700;color:#10b981;">Yht. ~' + sum.toFixed(2).replace(".", ",") + ' €</span>' +
-        '</div>' +
-        line("Pääruoka (" + m.mainType + ")", m.main) +
-        line("Lisuke", m.side) +
-        line("Jälkiruoka", m.dessert) +
-      '</div>';
+          '<strong style="font-size:13.5px;">' + ch + '</strong>' +
+          '<span style="font-size:11.5px;opacity:0.75;">' + top5.length + ' halvinta</span>' +
+        '</div>' + rows + '</div>';
     }).join("");
 
-    var vegeBanner = vegeHint
-      ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.08);font-size:12px;">🌱 <strong>Vege-vaihtoehto tarjouksista:</strong> ' + (vegeHint.chain ? vegeHint.chain + ": " : "") + vegeHint.title + ' (' + fmtP(vegeHint) + ')</div>'
-      : "";
-
     var body = document.getElementById("hdMealModalBody");
-    body.innerHTML = (cardsHtml || '<div class="hd-meal-card">Ei tarjouksia menun muodostamiseen.</div>') + vegeBanner;
+    body.innerHTML = cardsHtml || '<div class="hd-meal-card">Ei ruokatarjouksia saatavilla.</div>';
     modal.classList.add("is-open");
   }
 
