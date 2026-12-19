@@ -1532,11 +1532,108 @@
 }
 </style>
 <style id="hdSafeTop10PriceStyle">
-#hdMealModal .hd-top10-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; }
-#hdMealModal .hd-top10-left { min-width: 0 !important; flex: 1 1 auto !important; }
-#hdMealModal .hd-top10-right { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-shrink: 0 !important; white-space: nowrap !important; }
-#hdMealModal .hd-top10-price { font-weight: 700 !important; color: #1C1C1E !important; white-space: nowrap !important; }
-#hdMealModal .hd-top10-pct { display: inline-flex !important; align-items: center !important; padding: 2px 6px !important; border-radius: 999px !important; font-size: 11px !important; font-weight: 700 !important; color: #15803D !important; background: rgba(22, 163, 74, 0.16) !important; white-space: nowrap !important; }
+#hdMealModal.hd-modal-backdrop.is-open {
+  padding: 10px !important;
+}
+#hdMealModal .hd-modal-card {
+  max-width: 480px !important;
+  height: auto !important;
+  max-height: 92dvh !important;
+  padding: 12px 12px !important;
+  border-radius: 18px !important;
+}
+#hdMealModalTitle {
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+}
+#hdTop10Subtitle {
+  font-size: 12px !important;
+  margin-bottom: 6px !important;
+}
+#hdMealModalBody {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  overflow-y: auto !important;
+}
+#hdMealModal .hd-top10-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  border-radius: 11px !important;
+  min-height: 36px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#hdMealModal .hd-top10-left {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+#hdMealModal .hd-top10-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+}
+#hdMealModal .hd-top10-chain {
+  display: none !important;
+}
+#hdMealModal .hd-top10-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 5px !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+#hdMealModal .hd-top10-price {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1C1C1E !important;
+  white-space: nowrap !important;
+}
+.dark #hdMealModal .hd-top10-price {
+  color: #F5F5F7 !important;
+}
+#hdMealModal .hd-top10-pct {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 7px !important;
+  border-radius: 9999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #15803D !important;
+  background: rgba(52, 199, 89, 0.16) !important;
+  white-space: nowrap !important;
+}
+.dark #hdMealModal .hd-top10-pct {
+  color: #4ADE80 !important;
+  background: rgba(52, 199, 89, 0.22) !important;
+}
+#hdMealModal .hd-top10-check {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 12px !important;
+  flex-shrink: 0 !important;
+}
+@media (max-width: 640px) {
+  #hdMealModal .hd-modal-card { padding: 10px 10px !important; max-height: 94dvh !important; }
+  #hdMealModalBody { gap: 4px !important; }
+  #hdMealModal .hd-top10-row { padding: 6px 8px !important; min-height: 32px !important; gap: 6px !important; }
+  #hdMealModal .hd-top10-title { font-size: 12.5px !important; }
+  #hdMealModal .hd-top10-price { font-size: 12.5px !important; }
+  #hdMealModal .hd-top10-pct { font-size: 10.5px !important; padding: 1.5px 6px !important; }
+  #hdMealModal .hd-top10-check { width: 18px !important; height: 18px !important; font-size: 11px !important; }
+}
 </style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
