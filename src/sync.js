@@ -126,7 +126,7 @@ async function fetchKimbinoImages(slug, label) {
   if (!listRes.ok) return [];
   const listHtml = await listRes.text();
   const re = new RegExp("(?:https?:\\/\\/www\\.kimbino\\.fi)?(\\/" + slug + "\\/" + slug + "-[^\"'#?]+)", "gi");
-  const flyerPaths = [...new Set([...listHtml.matchAll(re)].map((m) => m[1]))].slice(0, 3);
+  const flyerPaths = [...new Set([...listHtml.matchAll(re)].map((m) => m[1]))].slice(0, 4);
 
   const imgUrls = [];
   for (const fp of flyerPaths) {
@@ -140,7 +140,7 @@ async function fetchKimbinoImages(slug, label) {
     const matches = [...fHtml.matchAll(/https?:\/\/eu\.kimbicdn\.com\/thumbor\/[^"'\s>]+\/0x0\/[^"'\s>]+\.(?:jpg|jpeg|webp|png)/gi)]
       .map((m) => m[0]);
     for (const u of [...new Set(matches)]) {
-      if (!imgUrls.includes(u) && imgUrls.length < 6) imgUrls.push(u);
+      if (!imgUrls.includes(u) && imgUrls.length < 20) imgUrls.push(u);
     }
   }
 
