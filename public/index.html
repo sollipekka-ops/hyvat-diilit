@@ -4671,7 +4671,7 @@
     var stores = {};
     var chains = ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"];
 
-    // 1. Jos sisäinen state on saatavilla, lue siitä
+    // 1. Ensisijaisesti suoraan state.cart + state.deals -datasta
     if (typeof state !== "undefined" && Array.isArray(state.cart) && state.cart.length > 0 && Array.isArray(state.deals) && state.deals.length > 0) {
       var byId = {};
       state.deals.forEach(function (d) { if (d && d.id != null) byId[String(d.id)] = d; });
@@ -4683,43 +4683,23 @@
         stores[ch].total += parsePrice(d && d.price);
       });
     } else {
-      // 2. Muuten lue suoraan ostoslistan piirretyistä kaupparyhmistä
+      // 2. Varalla suoraan ostoslistan piirretyistä kaupparyhmistä (checkboxit + otsikkosumma)
       Array.prototype.forEach.call(cartList.children, function (groupEl) {
-        if (!groupEl || groupEl.nodeType !== 1) return;
+        if (!groupEl || groupEl.nodeType !== 1 || groupEl.id === "hdCartStoreCompare") return;
         var txt = (groupEl.innerText || groupEl.textContent || "").trim();
         if (!txt) return;
         var foundChain = chains.find(function (c) { return txt.toLowerCase().indexOf(c.toLowerCase()) !== -1; });
         if (!foundChain) return;
 
-        // Etsi yksittäiset tuoterivit ryhmän sisältä
-        var rows = groupEl.querySelectorAll("label, li, [data-deal-id], .cart-item");
-        var itemCount = 0;
-        var groupTotal = 0;
+        var cbs = groupEl.querySelectorAll("input[type=\"checkbox\"]");
+        var itemCount = cbs.length;
+        var firstLine = txt.split(/\n/)[0] || txt;
+        var headerPriceMatch = firstLine.match(/(\d+[.,]\d{2})\s*€/) || txt.match(/(\d+[.,]\d{2})\s*€/);
+        var groupTotal = headerPriceMatch ? parsePrice(headerPriceMatch[1]) : 0;
 
-        if (rows.length > 0) {
-          rows.forEach(function (row) {
-            var clone = row.cloneNode(true);
-            clone.querySelectorAll(".line-through, del, s").forEach(function (el) { el.remove(); });
-            var rTxt = (clone.textContent || "").trim();
-            var pm = rTxt.match(/(\d+[.,]\d{2})\s*€/);
-            if (pm) {
-              itemCount += 1;
-              groupTotal += parsePrice(pm[1]);
-            }
-          });
-        }
-
-        if (itemCount === 0) {
-          var cloneG = groupEl.cloneNode(true);
-          cloneG.querySelectorAll(".line-through, del, s").forEach(function (el) { el.remove(); });
-          var allPrices = (cloneG.textContent || "").match(/\d+[.,]\d{2}\s*€/g) || [];
-          itemCount = allPrices.length;
-          allPrices.forEach(function (p) { groupTotal += parsePrice(p); });
-        }
-
-        if (itemCount > 0) {
+        if (itemCount > 0 || groupTotal > 0) {
           if (!stores[foundChain]) stores[foundChain] = { count: 0, total: 0 };
-          stores[foundChain].count += itemCount;
+          stores[foundChain].count += Math.max(itemCount, 1);
           stores[foundChain].total += groupTotal;
         }
       });
@@ -4737,7 +4717,12 @@
     if (!box) {
       box = document.createElement("div");
       box.id = "hdCartStoreCompare";
-      cartList.parentNode.insertBefore(box, cartList);
+      var summaryBar = document.getElementById("hdCartSummaryBar");
+      if (summaryBar && summaryBar.parentNode === cartList.parentNode && summaryBar.nextSibling) {
+        cartList.parentNode.insertBefore(box, summaryBar.nextSibling);
+      } else {
+        cartList.parentNode.insertBefore(box, cartList);
+      }
     }
     box.style.display = "block";
     var best = ranked[0];
@@ -4752,8 +4737,8 @@
   function schedulePro() {
     clearTimeout(proTimer);
     proTimer = setTimeout(function () {
-      enhanceProCards();
-      updateCartStoreCompare();
+      try { enhanceProCards(); } catch (e) {}
+      try { updateCartStoreCompare(); } catch (e) {}
     }, 110);
   }
 
@@ -4761,6 +4746,12 @@
     schedulePro();
     var obs = new MutationObserver(schedulePro);
     obs.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#openCartBtn, [data-nav=\"cart\"], #clearCartBtn, #hdClearCartBtn")) {
+        setTimeout(function () { try { updateCartStoreCompare(); } catch (err) {} }, 120);
+        setTimeout(function () { try { updateCartStoreCompare(); } catch (err) {} }, 350);
+      }
+    });
   }
 
   if (document.readyState === "loading") {
