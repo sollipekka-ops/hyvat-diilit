@@ -3486,10 +3486,12 @@
   }
 
   function applyFilter() {
-    ensureSegmentBar();
-    ensureExtraToggle();
     ensureBottomNav();
     syncCartBadge();
+    var oldBar = document.getElementById('hdSegmentBar');
+    if (oldBar) oldBar.remove();
+    document.querySelectorAll('.hd-seg-hidden').forEach(function (el) { el.classList.remove('hd-seg-hidden'); });
+    return;
 
     var bar = document.getElementById("hdSegmentBar");
     if (bar) {
