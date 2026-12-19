@@ -1414,6 +1414,99 @@
 <style id="hdTop10BarVisibilityStyle">
 #hdAppleActionBar, #hdAppleActionBar.hidden { display: flex !important; visibility: visible !important; opacity: 1 !important; }
 </style>
+<style id="hdAppleCompactStyle">
+.hd-apple-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 8px 0 10px;
+}
+.hd-apple-pill {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  min-height: 36px !important;
+  padding: 7px 13px !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(60, 60, 67, 0.22) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #1C1C1E !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.01em !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  cursor: pointer;
+}
+.hd-apple-pill:hover { background: #F5F5F7 !important; }
+.hd-apple-pill--food.is-active {
+  border-color: rgba(0, 122, 255, 0.55) !important;
+  background: rgba(0, 122, 255, 0.08) !important;
+  color: #0066CC !important;
+}
+.hd-apple-pill--sokos.is-active {
+  border-color: rgba(196, 5, 16, 0.45) !important;
+  background: rgba(196, 5, 16, 0.07) !important;
+  color: #B4040E !important;
+}
+</style>
+<style id="hdTop10SingleScreenStyle">
+#hdMealModal.hd-modal-backdrop.is-open {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 8px !important;
+}
+#hdMealModal .hd-modal-card {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 560px !important;
+  height: min(96dvh, 760px) !important;
+  max-height: 96dvh !important;
+  padding: 12px 14px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+#hdMealModalBody {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  display: grid !important;
+  grid-template-rows: repeat(10, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+#hdMealModal .hd-top10-row {
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  border-radius: 10px !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+}
+#hdMealModal .hd-top10-title {
+  font-size: clamp(11.5px, 3.1vw, 14px) !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#hdMealModal .hd-top10-chain { display: none !important; }
+#hdMealModal .hd-top10-price {
+  font-size: clamp(11.5px, 3.1vw, 14px) !important;
+  line-height: 1.1 !important;
+}
+#hdMealModal .hd-top10-check {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 12px !important;
+}
+@media (max-width: 640px) {
+  #hdMealModal .hd-modal-card { height: 97dvh !important; padding: 10px 10px !important; }
+  #hdMealModalBody { gap: 3px !important; }
+  #hdMealModal .hd-top10-row { padding: 2px 8px !important; border-radius: 9px !important; }
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4374,6 +4467,7 @@
     return (typeof state !== "undefined" && Array.isArray(state.cart)) && state.cart.some(function (it) { return dealKey(it) === k; });
   }
   function addDealToCart(d) {
+    if (typeof window.hdSyncDealToShoppingList === "function") window.hdSyncDealToShoppingList(d);
     if (!d) return;
     if (typeof window.addToCart === "function") {
       try { window.addToCart(d.id || d); } catch (_) {}
@@ -4952,6 +5046,80 @@
     scheduleNav();
     new MutationObserver(scheduleNav).observe(document.body, { childList: true, subtree: true });
   }
+})();
+</script>
+<script id="hdCartSyncScript">
+/* hd-cart-sync-v2 */
+(function () {
+  function normTitle(t) { return String(t || "").trim().toLowerCase(); }
+  function getCartKeys() {
+    var keys = ["hd_cart_v1", "hyvat_diilit_cart", "cart", "shoppingList", "shopping_list"];
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (/cart|list|basket|ostos|kauppa/i.test(k) && keys.indexOf(k) === -1) keys.push(k);
+      });
+    } catch (_) {}
+    return keys;
+  }
+  function readStoredCart() {
+    var keys = getCartKeys();
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var raw = localStorage.getItem(keys[i]);
+        if (!raw) continue;
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return { key: keys[i], items: parsed };
+        if (parsed && Array.isArray(parsed.items)) return { key: keys[i], items: parsed.items };
+      } catch (_) {}
+    }
+    return { key: "hd_cart_v1", items: [] };
+  }
+  window.hdSyncDealToShoppingList = function (d) {
+    if (!d) return;
+    var stored = readStoredCart();
+    var items = stored.items.slice();
+    var tNorm = normTitle(d.title);
+    var idVal = d.id != null ? String(d.id) : "";
+    var idx = items.findIndex(function (it) {
+      if (!it) return false;
+      if (idVal && it.id != null && String(it.id) === idVal) return true;
+      return tNorm && normTitle(it.title || it.name) === tNorm;
+    });
+    var priceNum = Number(String(d.price || 0).replace(",", ".").match(/\d+(?:\.\d+)?/)?.[0] || 0);
+    if (idx >= 0) {
+      items[idx] = Object.assign({}, items[idx], { qty: (Number(items[idx].qty) || 1) + 1 });
+    } else {
+      items.push({
+        id: d.id != null ? d.id : (String(d.chain || "") + "-" + String(d.title || "")),
+        title: d.title || "Tarjous",
+        name: d.title || "Tarjous",
+        chain: d.chain || "",
+        price: priceNum,
+        qty: 1
+      });
+    }
+    if (typeof state !== "undefined") state.cart = items.slice();
+    try {
+      localStorage.setItem("hd_cart_v1", JSON.stringify(items));
+      if (stored.key && stored.key !== "hd_cart_v1") {
+        var prevRaw = localStorage.getItem(stored.key);
+        try {
+          var prevObj = JSON.parse(prevRaw || "null");
+          if (prevObj && !Array.isArray(prevObj) && Array.isArray(prevObj.items)) {
+            prevObj.items = items;
+            localStorage.setItem(stored.key, JSON.stringify(prevObj));
+          } else {
+            localStorage.setItem(stored.key, JSON.stringify(items));
+          }
+        } catch (_) { localStorage.setItem(stored.key, JSON.stringify(items)); }
+      }
+    } catch (_) {}
+    ["renderCart", "renderCartDrawer", "updateCartUI", "updateCartBadge", "renderShoppingList", "renderList"].forEach(function (fn) {
+      if (typeof window[fn] === "function") { try { window[fn](); } catch (_) {} }
+    });
+    try { window.dispatchEvent(new CustomEvent("hd_cart_updated", { detail: { items: items } })); } catch (_) {}
+    return items.length;
+  };
 })();
 </script>
 </body>
