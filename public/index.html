@@ -1520,6 +1520,17 @@
   #hdMealModal .hd-top10-check { width: 19px !important; height: 19px !important; font-size: 11.5px !important; }
 }
 </style>
+<style id="hdTop10PctHardFix">
+#hdMealModal .hd-top10-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; overflow: visible !important; }
+#hdMealModal .hd-top10-left { min-width: 0 !important; flex: 1 1 auto !important; overflow: hidden !important; }
+#hdMealModal .hd-top10-right { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex: 0 0 auto !important; flex-shrink: 0 !important; visibility: visible !important; opacity: 1 !important; }
+#hdMealModal .hd-top10-price { display: inline-block !important; visibility: visible !important; opacity: 1 !important; font-weight: 700 !important; color: #1C1C1E !important; white-space: nowrap !important; }
+#hdMealModal .hd-top10-pct { display: inline-flex !important; align-items: center !important; visibility: visible !important; opacity: 1 !important; padding: 2px 6px !important; border-radius: 999px !important; font-size: 11px !important; font-weight: 700 !important; color: #15803D !important; background: rgba(22, 163, 74, 0.16) !important; white-space: nowrap !important; }
+@media (max-width: 640px) {
+  #hdMealModal .hd-top10-pct { font-size: 10.5px !important; padding: 1px 5px !important; }
+  #hdMealModal .hd-top10-price { font-size: 12px !important; }
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4543,11 +4554,7 @@
               btn.type = "button";
               btn.className = "hd-top10-row" + (isInCart(d) ? " is-added" : "");
               var priceNum = parsePrice(d.price);
-              var pct = Number(d.discount_pct || d.discount || d.discountPercent || 0) || 0;
-              var oldP = parsePrice(d.old_price || d.normal_price || d.original_price || d.was_price || d.compare_at_price);
-              if (pct <= 0 && oldP > priceNum && priceNum > 0) {
-                pct = ((oldP - priceNum) / oldP) * 100;
-              }
+              var pct = (typeof window.hdComputeDiscountPct === "function") ? window.hdComputeDiscountPct(d) : (Number(d.discount_pct || d.discount || 0) || 0);
               var pctHtml = pct > 0 ? '<span class="hd-top10-pct">-' + Math.round(pct) + '%</span>' : "";
               var chainSub = d.chain ? '<div class="hd-top10-chain">' + d.chain + '</div>' : "";
               btn.innerHTML =
@@ -5069,108 +5076,113 @@
 })();
 </script>
 <script id="hdCartSyncScript">
-/* hd-cart-sync-senior-v4 */
+/* hd-cart-sync-proper-v5 */
 (function () {
-  function normTitle(t) { return String(t || "").trim().toLowerCase(); }
-  function parseNum(v) {
+  function norm(v) { return String(v || "").trim().toLowerCase(); }
+  function num(v) {
     if (typeof v === "number") return isFinite(v) ? v : 0;
     var m = String(v || "").replace(",", ".").match(/(\d+(?:\.\d+)?)/);
     return m ? parseFloat(m[1]) : 0;
   }
-  function getCartKeys() {
-    var keys = ["hd_cart_v1", "hyvat_diilit_cart", "cart", "shoppingList", "shopping_list"];
+  function computePct(d) {
+    var p = num(d && d.price);
+    var pct = num(d && (d.discount_pct || d.discount || d.discountPercent || d.savings_pct));
+    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || d.compare_at_price));
+    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
+    if (pct <= 0) {
+      var m = String((d && d.badge) || (d && d.discount_text) || (d && d.title) || "").match(/-?\s*(\d{1,2})\s*%/);
+      if (m) pct = parseFloat(m[1]);
+    }
+    return pct > 0 && pct < 95 ? Math.round(pct) : 0;
+  }
+  window.hdComputeDiscountPct = computePct;
+
+  function findCartStorageKeys() {
+    var keys = ["hd_cart_v1", "hyvat_diilit_cart", "cart"];
     try {
       Object.keys(localStorage).forEach(function (k) {
-        if (/cart|list|basket|ostos|kauppa/i.test(k) && keys.indexOf(k) === -1) keys.push(k);
+        if (/(cart|basket|ostos|list)/i.test(k) && !/gps|theme|dismiss|hide/i.test(k) && keys.indexOf(k) === -1) {
+          keys.push(k);
+        }
       });
     } catch (_) {}
     return keys;
   }
-  function readStoredCart() {
-    var keys = getCartKeys();
+
+  function readBestCart() {
+    if (typeof state !== "undefined" && state && Array.isArray(state.cart) && state.cart.length) {
+      return state.cart.slice();
+    }
+    var keys = findCartStorageKeys();
     for (var i = 0; i < keys.length; i++) {
       try {
         var raw = localStorage.getItem(keys[i]);
         if (!raw) continue;
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return { key: keys[i], items: parsed };
-        if (parsed && Array.isArray(parsed.items)) return { key: keys[i], items: parsed.items };
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && Array.isArray(parsed.items)) return parsed.items;
       } catch (_) {}
     }
-    return { key: "hd_cart_v1", items: [] };
+    return [];
   }
-  function writeAllCarts(items) {
-    try {
-      localStorage.setItem("hd_cart_v1", JSON.stringify(items));
-      getCartKeys().forEach(function (key) {
-        if (key === "hd_cart_v1") return;
-        var raw = localStorage.getItem(key);
-        if (raw === null) return;
-        try {
-          var parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) localStorage.setItem(key, JSON.stringify(items));
-          else if (parsed && Array.isArray(parsed.items)) { parsed.items = items; localStorage.setItem(key, JSON.stringify(parsed)); }
-        } catch (_) {}
-      });
-    } catch (_) {}
-  }
-  function syncStateCart(items) {
-    if (typeof state === "undefined" || !state) return;
-    state.cart = items.slice();
-    ["shoppingList", "shopping_list", "list", "items"].forEach(function (prop) {
-      if (Array.isArray(state[prop])) state[prop] = items.slice();
+
+  function triggerAllCartRenders(items) {
+    var fns = [
+      "renderCart", "renderCartDrawer", "renderShoppingList", "renderList",
+      "updateCartUI", "updateCartBadge", "renderCartComparison", "renderComparison", "updateComparison"
+    ];
+    fns.forEach(function (name) {
+      if (typeof window[name] === "function") {
+        try { window[name](items); } catch (_) { try { window[name](); } catch (_) {} }
+      }
     });
+    try { window.dispatchEvent(new CustomEvent("hd_cart_updated", { detail: { items: items } })); } catch (_) {}
+    try { window.dispatchEvent(new StorageEvent("storage", { key: "hd_cart_v1", newValue: JSON.stringify(items) })); } catch (_) {}
   }
-  function renderRealCartDom(items) {
-    var totalQty = items.reduce(function (sum, it) { return sum + (Number(it && it.qty) || 1); }, 0);
-    ["cartCount", "cartBadge", "hdCartCount", "shoppingListCount"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = String(totalQty);
-    });
-    var listEl = document.getElementById("cartList") || document.getElementById("shoppingList") || document.getElementById("cartItems");
-    if (listEl) {
-      listEl.innerHTML = items.map(function (it) {
-        var q = Number(it.qty) || 1;
-        var lineTotal = (parseNum(it.price) * q).toFixed(2).replace(".", ",") + " €";
-        var ch = it.chain ? " · " + it.chain : "";
-        return '<div class="hd-cart-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,0.06);font-size:13.5px;">' +
-          '<div><strong>' + (it.title || it.name || "") + '</strong><div style="font-size:11.5px;opacity:0.7;">' + q + ' kpl' + ch + '</div></div>' +
-          '<strong>' + lineTotal + '</strong>' +
-        '</div>';
-      }).join("");
-    }
-  }
+
   window.hdSyncDealToShoppingList = function (d) {
     if (!d) return 0;
-    var stored = readStoredCart();
-    var items = stored.items.slice();
-    var tNorm = normTitle(d.title || d.name);
+    var items = readBestCart().slice();
     var idVal = d.id != null ? String(d.id) : "";
+    var titleNorm = norm(d.title || d.name);
     var idx = items.findIndex(function (it) {
       if (!it) return false;
       if (idVal && it.id != null && String(it.id) === idVal) return true;
-      return tNorm && normTitle(it.title || it.name) === tNorm;
+      return titleNorm && norm(it.title || it.name) === titleNorm;
     });
-    var priceNum = parseNum(d.price);
+    var priceNum = num(d.price);
     if (idx >= 0) {
       items[idx] = Object.assign({}, items[idx], { qty: (Number(items[idx].qty) || 1) + 1 });
     } else {
-      items.push({
+      items.push(Object.assign({}, d, {
         id: d.id != null ? d.id : (String(d.chain || "") + "-" + String(d.title || "")),
-        title: d.title || "Tarjous",
-        name: d.title || "Tarjous",
+        title: d.title || d.name || "Tarjous",
+        name: d.title || d.name || "Tarjous",
         chain: d.chain || "",
         price: priceNum,
         qty: 1
-      });
+      }));
     }
-    syncStateCart(items);
-    writeAllCarts(items);
-    renderRealCartDom(items);
-    ["renderCart", "renderCartDrawer", "updateCartUI", "updateCartBadge", "renderShoppingList", "renderList", "renderCartComparison"].forEach(function (fn) {
-      if (typeof window[fn] === "function") { try { window[fn](); } catch (_) {} }
-    });
-    try { window.dispatchEvent(new CustomEvent("hd_cart_updated", { detail: { items: items } })); } catch (_) {}
+    if (typeof state !== "undefined" && state) {
+      state.cart = items.slice();
+      if (typeof state.save === "function") { try { state.save(); } catch (_) {} }
+    }
+    try {
+      var serialized = JSON.stringify(items);
+      localStorage.setItem("hd_cart_v1", serialized);
+      findCartStorageKeys().forEach(function (k) {
+        if (k === "hd_cart_v1") return;
+        var raw = localStorage.getItem(k);
+        if (raw === null) return;
+        try {
+          var p = JSON.parse(raw);
+          if (Array.isArray(p)) localStorage.setItem(k, serialized);
+          else if (p && Array.isArray(p.items)) { p.items = items; localStorage.setItem(k, JSON.stringify(p)); }
+        } catch (_) {}
+      });
+    } catch (_) {}
+    triggerAllCartRenders(items);
+    setTimeout(function () { triggerAllCartRenders(items); }, 60);
     return items.length;
   };
 })();
