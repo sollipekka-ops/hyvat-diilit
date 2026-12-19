@@ -1531,6 +1531,13 @@
   #hdMealModal .hd-top10-price { font-size: 12px !important; }
 }
 </style>
+<style id="hdSafeTop10PriceStyle">
+#hdMealModal .hd-top10-row { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; }
+#hdMealModal .hd-top10-left { min-width: 0 !important; flex: 1 1 auto !important; }
+#hdMealModal .hd-top10-right { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-shrink: 0 !important; white-space: nowrap !important; }
+#hdMealModal .hd-top10-price { font-weight: 700 !important; color: #1C1C1E !important; white-space: nowrap !important; }
+#hdMealModal .hd-top10-pct { display: inline-flex !important; align-items: center !important; padding: 2px 6px !important; border-radius: 999px !important; font-size: 11px !important; font-weight: 700 !important; color: #15803D !important; background: rgba(22, 163, 74, 0.16) !important; white-space: nowrap !important; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -5185,6 +5192,108 @@
     setTimeout(function () { triggerAllCartRenders(items); }, 60);
     return items.length;
   };
+})();
+</script>
+<script id="hdSafeTop10Bridge">
+(function () {
+  function num(v) {
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    var m = String(v == null ? "" : v).replace(",", ".").match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function resolveDeal(d) {
+    if (!d) return null;
+    if (typeof state !== "undefined" && state && Array.isArray(state.deals)) {
+      var hit = state.deals.find(function (x) { return x && d.id != null && x.id === d.id; });
+      if (hit) return Object.assign({}, hit, d);
+    }
+    return d;
+  }
+  function formatPrice(d) {
+    var p = num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
+    return p > 0 ? (p.toFixed(2).replace(".", ",") + " €") : "";
+  }
+  function formatPct(d) {
+    var p = num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
+    var pct = num(d && (d.discount_pct != null ? d.discount_pct : (d.discount || (d.raw && d.raw.discount_pct))));
+    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || (d.raw && d.raw.old_price)));
+    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
+    return (pct > 0 && pct < 95) ? ("-" + Math.round(pct) + "%") : "";
+  }
+  function getCartKey() {
+    return (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_cart_v1";
+  }
+  function readExactCart() {
+    if (typeof state !== "undefined" && state && Array.isArray(state.cart)) return state.cart.slice();
+    try {
+      var raw = localStorage.getItem(getCartKey());
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) { return []; }
+  }
+  function writeExactCart(cart) {
+    if (typeof state !== "undefined" && state) state.cart = cart.slice();
+    try { localStorage.setItem(getCartKey(), JSON.stringify(cart)); } catch (_) {}
+  }
+  function syncTop10Rows() {
+    var body = document.getElementById("hdMealModalBody");
+    if (!body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
+    var rows = body.querySelectorAll(".hd-top10-row");
+    var cart = readExactCart();
+    rows.forEach(function (row) {
+      var titleEl = row.querySelector(".hd-top10-title");
+      if (!titleEl) return;
+      var cleanTitle = titleEl.textContent.replace(/^\s*\d+\.\s*/, "").trim().toLowerCase();
+      var deal = state.deals.find(function (d) {
+        return d && String(d.title || "").trim().toLowerCase() === cleanTitle;
+      });
+      if (!deal) return;
+      var full = resolveDeal(deal);
+      var right = row.querySelector(".hd-top10-right");
+      if (!right) return;
+      var priceText = formatPrice(full);
+      var pctText = formatPct(full);
+      var priceEl = right.querySelector(".hd-top10-price");
+      if (priceEl && priceText) priceEl.textContent = priceText;
+      var pctEl = right.querySelector(".hd-top10-pct");
+      if (pctText) {
+        if (!pctEl) {
+          pctEl = document.createElement("span");
+          pctEl.className = "hd-top10-pct";
+          var chk = right.querySelector(".hd-top10-check");
+          right.insertBefore(pctEl, chk || null);
+        }
+        pctEl.textContent = pctText;
+      }
+      var inCart = cart.some(function (it) { return it && String(it.id) === String(full.id); });
+      row.classList.toggle("is-added", inCart);
+      if (!row.__hdExactBound) {
+        row.__hdExactBound = true;
+        row.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          var cur = readExactCart();
+          var idx = cur.findIndex(function (it) { return it && String(it.id) === String(full.id); });
+          var added = false;
+          if (idx >= 0) { cur.splice(idx, 1); added = false; }
+          else { cur.push({ id: full.id, checked: false }); added = true; }
+          writeExactCart(cur);
+          row.classList.toggle("is-added", added);
+          if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
+          if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
+          if (typeof showToast === "function") {
+            showToast(added ? ("Lisätty kauppalistaan: " + full.title) : ("Poistettu kauppalistasta: " + full.title));
+          }
+        }, true);
+      }
+    });
+  }
+  var obs = new MutationObserver(function () {
+    var modal = document.getElementById("hdMealModal");
+    if (modal && modal.classList.contains("is-open")) syncTop10Rows();
+  });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", function () { setTimeout(syncTop10Rows, 30); });
 })();
 </script>
 </body>
