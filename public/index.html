@@ -5591,6 +5591,8 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
 <script id="hdDealCardActionsScript">
 (function () {
   var HIDDEN_KEY = "hd_hidden_deals_v1";
+  var ACTION_VER = "6";
+  var isEnhancing = false;
   function getHiddenIds() {
     try {
       var raw = localStorage.getItem(HIDDEN_KEY);
@@ -5612,15 +5614,17 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
   }
   function buildStoreUrl(deal) {
     var direct = deal && (deal.product_url || deal.offer_url || deal.url || deal.link || deal.source_url || (deal.raw && (deal.raw.product_url || deal.raw.offer_url || deal.raw.url || deal.raw.link)));
-    if (direct && /^https?:\/\//i.test(String(direct).trim()) && !/sokos\.fi/i.test(String(direct))) return String(direct).trim();
+    var chain = String((deal && deal.chain) || "").toLowerCase();
+    if (direct && /^https?:\/\//i.test(String(direct).trim()) && chain.indexOf("sokos") === -1 && !/sokos\.fi/i.test(String(direct))) {
+      return String(direct).trim();
+    }
     var q = cleanProductQuery(deal && (deal.title || deal.name));
     var enc = encodeURIComponent(q || (deal && deal.title) || "");
-    var chain = String((deal && deal.chain) || "").toLowerCase();
     if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/haku?search=" + enc;
     if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
     if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
     if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/q/search?q=" + enc;
-    if (chain.indexOf("sokos") !== -1) return "https://www.google.com/search?q=site%3Asokos.fi+" + enc;
+    if (chain.indexOf("sokos") !== -1) return "https://www.google.com/search?q=" + encodeURIComponent("site:sokos.fi " + (q || (deal && deal.title) || ""));
     return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, q].filter(Boolean).join(" "));
   }
   function buildNavUrl(deal) {
@@ -5699,63 +5703,76 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
     var shouldHide = hidden.length === 0;
     if (bar.classList.contains("hidden") !== shouldHide) bar.classList.toggle("hidden", shouldHide);
   }
+  function getContainers() {
+    return [
+      document.getElementById("starDealsList"),
+      document.getElementById("fullDealsList"),
+      document.getElementById("viewSimppeli"),
+      document.getElementById("viewTaysi")
+    ].filter(Boolean);
+  }
   function enhanceDealCards() {
-    var hidden = getHiddenIds();
-    var containers = [document.getElementById("starDealsList"), document.getElementById("fullDealsList"), document.getElementById("viewSimppeli"), document.getElementById("viewTaysi")].filter(Boolean);
-    containers.forEach(function (root) {
-      var cards = root.querySelectorAll("article, [data-deal-id], .deal-card");
-      cards.forEach(function (card) {
-        if (card.closest("#hdMealModal") || card.closest("#cartModal")) return;
-        if (card.dataset.hdActions === "5") return;
-        var deal = findDealForCard(card);
-        if (!deal) return;
-        var idStr = String(deal.id != null ? deal.id : deal.title);
-        if (hidden.indexOf(idStr) !== -1) card.classList.add("hd-deal-hidden");
-        card.dataset.hdActions = "5";
-        var oldRow = card.querySelector(".hd-card-actions");
-        if (oldRow) oldRow.remove();
-        var row = document.createElement("div");
-        row.className = "hd-card-actions";
-        var nav = document.createElement("a");
-        nav.className = "hd-card-act-btn hd-card-act-btn--nav";
-        nav.href = buildNavUrl(deal);
-        nav.target = "_blank";
-        nav.rel = "noopener noreferrer";
-        nav.textContent = "📍 Reitti";
-        nav.addEventListener("click", function (e) { e.stopPropagation(); });
-        var store = document.createElement("a");
-        store.className = "hd-card-act-btn hd-card-act-btn--store";
-        store.href = buildStoreUrl(deal);
-        store.target = "_blank";
-        store.rel = "noopener noreferrer";
-        store.textContent = "🌐 Kauppa";
-        store.addEventListener("click", function (e) { e.stopPropagation(); });
-        var share = document.createElement("button");
-        share.type = "button";
-        share.className = "hd-card-act-btn";
-        share.textContent = "Jaa";
-        share.addEventListener("click", function (e) { e.stopPropagation(); shareDeal(deal); });
-        var hide = document.createElement("button");
-        hide.type = "button";
-        hide.className = "hd-card-act-btn hd-card-act-btn--hide";
-        hide.textContent = "Piilota";
-        hide.addEventListener("click", function (e) {
-          e.stopPropagation();
-          var cur = getHiddenIds();
-          if (cur.indexOf(idStr) === -1) cur.push(idStr);
-          saveHiddenIds(cur);
-          card.classList.add("hd-deal-hidden");
-          syncRestoreBar();
-          if (typeof showToast === "function") showToast("Tarjous piilotettu");
+    if (isEnhancing) return;
+    isEnhancing = true;
+    try {
+      var hidden = getHiddenIds();
+      getContainers().forEach(function (root) {
+        var cards = root.querySelectorAll("article, [data-deal-id], .deal-card");
+        cards.forEach(function (card) {
+          if (card.closest("#hdMealModal") || card.closest("#cartModal")) return;
+          if (card.dataset.hdActions === ACTION_VER && card.querySelector(".hd-card-actions")) return;
+          var deal = findDealForCard(card);
+          if (!deal) return;
+          var idStr = String(deal.id != null ? deal.id : deal.title);
+          if (hidden.indexOf(idStr) !== -1) card.classList.add("hd-deal-hidden");
+          card.dataset.hdActions = ACTION_VER;
+          var oldRow = card.querySelector(".hd-card-actions");
+          if (oldRow) oldRow.remove();
+          var row = document.createElement("div");
+          row.className = "hd-card-actions";
+          var nav = document.createElement("a");
+          nav.className = "hd-card-act-btn hd-card-act-btn--nav";
+          nav.href = buildNavUrl(deal);
+          nav.target = "_blank";
+          nav.rel = "noopener noreferrer";
+          nav.textContent = "📍 Reitti";
+          nav.addEventListener("click", function (e) { e.stopPropagation(); });
+          var store = document.createElement("a");
+          store.className = "hd-card-act-btn hd-card-act-btn--store";
+          store.href = buildStoreUrl(deal);
+          store.target = "_blank";
+          store.rel = "noopener noreferrer";
+          store.textContent = "🌐 Kauppa";
+          store.addEventListener("click", function (e) { e.stopPropagation(); });
+          var share = document.createElement("button");
+          share.type = "button";
+          share.className = "hd-card-act-btn";
+          share.textContent = "Jaa";
+          share.addEventListener("click", function (e) { e.stopPropagation(); shareDeal(deal); });
+          var hide = document.createElement("button");
+          hide.type = "button";
+          hide.className = "hd-card-act-btn hd-card-act-btn--hide";
+          hide.textContent = "Piilota";
+          hide.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var cur = getHiddenIds();
+            if (cur.indexOf(idStr) === -1) cur.push(idStr);
+            saveHiddenIds(cur);
+            card.classList.add("hd-deal-hidden");
+            syncRestoreBar();
+            if (typeof showToast === "function") showToast("Tarjous piilotettu");
+          });
+          row.appendChild(nav);
+          row.appendChild(store);
+          row.appendChild(share);
+          row.appendChild(hide);
+          card.appendChild(row);
         });
-        row.appendChild(nav);
-        row.appendChild(store);
-        row.appendChild(share);
-        row.appendChild(hide);
-        card.appendChild(row);
       });
-    });
-    syncRestoreBar();
+      syncRestoreBar();
+    } finally {
+      isEnhancing = false;
+    }
   }
   var rafId = 0;
   function schedule() {
@@ -5765,15 +5782,39 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
       enhanceDealCards();
     });
   }
+  function attachObservers() {
+    var obs = new MutationObserver(function (muts) {
+      if (isEnhancing) return;
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.addedNodes && m.addedNodes.length > 0) {
+          schedule();
+          return;
+        }
+      }
+    });
+    getContainers().forEach(function (el) {
+      obs.observe(el, { childList: true, subtree: true });
+    });
+  }
   if (typeof window.renderAll === "function" && !window.renderAll.__hdCardActWrapped) {
     var orig = window.renderAll;
     window.renderAll = function () { var r = orig.apply(this, arguments); schedule(); return r; };
     window.renderAll.__hdCardActWrapped = true;
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule, { once: true });
-  else schedule();
-  setTimeout(schedule, 500);
-  setTimeout(schedule, 1400);
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#hdMealModal, #cartModal, .hd-card-actions")) return;
+    setTimeout(schedule, 60);
+    setTimeout(schedule, 220);
+  });
+  function init() {
+    attachObservers();
+    schedule();
+    setTimeout(schedule, 500);
+    setTimeout(schedule, 1400);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
 })();
 </script>
 </body>
