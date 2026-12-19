@@ -2245,22 +2245,56 @@
         }
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
         const __hdMatchCat = (deal, cat) => {
-          const hay = ((deal.title || '') + ' ' + (deal.condition_text || '')).toLowerCase();
-          const dc = (deal.category || '').toLowerCase();
-          const hasAny = (arr) => arr.some((w) => hay.includes(w));
-          const coffeeW = ['kahvi', 'presidentti', 'juhla mokka', 'juhlamokka', 'kulta katriina', 'kultakatriina', 'paulig', 'löfbergs', 'lofbergs', 'arvid nordquist', 'costa rica', 'saludo', 'espresso', 'suodatinkahvi', 'kahvipapu', 'nescafe', 'jacobs', 'gevalia', 'cappuccino', 'latte'];
-          const cheeseW = ['juusto', 'oltermanni', 'edam', 'emmental', 'mozzarella', 'feta', 'parmesan', 'tuorejuusto', 'sulatejuusto', 'raejuusto', 'brie', 'aura', 'halloumi', 'gouda', 'cheddar', 'kermajuusto', 'sinihome', 'valkohome', 'koskenlaskija', 'leipäjuusto'];
-          const dairyW = ['maito', 'rahka', 'jogurtti', 'jugurtti', 'kerma', 'voi ', ' voi', 'oivariini', 'margariini', 'viili', 'kaurajuoma', 'kaurajuomat', 'proteiinivanukas', 'vanukas', 'piimä', 'kermaviili', 'smetana', 'ranskankerma'];
-          const meatFishW = ['liha', 'jauheliha', 'kana', 'broileri', 'porsas', 'possu', 'nauta', 'makkara', 'nakki', 'pekoni', 'kinkku', 'filee', 'pihvi', 'paisti', 'suikale', 'leikkele', 'metwursti', 'salami', 'kalkkuna', 'kala', 'lohi', 'kirjolohi', 'silakka', 'tonnikala', 'katkarapu', 'silli', 'muikku', 'kuha', 'ahven', 'kalapuikko'];
-          const heviW = ['omena', 'banaani', 'appelsiini', 'mandariini', 'klementiini', 'päärynä', 'viinirypäle', 'kiivi', 'mango', 'ananas', 'sitruuna', 'meloni', 'mansikka', 'mustikka', 'vadelma', 'kurkku', 'tomaatti', 'paprika', 'salaatti', 'peruna', 'porkkana', 'sipuli', 'kaali', 'parsakaali', 'kukkakaali', 'kesäkurpitsa', 'avokado', 'herkkusieni', 'hedelmä', 'vihannes', 'kasvis'];
+          const title = (deal.title || '').toLowerCase().trim();
+          const dc = (deal.category || '').toLowerCase().trim();
+          const hasWord = (re) => re.test(title);
 
-          if (cat === 'Kahvi') return dc === 'kahvi' || hasAny(coffeeW);
-          if (cat === 'Juusto') return hasAny(cheeseW);
-          if (cat === 'Maito & Rahka') return !hasAny(cheeseW) && (hasAny(dairyW) || dc === 'maito & juusto');
-          if (cat === 'Liha & Kala') return dc === 'liha & kala' || hasAny(meatFishW);
-          if (cat === 'HeVi') return dc === 'hevi' || hasAny(heviW);
-          if (cat === 'Muut') return !hasAny(coffeeW) && !hasAny(cheeseW) && !hasAny(dairyW) && !hasAny(meatFishW) && !hasAny(heviW);
-          return dc === cat.toLowerCase();
+          // 1. Käyttötavarat, vaatteet, kosmetiikka ja välineet eivät koskaan kuulu ruokakategorioihin
+          const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|suihkugeeli|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi|höylä|veitsi|raastin|kahvinkeitin|suodatinpussi|koiranruoka|kissanruoka)/i;
+          const isNonFood = deal.chain === 'Sokos' || /käyttötavara|vaatteet/i.test(dc) || nonFoodRe.test(title);
+
+          const classify = () => {
+            if (isNonFood) return 'Muut';
+
+            // Kahvi (ei värinimiä tai keittimiä)
+            const isCoffee = /(?:^|[^a-zäöå])(kahvi|suodatinkahvi|kahvipapu|kahvikapseli|juhla\s*mokka|presidentti|kulta\s*katriina|paulig|löfbergs|lofbergs|arvid\s*nordquist|costa\s*rica|saludo|espresso|nescafe|jacobs|gevalia|cappuccino|jäälatte)(?:$|[^a-zäöå])|kahvi/i.test(title);
+            if (isCoffee) return 'Kahvi';
+
+            // Juusto (estää kaura->aura sekä juustonaksut/pizzat/kakut/leivät)
+            const cheeseExclude = /(juustonaksu|naksu|sipsi|popcorn|juustokakku|kakku|pizza|pitsa|sämpylä|hampurilainen|burger|piirakka|kastike|dippi|keitt|pasta|makaroni|lasagne)/i;
+            const isCheese = !cheeseExclude.test(title) && (
+              /(juusto|oltermanni|edam|emmental|mozzarella|parmesan|tuorejuusto|sulatejuusto|raejuusto|halloumi|gouda|cheddar|kermajuusto|sinihome|valkohome|koskenlaskija|leipäjuusto|aurajuusto|mascarpone|ricotta|philadelphia|manchego|gruyere)/i.test(title) ||
+              /(?:^|[^a-zäöå])(feta|brie|aura)(?:$|[^a-zäöå])/i.test(title)
+            );
+            if (isCheese) return 'Juusto';
+
+            // Maito & Rahka (estää voide/voimassa/voileipä sekä suklaat)
+            const dairyExclude = /(voide|voimassa|voileipä|suklaa|keksi|jäätelö|kakku)/i;
+            const isDairy = !dairyExclude.test(title) && (
+              /(maito|rahka|jogurtti|jugurtti|kuohukerma|ruokakerma|vispikerma|oivariini|margariini|viili|kaurajuoma|soijajuoma|mantelijuoma|proteiinivanukas|vanukas|piimä|kermaviili|smetana|ranskankerma|skyr|kefir)/i.test(title) ||
+              /(?:^|[^a-zäöå])(voi|kerma)(?:$|[^a-zäöå])/i.test(title)
+            );
+            if (isDairy) return 'Maito & Rahka';
+
+            // Liha & Kala (estää porkkana->kana ja kananmuna->kana)
+            const meatExclude = /(porkkana|kananmuna|kasvispihvi|kasvisnakki|vege|soijarouhe)/i;
+            const isMeatFish = !meatExclude.test(title) && (
+              /(jauheliha|broileri|porsas|porsaan|possu|nauta|naudan|makkara|grillimakkara|nakki|pekoni|kinkku|filee|pihvi|paisti|suikale|leikkele|metwursti|salami|kalkkuna|kirjolohi|lohi|silakka|tonnikala|katkarapu|muikku|kuha|ahven|seiti|turska|kalapuikko|lihapulla|karjalanpaisti|kassler|ulkofile|sisäfile)/i.test(title) ||
+              /(?:^|[^a-zäöå])(liha|kana|kanan|kala|silli)(?:$|[^a-zäöå])/i.test(title)
+            );
+            if (isMeatFish) return 'Liha & Kala';
+
+            // HeVi (estää mehut, hillot, karkit, sipsit ja ketsupit)
+            const heviExclude = /(mehu|limu|virvoitusjuoma|hillo|marmeladi|karkki|makeinen|sipsi|perunalastu|ranskalaiset|ketsuppi|kastike|keitto|säilyke|jogurtti|rahka|tee|siideri|lonkero|olut|viini|piirakka|kakku)/i;
+            const isHevi = !heviExclude.test(title) && (
+              /(omena|banaani|appelsiini|mandariini|klementiini|satsuma|päärynä|viinirypäle|kiivi|mango|ananas|sitruuna|lime|meloni|vesimeloni|mansikka|mustikka|vadelma|puolukka|karpalo|kurkku|tomaatti|kirsikkatomaatti|paprika|salaatti|jäävuorisalaatti|peruna|varhaisperuna|porkkana|sipuli|valkosipuli|kaali|parsakaali|kukkakaali|kesäkurpitsa|avokado|herkkusieni|bataatti|punajuuri|lanttu|retiisi|varsiselleri|hedelmä|vihannes|kasvis)/i.test(title)
+            );
+            if (isHevi) return 'HeVi';
+
+            return 'Muut';
+          };
+
+          return classify() === cat;
         };
         if (
           state.filters.category !== 'Kaikki' &&
