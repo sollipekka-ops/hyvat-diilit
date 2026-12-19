@@ -1209,6 +1209,65 @@
   }
   #hdMagicToast.is-show { opacity: 1; }
 </style>
+<style id="hdProFeaturesCss">
+  #hdStaplesBox {
+    margin: 8px 0 12px 0; padding: 10px 12px; border-radius: 14px;
+    background: rgba(120, 120, 128, 0.08); border: 1px solid rgba(120, 120, 128, 0.18);
+  }
+  .hd-staples-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12.5px; font-weight: 600;
+  }
+  .hd-staples-tags {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .hd-staple-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.28);
+  }
+  .dark .hd-staple-chip, html.dark .hd-staple-chip { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+  .hd-staple-chip button {
+    background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; padding: 0 2px; opacity: 0.75;
+  }
+  .hd-staple-form {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .hd-staple-input {
+    flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px; font-size: 12.5px;
+    border: 1px solid rgba(120, 120, 128, 0.25); background: rgba(255,255,255,0.7); color: inherit;
+  }
+  .dark .hd-staple-input, html.dark .hd-staple-input { background: rgba(28,28,30,0.85); }
+  .hd-staple-only-active {
+    background: #f59e0b !important; color: #111827 !important; border-color: #f59e0b !important;
+  }
+  .hd-staple-filtered-out { display: none !important; }
+  .hd-badge-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px;
+  }
+  .hd-unit-pill {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: rgba(120, 120, 128, 0.14); color: inherit; opacity: 0.85;
+  }
+  .hd-fav-pill {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: rgba(245, 158, 11, 0.18); color: #b45309;
+  }
+  .dark .hd-fav-pill, html.dark .hd-fav-pill { color: #fbbf24; }
+  .hd-expiring-pill {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: rgba(239, 68, 68, 0.15); color: #dc2626;
+  }
+  .dark .hd-expiring-pill, html.dark .hd-expiring-pill { color: #f87171; }
+  #hdCartStoreCompare {
+    margin: 0 0 12px 0; padding: 10px 12px; border-radius: 12px;
+    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.22);
+    font-size: 12.5px;
+  }
+  .hd-compare-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4398,6 +4457,272 @@
     document.addEventListener("DOMContentLoaded", boot, { once: true });
   } else {
     boot();
+  }
+})();
+</script>
+<script id="hdProFeaturesScript">
+(function () {
+  var STAPLES_KEY = "hd_v2_staples";
+  var DEFAULT_STAPLES = ["Kahvi", "Kana", "Jauheliha", "Juusto", "Maito"];
+  var onlyStaplesActive = false;
+  var staplesExpanded = false;
+
+  function getStaples() {
+    try {
+      var raw = localStorage.getItem(STAPLES_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (e) {}
+    return DEFAULT_STAPLES.slice();
+  }
+
+  function saveStaples(arr) {
+    try { localStorage.setItem(STAPLES_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+
+  function parsePrice(val) {
+    if (typeof val === "number") return isFinite(val) ? val : 0;
+    var m = String(val || "").replace(",", ".").match(/\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
+
+  function calcUnitPrice(title, price) {
+    if (!title || !price || price <= 0) return "";
+    var t = title.toLowerCase().replace(/,/g, ".");
+    // Monipakkaus esim. 6 x 0.33 l tai 24x330ml
+    var multi = t.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|l|dl|ml)\b/i);
+    var qty = 1, amount = 0, unit = "";
+    if (multi) {
+      qty = parseFloat(multi[1]) || 1;
+      amount = parseFloat(multi[2]) || 0;
+      unit = multi[3].toLowerCase();
+    } else {
+      var single = t.match(/(\d+(?:\.\d+)?)\s*(kg|g|l|dl|ml)\b/i);
+      if (!single) return "";
+      amount = parseFloat(single[1]) || 0;
+      unit = single[2].toLowerCase();
+    }
+    var totalBase = qty * amount;
+    if (totalBase <= 0) return "";
+    var perUnit = 0, label = "";
+    if (unit === "kg") { perUnit = price / totalBase; label = "€/kg"; }
+    else if (unit === "g") { if (totalBase < 20) return ""; perUnit = price / (totalBase / 1000); label = "€/kg"; }
+    else if (unit === "l") { perUnit = price / totalBase; label = "€/l"; }
+    else if (unit === "dl") { perUnit = price / (totalBase / 10); label = "€/l"; }
+    else if (unit === "ml") { if (totalBase < 50) return ""; perUnit = price / (totalBase / 1000); label = "€/l"; }
+    if (!isFinite(perUnit) || perUnit <= 0 || perUnit > 500) return "";
+    return perUnit.toFixed(2).replace(".", ",") + " " + label;
+  }
+
+  function isExpiringSoon(deal) {
+    if (!deal) return false;
+    var raw = deal.valid_until || deal.ends_at || deal.end_date || "";
+    if (!raw) return false;
+    var dt = new Date(raw);
+    if (isNaN(dt.getTime())) return false;
+    var diffDays = (dt.getTime() - Date.now()) / 86400000;
+    return diffDays >= -0.5 && diffDays <= 1.8;
+  }
+
+  function matchesAnyStaple(text, staples) {
+    var low = (text || "").toLowerCase();
+    for (var i = 0; i < staples.length; i++) {
+      var kw = (staples[i] || "").trim().toLowerCase();
+      if (kw.length >= 2 && low.indexOf(kw) !== -1) return staples[i];
+    }
+    return "";
+  }
+
+  function renderStaplesBox(matchCount) {
+    var list = document.getElementById("fullDealsList");
+    if (!list || !list.parentNode) return;
+    var box = document.getElementById("hdStaplesBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "hdStaplesBox";
+      var magicBar = document.getElementById("hdMagicBar");
+      if (magicBar && magicBar.nextSibling) {
+        list.parentNode.insertBefore(box, magicBar.nextSibling);
+      } else {
+        list.parentNode.insertBefore(box, list);
+      }
+    }
+    var staples = getStaples();
+    var tagsHtml = staples.map(function (kw, idx) {
+      return '<span class="hd-staple-chip">' + kw + '<button type="button" data-rm-staple="' + idx + '" aria-label="Poista">×</button></span>';
+    }).join("");
+
+    box.innerHTML =
+      '<div class="hd-staples-head">' +
+        '<span>⭐ Vakio-ostokset (' + matchCount + ' osumaa)</span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button type="button" id="hdToggleOnlyStaples" class="hd-mini-btn ' + (onlyStaplesActive ? "hd-staple-only-active" : "") + '">' + (onlyStaplesActive ? "Näytä kaikki" : "Vain omat") + '</button>' +
+          '<button type="button" id="hdToggleEditStaples" class="hd-mini-btn">' + (staplesExpanded ? "Valmis" : "Muokkaa") + '</button>' +
+        '</div>' +
+      '</div>' +
+      (staplesExpanded
+        ? '<div class="hd-staples-tags">' + tagsHtml + '</div>' +
+          '<form id="hdStapleForm" class="hd-staple-form">' +
+            '<input id="hdStapleInput" class="hd-staple-input" type="text" placeholder="Lisää tuote (esim. lohi, kaurajuoma)..." />' +
+            '<button type="submit" class="hd-mini-btn">Lisää</button>' +
+          '</form>'
+        : "");
+
+    var onlyBtn = document.getElementById("hdToggleOnlyStaples");
+    if (onlyBtn) {
+      onlyBtn.addEventListener("click", function () {
+        onlyStaplesActive = !onlyStaplesActive;
+        enhanceProCards();
+      });
+    }
+    var editBtn = document.getElementById("hdToggleEditStaples");
+    if (editBtn) {
+      editBtn.addEventListener("click", function () {
+        staplesExpanded = !staplesExpanded;
+        enhanceProCards();
+      });
+    }
+    box.querySelectorAll("[data-rm-staple]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-rm-staple"), 10);
+        var cur = getStaples();
+        cur.splice(idx, 1);
+        saveStaples(cur);
+        enhanceProCards();
+      });
+    });
+    var form = document.getElementById("hdStapleForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var inp = document.getElementById("hdStapleInput");
+        var val = (inp && inp.value || "").trim();
+        if (val.length < 2) return;
+        var cur = getStaples();
+        if (!cur.some(function (x) { return x.toLowerCase() === val.toLowerCase(); })) {
+          cur.push(val);
+          saveStaples(cur);
+        }
+        enhanceProCards();
+      });
+    }
+  }
+
+  function enhanceProCards() {
+    var list = document.getElementById("fullDealsList");
+    if (!list) return;
+    var staples = getStaples();
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var matchCount = 0;
+
+    Array.prototype.forEach.call(list.children, function (card) {
+      if (!card || card.nodeType !== 1) return;
+      var raw = (card.innerText || card.textContent || "").trim();
+      if (raw.length < 5) return;
+
+      var matchedKw = matchesAnyStaple(raw, staples);
+      if (matchedKw) matchCount++;
+      card.classList.toggle("hd-staple-filtered-out", onlyStaplesActive && !matchedKw);
+
+      var row = card.querySelector(".hd-badge-row");
+      if (!row) {
+        row = document.createElement("div");
+        row.className = "hd-badge-row";
+        var tools = card.querySelector(".hd-card-tools");
+        if (tools && tools.parentNode === card) card.insertBefore(row, tools);
+        else card.appendChild(row);
+      }
+
+      var badges = [];
+      if (matchedKw) badges.push('<span class="hd-fav-pill">⭐ ' + matchedKw + '</span>');
+
+      // Laske yksikköhinta (jos ei jo tekstissä)
+      if (!/€\s*\/\s*(kg|l)/i.test(raw)) {
+        var pm = raw.match(/(\d+[.,]\d{2})\s*€/);
+        var price = pm ? parsePrice(pm[1]) : 0;
+        var unitStr = calcUnitPrice(raw, price);
+        if (unitStr) badges.push('<span class="hd-unit-pill">' + unitStr + '</span>');
+      }
+
+      // Tarkista "Päättyy pian"
+      var lowRaw = raw.toLowerCase();
+      var foundDeal = deals.find(function (d) {
+        return d && d.title && lowRaw.indexOf(d.title.toLowerCase().slice(0, 22)) !== -1;
+      });
+      if (isExpiringSoon(foundDeal)) {
+        badges.push('<span class="hd-expiring-pill">⏳ Päättyy pian</span>');
+      }
+
+      row.innerHTML = badges.join("");
+      row.style.display = badges.length ? "flex" : "none";
+    });
+
+    renderStaplesBox(matchCount);
+  }
+
+  // --- Kauppavertailu ostoslistassa ---
+  function updateCartStoreCompare() {
+    var cartList = document.getElementById("cartItemsContainer");
+    if (!cartList || !cartList.parentNode) return;
+    var box = document.getElementById("hdCartStoreCompare");
+    var cart = (typeof state !== "undefined" && Array.isArray(state.cart)) ? state.cart : [];
+    if (cart.length === 0) {
+      if (box) box.style.display = "none";
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "hdCartStoreCompare";
+      cartList.parentNode.insertBefore(box, cartList);
+    }
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var byId = {};
+    deals.forEach(function (d) { if (d && d.id != null) byId[String(d.id)] = d; });
+
+    var stores = {};
+    cart.forEach(function (it) {
+      var d = (it && it.id != null && byId[String(it.id)]) ? byId[String(it.id)] : it;
+      var ch = (d && d.chain) ? d.chain : "Muu";
+      if (!stores[ch]) stores[ch] = { count: 0, total: 0 };
+      stores[ch].count += 1;
+      stores[ch].total += parsePrice(d && d.price);
+    });
+
+    var ranked = Object.keys(stores).map(function (k) {
+      return { chain: k, count: stores[k].count, total: stores[k].total };
+    }).sort(function (a, b) { return b.count - a.count || a.total - b.total; });
+
+    if (ranked.length === 0) { box.style.display = "none"; return; }
+    box.style.display = "block";
+    var best = ranked[0];
+    var rows = ranked.map(function (r, idx) {
+      var mark = idx === 0 ? "🏆 " : "";
+      return '<div class="hd-compare-row"><span>' + mark + '<strong>' + r.chain + '</strong> (' + r.count + ' kpl)</span><span style="font-weight:600;">' + r.total.toFixed(2).replace(".", ",") + ' €</span></div>';
+    }).join("");
+    box.innerHTML = '<div style="font-weight:700;margin-bottom:4px;">🛒 Kannattavin kauppa: ' + best.chain + '</div>' + rows;
+  }
+
+  var proTimer = null;
+  function schedulePro() {
+    clearTimeout(proTimer);
+    proTimer = setTimeout(function () {
+      enhanceProCards();
+      updateCartStoreCompare();
+    }, 110);
+  }
+
+  function bootPro() {
+    schedulePro();
+    var obs = new MutationObserver(schedulePro);
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootPro, { once: true });
+  } else {
+    bootPro();
   }
 })();
 </script>
