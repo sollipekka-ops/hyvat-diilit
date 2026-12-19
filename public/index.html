@@ -4407,28 +4407,49 @@
 
     var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
     var foodDeals = deals.filter(function (d) { return d && d.chain !== "Sokos" && parsePrice(d.price) > 0; });
-    var proteins = foodDeals.filter(function (d) { return /(jauheliha|broileri|kana|lohi|kirjolohi|porsas|nauta|makkara|nakki|filee|suikale|tonnikala|liha)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
-    var veggies = foodDeals.filter(function (d) { return /(peruna|tomaatti|kurkku|paprika|salaatti|porkkana|sipuli|parsakaali|kaali|kesäkurpitsa|omena|banaani|avokado)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
-    var sides = foodDeals.filter(function (d) { return /(kerma|juusto|rahka|pasta|riisi|makaroni|leipä|tortilla|nuudeli|voi)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
 
+    function pickCheapest(list, fallbackLabel) {
+      var sorted = list.slice().sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
+      return sorted[0] || { title: fallbackLabel, chain: "", price: 0, __missing: true };
+    }
+
+    var meatDeal = pickCheapest(
+      foodDeals.filter(function (d) { return /(jauheliha|broileri|kana|porsas|nauta|makkara|nakki|filee|suikale|possu|kalkkuna|pekoni|liha)/i.test(d.title || ""); }),
+      "Ei liha-osumaa tällä viikolla"
+    );
+    var fishDeal = pickCheapest(
+      foodDeals.filter(function (d) { return /(lohi|kirjolohi|tonnikala|seiti|kuha|silakka|muikku|katkarapu|kala)/i.test(d.title || ""); }),
+      "Ei kala-osumaa tällä viikolla"
+    );
+    var sideDeal = pickCheapest(
+      foodDeals.filter(function (d) { return /(peruna|riisi|pasta|makaroni|nuudeli|tortilla|leipä|ranskalais|salaatti|porkkana|parsakaali|kaali)/i.test(d.title || ""); }),
+      "Ei lisuke-osumaa tällä viikolla"
+    );
+    var vegeDeal = pickCheapest(
+      foodDeals.filter(function (d) { return /(tofu|nyhtökaura|härkis|vege|kasvis|soija|seitan|tempeh|falafel|papu|linssi|kaurajuoma|halloumi)/i.test(d.title || ""); }),
+      "Ei vege-osumaa tällä viikolla"
+    );
+
+    function fmtPrice(d) {
+      if (!d || d.__missing) return "–";
+      return parsePrice(d.price).toFixed(2).replace(".", ",") + " €";
+    }
+    function rowHtml(tag, d) {
+      var ch = (d && d.chain) ? (d.chain + ": ") : "";
+      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px;"><span><strong>' + tag + ':</strong> ' + ch + (d.title || "") + '</span><span style="white-space:nowrap;font-weight:600;">' + fmtPrice(d) + '</span></div>';
+    }
+
+    var knownTotal = [meatDeal, fishDeal, sideDeal].reduce(function (sum, d) { return sum + (d && !d.__missing ? parsePrice(d.price) : 0); }, 0);
     var body = document.getElementById("hdMealModalBody");
-    var combos = [];
-    for (var i = 0; i < Math.min(3, Math.max(proteins.length, 1)); i++) {
-      var items = [proteins[i], veggies[i % Math.max(veggies.length, 1)], sides[i % Math.max(sides.length, 1)]].filter(Boolean);
-      if (items.length >= 2) combos.push(items);
-    }
+    body.innerHTML =
+      '<div class="hd-meal-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:14px;">🍽️ Päivän kokonaisuus</strong><span style="font-size:13px;font-weight:700;color:#10b981;">Liha+kala+lisuke ~' + knownTotal.toFixed(2).replace(".", ",") + ' €</span></div>' +
+        rowHtml("🥩 Liha", meatDeal) +
+        rowHtml("🐟 Kala", fishDeal) +
+        rowHtml("🥔 Lisuke", sideDeal) +
+        rowHtml("🌱 Vege-vaihtoehto", vegeDeal) +
+      '</div>';
 
-    if (combos.length === 0) {
-      body.innerHTML = '<p style="font-size:13px;opacity:0.8;">Ruokatarjouksia ei ollut vielä tarpeeksi yhdistelmien luomiseen. Kokeile hetken päästä uudelleen.</p>';
-    } else {
-      body.innerHTML = combos.map(function (items, idx) {
-        var total = items.reduce(function (sum, it) { return sum + parsePrice(it.price); }, 0);
-        var rows = items.map(function (it) {
-          return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:4px;"><span><strong>' + (it.chain || "") + ':</strong> ' + (it.title || "") + '</span><span style="white-space:nowrap;font-weight:600;">' + parsePrice(it.price).toFixed(2).replace(".", ",") + ' €</span></div>';
-        }).join("");
-        return '<div class="hd-meal-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:14px;">Ateriaidea #' + (idx + 1) + '</strong><span style="font-size:13px;font-weight:700;color:#10b981;">Yht. ~' + total.toFixed(2).replace(".", ",") + ' €</span></div>' + rows + '</div>';
-      }).join("");
-    }
     modal.classList.add("is-open");
   }
 
