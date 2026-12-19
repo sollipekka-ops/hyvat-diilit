@@ -2842,6 +2842,30 @@
       });
 
       // GPS-paikannus
+      // Automaattinen tarkka GPS-paikannus heti käynnistyksessä (päivittää state.userCoords + etäisyydet)
+      (function initAccurateUserGps() {
+        try {
+          const cached = JSON.parse(localStorage.getItem('hd_last_gps') || 'null');
+          if (cached && typeof cached.lat === 'number' && typeof cached.lon === 'number' && (Date.now() - (cached.ts || 0)) < 900000) {
+            state.userCoords = { lat: cached.lat, lon: cached.lon };
+          }
+        } catch (_) {}
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            state.userCoords = { lat, lon };
+            try { localStorage.setItem('hd_last_gps', JSON.stringify({ lat, lon, ts: Date.now() })); } catch (_) {}
+            const badge = document.getElementById('gpsBadge');
+            if (badge) badge.classList.remove('hidden');
+            if (typeof loadDeals === 'function') loadDeals();
+          },
+          () => {},
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      })();
+
       document.getElementById('gpsBtn').addEventListener('click', () => {
         if (!navigator.geolocation) {
           showToast('Selain ei tue GPS-paikannusta');
@@ -2856,7 +2880,7 @@
             loadDeals();
           },
           () => showToast('GPS-lupa evätty – käytetän valittua kaupunkia'),
-          { timeout: 10000, maximumAge: 300000 }
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
       });
 
@@ -3379,7 +3403,7 @@
   if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") return;
   var origGetPos = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
   navigator.geolocation.getCurrentPosition = function (success, error, opts) {
-    var merged = Object.assign({ enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 }, opts || {});
+    var merged = Object.assign({}, opts || {}, { enableHighAccuracy: true, maximumAge: 30000, timeout: 12000 });
     return origGetPos(success, error, merged);
   };
   // Paikanna heti taustalla kerran ilman #gpsBtn-klikkausvalahdysta
