@@ -1712,6 +1712,38 @@
 }
 #hdRestoreHiddenBar.hidden { display: none !important; }
 </style>
+<style id="hdAntiFlickerStyle">
+html, body {
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
+}
+#viewSimppeli, #viewTaysi, .animate-fade-in {
+  animation: none !important;
+}
+article, .deal-card, [data-deal-id] {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  contain: layout style;
+  transition: background-color 0.12s ease, border-color 0.12s ease !important;
+}
+header, #hdBottomNav, .sticky, [class*="sticky"] {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+.hd-card-act-btn--store {
+  color: #1D4ED8;
+  border-color: rgba(29, 78, 216, 0.24);
+  background: rgba(29, 78, 216, 0.07);
+}
+.dark .hd-card-act-btn--store {
+  color: #93C5FD;
+  border-color: rgba(147, 197, 253, 0.28);
+  background: rgba(59, 130, 246, 0.14);
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -5569,6 +5601,17 @@
   function saveHiddenIds(ids) {
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids)); } catch (_) {}
   }
+  function buildStoreUrl(deal) {
+    var direct = deal && (deal.url || deal.link || deal.source_url || deal.product_url || (deal.raw && (deal.raw.url || deal.raw.link)));
+    if (direct && /^https?:\/\//i.test(String(direct).trim())) return String(direct).trim();
+    var chain = String((deal && deal.chain) || "").toLowerCase();
+    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/tarjoukset";
+    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/tarjoukset";
+    if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tarjoukset";
+    if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/tarjoukset";
+    if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/";
+    return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, deal && deal.title].filter(Boolean).join(" "));
+  }
   function buildNavUrl(deal) {
     var isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || "");
     var st = deal && deal.nearest_store;
@@ -5588,7 +5631,7 @@
     var price = deal && deal.price != null ? (Number(String(deal.price).replace(",", ".")) || 0).toFixed(2).replace(".", ",") + " €" : "";
     var pct = deal && Number(deal.discount_pct || 0) > 0 ? (" (-" + Math.round(Number(deal.discount_pct)) + "%)") : "";
     var text = [deal && deal.title, price + pct, deal && deal.chain ? ("@ " + deal.chain) : ""].filter(Boolean).join(" · ");
-    var url = location.origin + location.pathname;
+    var url = buildStoreUrl(deal);
     if (navigator.share) {
       navigator.share({ title: "Hyvät Diilit", text: text, url: url }).catch(function () {});
       return;
@@ -5640,8 +5683,10 @@
       anchor.parentNode.insertBefore(bar, anchor.nextSibling);
     }
     var btnEl = document.getElementById("hdRestoreHiddenBtn");
-    if (btnEl) btnEl.textContent = "Palauta piilotetut (" + hidden.length + ")";
-    bar.classList.toggle("hidden", hidden.length === 0);
+    var label = "Palauta piilotetut (" + hidden.length + ")";
+    if (btnEl && btnEl.textContent !== label) btnEl.textContent = label;
+    var shouldHide = hidden.length === 0;
+    if (bar.classList.contains("hidden") !== shouldHide) bar.classList.toggle("hidden", shouldHide);
   }
   function enhanceDealCards() {
     var hidden = getHiddenIds();
@@ -5650,12 +5695,14 @@
       var cards = root.querySelectorAll("article, [data-deal-id], .deal-card");
       cards.forEach(function (card) {
         if (card.closest("#hdMealModal") || card.closest("#cartModal")) return;
+        if (card.dataset.hdActions === "2") return;
         var deal = findDealForCard(card);
         if (!deal) return;
         var idStr = String(deal.id != null ? deal.id : deal.title);
-        card.classList.toggle("hd-deal-hidden", hidden.indexOf(idStr) !== -1);
-        if (card.dataset.hdActions === "1") return;
-        card.dataset.hdActions = "1";
+        if (hidden.indexOf(idStr) !== -1) card.classList.add("hd-deal-hidden");
+        card.dataset.hdActions = "2";
+        var oldRow = card.querySelector(".hd-card-actions");
+        if (oldRow) oldRow.remove();
         var row = document.createElement("div");
         row.className = "hd-card-actions";
         var nav = document.createElement("a");
@@ -5664,6 +5711,14 @@
         nav.target = "_blank";
         nav.rel = "noopener noreferrer";
         nav.textContent = "📍 Reitti";
+        nav.addEventListener("click", function (e) { e.stopPropagation(); });
+        var store = document.createElement("a");
+        store.className = "hd-card-act-btn hd-card-act-btn--store";
+        store.href = buildStoreUrl(deal);
+        store.target = "_blank";
+        store.rel = "noopener noreferrer";
+        store.textContent = "🌐 Kauppa";
+        store.addEventListener("click", function (e) { e.stopPropagation(); });
         var share = document.createElement("button");
         share.type = "button";
         share.className = "hd-card-act-btn";
@@ -5683,6 +5738,7 @@
           if (typeof showToast === "function") showToast("Tarjous piilotettu");
         });
         row.appendChild(nav);
+        row.appendChild(store);
         row.appendChild(share);
         row.appendChild(hide);
         card.appendChild(row);
@@ -5690,21 +5746,23 @@
     });
     syncRestoreBar();
   }
-  var t = null;
-  function schedule() { clearTimeout(t); t = setTimeout(enhanceDealCards, 180); }
+  var rafId = 0;
+  function schedule() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = 0;
+      enhanceDealCards();
+    });
+  }
   if (typeof window.renderAll === "function" && !window.renderAll.__hdCardActWrapped) {
     var orig = window.renderAll;
     window.renderAll = function () { var r = orig.apply(this, arguments); schedule(); return r; };
     window.renderAll.__hdCardActWrapped = true;
   }
-  document.addEventListener("click", function (e) {
-    if (e.target && e.target.closest && e.target.closest("#hdMealModal, .hd-card-actions")) return;
-    schedule();
-  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule, { once: true });
   else schedule();
-  setTimeout(enhanceDealCards, 600);
-  setTimeout(enhanceDealCards, 1500);
+  setTimeout(schedule, 500);
+  setTimeout(schedule, 1400);
 })();
 </script>
 </body>
