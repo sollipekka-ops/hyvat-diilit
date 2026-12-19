@@ -1744,6 +1744,44 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
   background: rgba(59, 130, 246, 0.14);
 }
 </style>
+<style id="hdTop10AppleLookStyle">
+#hdBtnFoodTop10, #hdBtnSokosTop10 {
+  background: rgba(255, 255, 255, 0.82) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(16px) !important;
+  backdrop-filter: saturate(180%) blur(16px) !important;
+  color: #1D1D1F !important;
+  border: 1px solid rgba(60, 60, 67, 0.14) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em !important;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease !important;
+}
+#hdBtnFoodTop10:hover, #hdBtnSokosTop10:hover {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(60, 60, 67, 0.22) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+#hdBtnFoodTop10:active, #hdBtnSokosTop10:active {
+  transform: scale(0.98) !important;
+  background: rgba(242, 242, 247, 0.92) !important;
+}
+.dark #hdBtnFoodTop10, html.dark #hdBtnFoodTop10,
+.dark #hdBtnSokosTop10, html.dark #hdBtnSokosTop10 {
+  background: rgba(44, 44, 46, 0.78) !important;
+  color: #F5F5F7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.dark #hdBtnFoodTop10:hover, html.dark #hdBtnFoodTop10:hover,
+.dark #hdBtnSokosTop10:hover, html.dark #hdBtnSokosTop10:hover {
+  background: rgba(58, 58, 60, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+.dark #hdBtnFoodTop10:active, html.dark #hdBtnFoodTop10:active,
+.dark #hdBtnSokosTop10:active, html.dark #hdBtnSokosTop10:active {
+  background: rgba(72, 72, 74, 0.9) !important;
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
