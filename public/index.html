@@ -1099,23 +1099,41 @@
   }
 </style>
 <style id="hdTopAndBottomCleanup">
-  /* 1. Piilota ylempi päällekkäinen Ruoka / Käyttötavarat -palkki (vain CSS, ei riko JS:ää) */
-  #hdSegmentBar {
-    display: none !important;
+  #hdSegmentBar { display: none !important; }
+  html, body {
+    background-color: #F2F2F7 !important;
   }
-
-  /* 2. Yhtenäistä alapalkki yläpalkin vaalean sävyn kanssa ja poista vihreä alareuna */
+  html.dark, .dark body, body.dark {
+    background-color: #000000 !important;
+  }
   #hdBottomNav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
     bottom: 0 !important;
-    background: rgba(242, 242, 247, 0.94) !important;
+    margin-bottom: 0 !important;
+    background: rgba(242, 242, 247, 0.96) !important;
     border-top: 1px solid rgba(60, 60, 67, 0.12) !important;
     backdrop-filter: saturate(180%) blur(20px) !important;
     -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #hdBottomNav::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: -60px;
+    height: 60px;
+    background: #F2F2F7;
+    pointer-events: none;
   }
   .dark #hdBottomNav, html.dark #hdBottomNav {
-    background: rgba(28, 28, 30, 0.94) !important;
+    background: rgba(28, 28, 30, 0.96) !important;
     border-top-color: rgba(255, 255, 255, 0.12) !important;
+  }
+  .dark #hdBottomNav::after, html.dark #hdBottomNav::after {
+    background: #1C1C1E;
   }
 </style>
 </head>
@@ -2284,7 +2302,7 @@
 
     function renderTaysi() {
       const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
-      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Makeiset', 'Muut'];
+      const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Juomat', 'Makeiset', 'Muut'];
 
       document.getElementById('chainFilters').innerHTML = chains
         .map((c) => {
@@ -2375,6 +2393,14 @@
               /(omena|banaani|appelsiini|mandariini|klementiini|satsuma|päärynä|viinirypäle|kiivi|mango|ananas|sitruuna|lime|meloni|vesimeloni|mansikka|mustikka|vadelma|puolukka|karpalo|kurkku|tomaatti|kirsikkatomaatti|paprika|salaatti|jäävuorisalaatti|peruna|varhaisperuna|porkkana|sipuli|valkosipuli|kaali|parsakaali|kukkakaali|kesäkurpitsa|avokado|herkkusieni|bataatti|punajuuri|lanttu|retiisi|varsiselleri|hedelmä|vihannes|kasvis)/i.test(title)
             );
             if (isHevi) return 'HeVi';
+
+            // Juomat (limut, mehut, vedet, energiajuomat, oluet, teet; ei maito/kaurajuoma tai kahvi)
+            const drinksExclude = /(kaurajuoma|soijajuoma|mantelijuoma|maitojuoma|kahvi|jauhe|kapseli|keitto|kastike|shampoo|saippua)/i;
+            const isDrinks = !drinksExclude.test(title) && (
+              /(virvoitusjuoma|limu|limonadi|cola|pepsi|coca-cola|fanta|sprite|jaffa|7up|mountain dew|mehu|tuoremehu|täysmehu|nektari|kivennäisvesi|vichy|novelle|hartwall|energiajuoma|red bull|monster|battery|nocco|celsius|teho|ed\s|lähdevesi|vesi|olut|lager|ipa|siideri|lonkero|long drink|alkoholiton|glögi|jäätee|kaakao|smoothie|kombucha|urheilujuoma|pillimehu|trippi|trip)/i.test(title) ||
+              /(?:^|[^a-zäöå])(tee|mehut|juoma|juomat)(?:$|[^a-zäöå])/i.test(title)
+            );
+            if (isDrinks) return 'Juomat';
 
             return 'Muut';
           };
@@ -3898,7 +3924,7 @@
       var origCat = window.setCategoryFilter;
       window.setCategoryFilter = function (cat) {
         var c = String(cat || "Kaikki");
-        var isFoodCat = ["Kahvi", "Juusto", "Maito & Rahka", "Liha & Kala", "HeVi", "Makeiset"].indexOf(c) !== -1;
+        var isFoodCat = ["Kahvi", "Juusto", "Maito & Rahka", "Liha & Kala", "HeVi", "Juomat", "Makeiset"].indexOf(c) !== -1;
         if (isFoodCat) {
           if (window.__hdKindFilter === "nonfood") {
             window.__hdKindFilter = "food";
