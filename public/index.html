@@ -1136,6 +1136,79 @@
     background: #1C1C1E;
   }
 </style>
+<style id="hdMagicFeaturesCss">
+  .hd-user-hidden { display: none !important; }
+  .hd-card-tools {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 10px; padding-top: 8px;
+    border-top: 1px solid rgba(120, 120, 128, 0.16);
+    font-size: 12px;
+  }
+  .hd-card-tools-left, .hd-card-tools-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .hd-mini-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(120,120,128,0.22);
+    background: rgba(120,120,128,0.08); color: inherit;
+    font-size: 11.5px; font-weight: 500; cursor: pointer; line-height: 1.2;
+    transition: opacity 0.15s ease, transform 0.12s ease;
+  }
+  .hd-mini-btn:active { transform: scale(0.96); opacity: 0.75; }
+  .hd-ev-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12); color: #059669;
+    font-size: 11px; font-weight: 600; border: none; cursor: pointer;
+  }
+  .dark .hd-ev-pill, html.dark .hd-ev-pill { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+  #hdMagicBar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin: 8px 0 12px 0;
+  }
+  .hd-magic-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid rgba(120,120,128,0.25);
+    background: rgba(120,120,128,0.10); color: inherit;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  #hdMealModal {
+    position: fixed; inset: 0; z-index: 9999; display: none;
+    align-items: flex-end; justify-content: center;
+    background: rgba(0,0,0,0.52); backdrop-filter: blur(6px);
+    padding: 16px;
+  }
+  #hdMealModal.is-open { display: flex; }
+  .hd-meal-sheet {
+    width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto;
+    border-radius: 20px; padding: 18px;
+    background: #ffffff; color: #111827;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .dark .hd-meal-sheet, html.dark .hd-meal-sheet { background: #1c1c1e; color: #f5f5f7; }
+  .hd-meal-card {
+    border: 1px solid rgba(120,120,128,0.22); border-radius: 14px;
+    padding: 12px 14px; margin-top: 10px;
+    background: rgba(120,120,128,0.06);
+  }
+  #hdCartSummaryBar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px; margin: 8px 0 12px 0; border-radius: 12px;
+    background: rgba(120,120,128,0.10); border: 1px solid rgba(120,120,128,0.20);
+    font-size: 13px;
+  }
+  .hd-clear-cart-btn {
+    padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(239,68,68,0.4);
+    background: rgba(239,68,68,0.12); color: #ef4444;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  #hdMagicToast {
+    position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+    z-index: 10000; padding: 9px 16px; border-radius: 999px;
+    background: rgba(28,28,30,0.92); color: #fff; font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #hdMagicToast.is-show { opacity: 1; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -4000,6 +4073,323 @@
     initSearchUX();
   }
   setTimeout(initSearchUX, 300);
+})();
+</script>
+<script id="hdMagicFeaturesScript">
+(function () {
+  function getWeekKey() {
+    var d = new Date();
+    var oneJan = new Date(d.getFullYear(), 0, 1);
+    var wk = Math.ceil((((d - oneJan) / 86400000) + oneJan.getDay() + 1) / 7);
+    return "hd_hidden_deals_" + d.getFullYear() + "_w" + wk;
+  }
+
+  function getHiddenSet() {
+    try { return new Set(JSON.parse(localStorage.getItem(getWeekKey()) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+
+  function saveHiddenSet(set) {
+    try { localStorage.setItem(getWeekKey(), JSON.stringify(Array.from(set))); } catch (e) {}
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById("hdMagicToast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "hdMagicToast";
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add("is-show");
+    clearTimeout(t.__timer);
+    t.__timer = setTimeout(function () { t.classList.remove("is-show"); }, 2200);
+  }
+
+  function cardKeyFromEl(card) {
+    var txt = (card.textContent || "").replace(/\s+/g, " ").trim().slice(0, 90);
+    return txt.toLowerCase();
+  }
+
+  function extractCardInfo(card) {
+    var raw = (card.innerText || card.textContent || "").trim();
+    var lines = raw.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var chain = "";
+    ["Prisma", "K-Citymarket", "Lidl", "S-Market", "Sokos"].forEach(function (c) {
+      if (!chain && raw.toLowerCase().indexOf(c.toLowerCase()) !== -1) chain = c;
+    });
+    var priceMatch = raw.match(/\d+[.,]\d{2}\s*€/);
+    var pctMatch = raw.match(/-\s*\d+\s*%/);
+    var title = lines.find(function (l) {
+      return l.length > 3 && l !== chain && !/^[-+]?\d+[.,]?\d*\s*(€|%)$/.test(l) && !/^(Lisää|Ostoslistalla|Jaa|Piilota|⚡)/i.test(l);
+    }) || lines[0] || "Tarjous";
+    return {
+      chain: chain,
+      title: title,
+      price: priceMatch ? priceMatch[0] : "",
+      pct: pctMatch ? pctMatch[0] : ""
+    };
+  }
+
+  function getChargerForChain(chain) {
+    if (chain === "Prisma") return "ABC-lataus";
+    if (chain === "K-Citymarket") return "K-Lataus";
+    if (chain === "Lidl") return "Lidl-lataus";
+    return "";
+  }
+
+  function openChargingTab() {
+    var mapBtn = document.querySelector("#hdBottomNav [data-nav=\"map\"]");
+    if (mapBtn) { mapBtn.click(); return; }
+    var evEl = document.querySelector("#evSection, #chargingSection, [id*=lataus]");
+    if (evEl) evEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function updateMagicBar() {
+    var list = document.getElementById("fullDealsList");
+    if (!list || !list.parentNode) return;
+    var bar = document.getElementById("hdMagicBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "hdMagicBar";
+      bar.innerHTML = '<button type="button" id="hdMealIdeasBtn" class="hd-magic-pill">🍳 Mitä tänään syötäisiin?</button><button type="button" id="hdRestoreHiddenBtn" class="hd-magic-pill" style="display:none;"></button>';
+      list.parentNode.insertBefore(bar, list);
+      document.getElementById("hdMealIdeasBtn").addEventListener("click", openMealModal);
+      document.getElementById("hdRestoreHiddenBtn").addEventListener("click", function () {
+        saveHiddenSet(new Set());
+        document.querySelectorAll(".hd-user-hidden").forEach(function (el) { el.classList.remove("hd-user-hidden"); });
+        updateMagicBar();
+        showToast("Piilotetut tarjoukset palautettu");
+      });
+    }
+    var hiddenCount = getHiddenSet().size;
+    var restoreBtn = document.getElementById("hdRestoreHiddenBtn");
+    if (restoreBtn) {
+      if (hiddenCount > 0) {
+        restoreBtn.style.display = "inline-flex";
+        restoreBtn.textContent = "Piilotettu " + hiddenCount + " · Näytä kaikki";
+      } else {
+        restoreBtn.style.display = "none";
+      }
+    }
+  }
+
+  function enhanceCards() {
+    var hidden = getHiddenSet();
+    var containers = [document.getElementById("fullDealsList"), document.getElementById("starDealsList")].filter(Boolean);
+    containers.forEach(function (container) {
+      Array.prototype.forEach.call(container.children, function (card) {
+        if (!card || card.nodeType !== 1) return;
+        if (card.id === "hdMagicBar") return;
+        var key = card.getAttribute("data-hd-key") || cardKeyFromEl(card);
+        if (!key || key.length < 6) return;
+        card.setAttribute("data-hd-key", key);
+        card.classList.toggle("hd-user-hidden", hidden.has(key));
+
+        if (card.querySelector(".hd-card-tools")) return;
+        var info = extractCardInfo(card);
+        var charger = getChargerForChain(info.chain);
+
+        var tools = document.createElement("div");
+        tools.className = "hd-card-tools";
+
+        var left = document.createElement("div");
+        left.className = "hd-card-tools-left";
+        if (charger) {
+          var evBtn = document.createElement("button");
+          evBtn.type = "button";
+          evBtn.className = "hd-ev-pill";
+          evBtn.textContent = "⚡ " + charger;
+          evBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openChargingTab();
+          });
+          left.appendChild(evBtn);
+        }
+
+        var right = document.createElement("div");
+        right.className = "hd-card-tools-right";
+
+        var shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "hd-mini-btn";
+        shareBtn.textContent = "Jaa";
+        shareBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var shareText = (info.chain ? info.chain + ": " : "") + info.title + (info.price ? " – " + info.price : "") + (info.pct ? " (" + info.pct + ")" : "");
+          if (navigator.share) {
+            navigator.share({ title: "Hyvät Diilit", text: shareText, url: location.origin }).catch(function () {});
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareText).then(function () { showToast("Kopioitu leikepöydälle"); });
+          } else {
+            showToast(shareText);
+          }
+        });
+
+        var hideBtn = document.createElement("button");
+        hideBtn.type = "button";
+        hideBtn.className = "hd-mini-btn";
+        hideBtn.textContent = "Piilota";
+        hideBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var s = getHiddenSet();
+          s.add(key);
+          saveHiddenSet(s);
+          card.classList.add("hd-user-hidden");
+          updateMagicBar();
+          showToast("Piilotettu tältä viikolta");
+        });
+
+        right.appendChild(shareBtn);
+        right.appendChild(hideBtn);
+        tools.appendChild(left);
+        tools.appendChild(right);
+        card.appendChild(tools);
+      });
+    });
+    updateMagicBar();
+  }
+
+  // --- Arkiruokaideat tämän viikon tarjouksista ---
+  function parsePrice(val) {
+    if (typeof val === "number") return isFinite(val) ? val : 0;
+    var m = String(val || "").replace(",", ".").match(/\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
+
+  function openMealModal() {
+    var modal = document.getElementById("hdMealModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "hdMealModal";
+      modal.innerHTML = '<div class="hd-meal-sheet"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><h3 style="margin:0;font-size:17px;font-weight:700;">🍳 Arkiruokaideat viikon tarjouksista</h3><button type="button" id="hdCloseMealModal" class="hd-mini-btn">Sulje</button></div><p style="margin:6px 0 12px 0;font-size:12.5px;opacity:0.75;">Poimittu suoraan tämän viikon edullisimmista ruokatarjouksista.</p><div id="hdMealModalBody"></div></div>';
+      document.body.appendChild(modal);
+      modal.addEventListener("click", function (e) { if (e.target === modal) modal.classList.remove("is-open"); });
+      document.getElementById("hdCloseMealModal").addEventListener("click", function () { modal.classList.remove("is-open"); });
+    }
+
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var foodDeals = deals.filter(function (d) { return d && d.chain !== "Sokos" && parsePrice(d.price) > 0; });
+    var proteins = foodDeals.filter(function (d) { return /(jauheliha|broileri|kana|lohi|kirjolohi|porsas|nauta|makkara|nakki|filee|suikale|tonnikala|liha)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
+    var veggies = foodDeals.filter(function (d) { return /(peruna|tomaatti|kurkku|paprika|salaatti|porkkana|sipuli|parsakaali|kaali|kesäkurpitsa|omena|banaani|avokado)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
+    var sides = foodDeals.filter(function (d) { return /(kerma|juusto|rahka|pasta|riisi|makaroni|leipä|tortilla|nuudeli|voi)/i.test(d.title || ""); }).sort(function (a, b) { return parsePrice(a.price) - parsePrice(b.price); });
+
+    var body = document.getElementById("hdMealModalBody");
+    var combos = [];
+    for (var i = 0; i < Math.min(3, Math.max(proteins.length, 1)); i++) {
+      var items = [proteins[i], veggies[i % Math.max(veggies.length, 1)], sides[i % Math.max(sides.length, 1)]].filter(Boolean);
+      if (items.length >= 2) combos.push(items);
+    }
+
+    if (combos.length === 0) {
+      body.innerHTML = '<p style="font-size:13px;opacity:0.8;">Ruokatarjouksia ei ollut vielä tarpeeksi yhdistelmien luomiseen. Kokeile hetken päästä uudelleen.</p>';
+    } else {
+      body.innerHTML = combos.map(function (items, idx) {
+        var total = items.reduce(function (sum, it) { return sum + parsePrice(it.price); }, 0);
+        var rows = items.map(function (it) {
+          return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:4px;"><span><strong>' + (it.chain || "") + ':</strong> ' + (it.title || "") + '</span><span style="white-space:nowrap;font-weight:600;">' + parsePrice(it.price).toFixed(2).replace(".", ",") + ' €</span></div>';
+        }).join("");
+        return '<div class="hd-meal-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:14px;">Ateriaidea #' + (idx + 1) + '</strong><span style="font-size:13px;font-weight:700;color:#10b981;">Yht. ~' + total.toFixed(2).replace(".", ",") + ' €</span></div>' + rows + '</div>';
+      }).join("");
+    }
+    modal.classList.add("is-open");
+  }
+
+  // --- Ostoslistan budjettilaskuri + Tyhjennä lista ---
+  function getCartArray() {
+    if (typeof state !== "undefined" && Array.isArray(state.cart)) return state.cart;
+    try {
+      var keys = ["hd_cart", "cart", "hyvat_diilit_cart", "shoppingList"];
+      for (var i = 0; i < keys.length; i++) {
+        var raw = localStorage.getItem(keys[i]);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function clearEntireCart() {
+    if (typeof state !== "undefined" && Array.isArray(state.cart)) {
+      state.cart.length = 0;
+    }
+    ["hd_cart", "cart", "hyvat_diilit_cart", "shoppingList"].forEach(function (k) {
+      try { if (localStorage.getItem(k) !== null) localStorage.setItem(k, "[]"); } catch (e) {}
+    });
+    if (typeof saveCart === "function") try { saveCart(); } catch (e) {}
+    if (typeof renderCart === "function") try { renderCart(); } catch (e) {}
+    if (typeof updateCartBadge === "function") try { updateCartBadge(); } catch (e) {}
+    if (typeof renderTaysi === "function") try { renderTaysi(); } catch (e) {}
+    var origBadge = document.getElementById("cartBadge");
+    if (origBadge) { origBadge.textContent = "0"; origBadge.classList.add("hidden"); }
+    var navBadge = document.getElementById("hdNavCartBadge");
+    if (navBadge) { navBadge.textContent = "0"; navBadge.classList.add("is-empty"); }
+    updateCartSummary();
+    showToast("Ostoslista tyhjennetty");
+  }
+
+  function updateCartSummary() {
+    var cartList = document.querySelector("#cartItems, #cartList, #cartModalList, [id*=cartItems], [id*=cartList]");
+    if (!cartList || !cartList.parentNode) return;
+    var bar = document.getElementById("hdCartSummaryBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "hdCartSummaryBar";
+      cartList.parentNode.insertBefore(bar, cartList);
+    }
+    var items = getCartArray();
+    var total = 0;
+    var savings = 0;
+    items.forEach(function (it) {
+      var qty = Number(it.qty || it.quantity || 1) || 1;
+      var p = parsePrice(it.price);
+      total += p * qty;
+      var pct = Number(it.discount_pct || it.discount || 0) || 0;
+      if (pct > 0 && pct < 95 && p > 0) {
+        var orig = p / (1 - pct / 100);
+        savings += (orig - p) * qty;
+      }
+    });
+    var summaryText = items.length === 0
+      ? "Ostoslista on tyhjä"
+      : ("<strong>Yhteensä " + total.toFixed(2).replace(".", ",") + " €</strong>" + (savings > 0.05 ? " · Säästät ~" + savings.toFixed(2).replace(".", ",") + " €" : ""));
+
+    bar.innerHTML = '<div>' + summaryText + '</div>' + (items.length > 0 ? '<button type="button" id="hdClearCartBtn" class="hd-clear-cart-btn">Tyhjennä lista</button>' : "");
+    var clearBtn = document.getElementById("hdClearCartBtn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        if (confirm("Tyhjennetäänkö koko ostoslista?")) clearEntireCart();
+      });
+    }
+  }
+
+  var debounceTimer = null;
+  function scheduleEnhance() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () {
+      enhanceCards();
+      updateCartSummary();
+    }, 80);
+  }
+
+  function boot() {
+    scheduleEnhance();
+    var obs = new MutationObserver(scheduleEnhance);
+    obs.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#openCartBtn, [data-nav=\"cart\"]")) {
+        setTimeout(updateCartSummary, 120);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
 })();
 </script>
 </body>
