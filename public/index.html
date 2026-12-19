@@ -5601,16 +5601,27 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
   function saveHiddenIds(ids) {
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids)); } catch (_) {}
   }
+  function cleanProductQuery(title) {
+    return String(title || "")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/-?\s*\d+\s*%/g, " ")
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|l|dl|cl|ml|kpl|pss|pkt|prk|tlk|plo|rs)\b/gi, " ")
+      .replace(/[€•|\/]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
   function buildStoreUrl(deal) {
-    var direct = deal && (deal.url || deal.link || deal.source_url || deal.product_url || (deal.raw && (deal.raw.url || deal.raw.link)));
+    var direct = deal && (deal.product_url || deal.offer_url || deal.url || deal.link || deal.source_url || (deal.raw && (deal.raw.product_url || deal.raw.offer_url || deal.raw.url || deal.raw.link)));
     if (direct && /^https?:\/\//i.test(String(direct).trim())) return String(direct).trim();
+    var q = cleanProductQuery(deal && (deal.title || deal.name));
+    var enc = encodeURIComponent(q || (deal && deal.title) || "");
     var chain = String((deal && deal.chain) || "").toLowerCase();
-    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/tarjoukset";
-    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/tarjoukset";
-    if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tarjoukset";
-    if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/tarjoukset";
-    if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/";
-    return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, deal && deal.title].filter(Boolean).join(" "));
+    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/haku?search=" + enc;
+    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
+    if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
+    if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/q/search?q=" + enc;
+    if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/haku?q=" + enc;
+    return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, q].filter(Boolean).join(" "));
   }
   function buildNavUrl(deal) {
     var isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || "");
@@ -5695,12 +5706,12 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
       var cards = root.querySelectorAll("article, [data-deal-id], .deal-card");
       cards.forEach(function (card) {
         if (card.closest("#hdMealModal") || card.closest("#cartModal")) return;
-        if (card.dataset.hdActions === "2") return;
+        if (card.dataset.hdActions === "3") return;
         var deal = findDealForCard(card);
         if (!deal) return;
         var idStr = String(deal.id != null ? deal.id : deal.title);
         if (hidden.indexOf(idStr) !== -1) card.classList.add("hd-deal-hidden");
-        card.dataset.hdActions = "2";
+        card.dataset.hdActions = "3";
         var oldRow = card.querySelector(".hd-card-actions");
         if (oldRow) oldRow.remove();
         var row = document.createElement("div");
