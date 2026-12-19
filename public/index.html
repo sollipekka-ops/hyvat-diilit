@@ -1921,6 +1921,122 @@ article, .deal-card, [data-deal-id] {
   filter: none !important;
 }
 </style>
+<style id="hdAppleGoldRedesignStyle">
+/* 1. Kevyt samppanja-hehku yläreunaan (vain vaalea tila) */
+body:not(.dark) {
+  background-color: #F5F5F7 !important;
+  background-image: radial-gradient(ellipse 95% 240px at 50% -30px, rgba(224, 194, 112, 0.20), rgba(245, 245, 247, 0) 72%) !important;
+  background-repeat: no-repeat !important;
+}
+
+/* 2. Kullanhohtoinen "Hyvät Diilit" -otsikko */
+.hd-gold-title {
+  background: linear-gradient(135deg, #8F6B20 0%, #CFA649 34%, #E8CF84 52%, #B58B2E 76%, #7F5C16 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  filter: drop-shadow(0 1px 1px rgba(160, 122, 34, 0.18));
+}
+.dark .hd-gold-title, html.dark .hd-gold-title {
+  background: linear-gradient(135deg, #D4AF55 0%, #F7E3A1 48%, #C59B38 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* 3. Tiiviimpi ja rauhallisempi Apple-hakualue */
+.hd-compact-hero-card {
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(60, 60, 67, 0.10) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+  padding: 10px 12px !important;
+}
+.dark .hd-compact-hero-card, html.dark .hd-compact-hero-card {
+  background: rgba(28, 28, 30, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* 4. Kaupat yhdelle vaakasuunnassa vieritettävälle pilleririville */
+.hd-store-scroll-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 8px !important;
+  padding: 4px 2px 6px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.hd-store-scroll-row::-webkit-scrollbar { display: none; }
+.hd-store-scroll-row > button {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  border-radius: 9999px !important;
+  padding: 7px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(60, 60, 67, 0.12) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* 5. Top 10 -nostot kahdeksi siistiksi täysleveäksi Apple-korttiriviksi nuolella */
+#hdAppleActionBar {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin: 8px 0 10px !important;
+}
+#hdBtnFoodTop10, #hdBtnSokosTop10 {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  border-radius: 14px !important;
+  padding: 11px 14px !important;
+  min-height: 44px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  background: rgba(255, 255, 255, 0.90) !important;
+  border: 1px solid rgba(60, 60, 67, 0.11) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+#hdBtnFoodTop10::after, #hdBtnSokosTop10::after {
+  content: "›";
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 400;
+  color: #AEAEB2;
+  margin-left: 10px;
+  flex-shrink: 0;
+}
+.dark #hdBtnFoodTop10, html.dark #hdBtnFoodTop10,
+.dark #hdBtnSokosTop10, html.dark #hdBtnSokosTop10 {
+  background: rgba(28, 28, 30, 0.90) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* 6. Vakio-ostokset samaan linjaan Top 10 -rivien kanssa */
+.hd-staples-shell {
+  border-radius: 14px !important;
+  padding: 10px 14px !important;
+  margin: 8px 0 !important;
+  background: rgba(255, 255, 255, 0.90) !important;
+  border: 1px solid rgba(60, 60, 67, 0.11) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+.dark .hd-staples-shell, html.dark .hd-staples-shell {
+  background: rgba(28, 28, 30, 0.90) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6218,6 +6334,46 @@ article, .deal-card, [data-deal-id] {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tagVakiot, { once: true });
   else tagVakiot();
   setTimeout(tagVakiot, 600);
+})();
+</script>
+<script id="hdAppleGoldRedesignScript">
+(function () {
+  function applyGoldRedesignClasses() {
+    /* 1. Merkitse pääotsikko "Hyvät Diilit" kullanhohtoiseksi */
+    var headings = document.querySelectorAll("h1, h2, .brand-title");
+    for (var i = 0; i < headings.length; i++) {
+      var txt = (headings[i].textContent || "").trim().toLowerCase();
+      if (txt === "hyvät diilit") {
+        headings[i].classList.add("hd-gold-title");
+      }
+    }
+    /* 2. Merkitse kauppavalitsin (Kaikki / K-Citymarket / Prisma / Lidl / Sokos) yhdelle riville */
+    var btns = document.querySelectorAll("button");
+    for (var j = 0; j < btns.length; j++) {
+      var t = (btns[j].textContent || "").trim();
+      if (t === "K-Citymarket" && btns[j].parentElement) {
+        var p = btns[j].parentElement;
+        if (p.querySelectorAll("button").length >= 5) {
+          p.classList.add("hd-store-scroll-row");
+          break;
+        }
+      }
+    }
+    /* 3. Tiivistä Kauppalistan tarjoushaku -kortti koskematta sen nappeihin */
+    var all = document.querySelectorAll("h2, h3, div, p");
+    for (var k = 0; k < all.length; k++) {
+      if (all[k].children.length > 1) continue;
+      if ((all[k].textContent || "").trim() === "Kauppalistan tarjoushaku") {
+        var card = all[k].closest("section, div.rounded-2xl, div.rounded-3xl, div.bg-white");
+        if (card) card.classList.add("hd-compact-hero-card");
+        break;
+      }
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyGoldRedesignClasses, { once: true });
+  else applyGoldRedesignClasses();
+  setTimeout(applyGoldRedesignClasses, 400);
+  setTimeout(applyGoldRedesignClasses, 1200);
 })();
 </script>
 </body>
