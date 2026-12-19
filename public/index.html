@@ -2346,59 +2346,67 @@
         const __hdMatchCat = (deal, cat) => {
           const title = (deal.title || '').toLowerCase().trim();
           const dc = (deal.category || '').toLowerCase().trim();
-          const hasWord = (re) => re.test(title);
 
-          // 1. Käyttötavarat, vaatteet, kosmetiikka ja välineet eivät koskaan kuulu ruokakategorioihin
+          // Yhteinen poissulku leivonnaisille ja jäätelöille (etteivät ne vuoda juomiin, makeisiin, kahviin tai heviin)
+          const bakeryOrIceCreamRe = /(jäätelö|mehujää|tuutti|puikko|sorbetti|pitko|täytepitko|pulla|korvapuusti|viineri|munkki|donitsi|croissant|pasteija|piirakka|kakku|leivos|keksi|vohveli|sämpylä|patonki|rieska|ruisleipä|paahtoleipä|kauraleipä|vuokaleipä|näkkileipä|puikula|puuro|kaurahiutale)/i;
+
+          // 1. Käyttötavarat, vaatteet, kosmetiikka ja välineet eivät kuulu ruokakategorioihin
           const nonFoodRe = /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|suihkugeeli|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi|höylä|veitsi|raastin|kahvinkeitin|suodatinpussi|koiranruoka|kissanruoka)/i;
           const isNonFood = deal.chain === 'Sokos' || /käyttötavara|vaatteet/i.test(dc) || nonFoodRe.test(title);
 
-          const sweetsRe = /(suklaa|konvehti|konvehdit|karkki|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|pastilli|purukumi|fazer|marabou|panda|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|fazerina|julia|vihreät kuulat|marmeladi|tryffeli|praliini|vaahtokarkki)/i;
-          const isSweets = sweetsRe.test(title) && !/(shampoo|suihkugeeli|voide|kynttilä|huulipuna|meikki|parfyymi|tuoksu)/i.test(title);
+          // Makeiset (myös Sokoksen suklaat/konvehdit, mutta ei Fazerin leipiä/pitkoja/jäätelöitä)
+          const sweetsExclude = new RegExp(bakeryOrIceCreamRe.source + '|shampoo|suihkugeeli|voide|kynttilä|huulipuna|meikki|parfyymi|tuoksu|kaakaojuoma', 'i');
+          const sweetsRe = /(suklaa|konvehti|konvehdit|karkki|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|pastilli|purukumi|fazer\s*sininen|fazerina|fazerin\s*parhaat|marabou|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|vihreät\s*kuulat|marmeladi|tryffeli|praliini|vaahtokarkki|turkinpippuri|pantteri|ärräpussi|aakkoset)/i;
+          const isSweets = !sweetsExclude.test(title) && sweetsRe.test(title);
 
           const classify = () => {
             if (isSweets) return 'Makeiset';
             if (isNonFood) return 'Muut';
 
-            // Kahvi (ei värinimiä tai keittimiä)
-            const isCoffee = /(?:^|[^a-zäöå])(kahvi|suodatinkahvi|kahvipapu|kahvikapseli|juhla\s*mokka|presidentti|kulta\s*katriina|paulig|löfbergs|lofbergs|arvid\s*nordquist|costa\s*rica|saludo|espresso|nescafe|jacobs|gevalia|cappuccino|jäälatte)(?:$|[^a-zäöå])|kahvi/i.test(title);
+            // Kahvi (ei kahvileipiä, -pullia, -kermoja tai keittimiä)
+            const coffeeExclude = new RegExp(bakeryOrIceCreamRe.source + '|keitin|suodatin|muki|kuppi|lusikka|kerma|karkki|suklaa|leipä', 'i');
+            const isCoffee = !coffeeExclude.test(title) && (
+              /(suodatinkahvi|kahvipapu|kahvikapseli|juhla\s*mokka|presidentti|kulta\s*katriina|paulig|löfbergs|lofbergs|arvid\s*nordquist|costa\s*rica|saludo|espresso|nescafe|jacobs|gevalia|cappuccino|jäälatte|pikakahvi)/i.test(title) ||
+              /(?:^|[^a-zäöå])kahvi(?:$|[^a-zäöå])/i.test(title)
+            );
             if (isCoffee) return 'Kahvi';
 
-            // Juusto (estää kaura->aura sekä juustonaksut/pizzat/kakut/leivät)
-            const cheeseExclude = /(juustonaksu|naksu|sipsi|popcorn|juustokakku|kakku|pizza|pitsa|sämpylä|hampurilainen|burger|piirakka|kastike|dippi|keitt|pasta|makaroni|lasagne)/i;
+            // Juusto (estää kaura->aura sekä leivonnaiset/pizzat/naksut; sallii leipäjuuston)
+            const cheeseExclude = /(juustonaksu|naksu|sipsi|popcorn|juustokakku|kakku|pizza|pitsa|sämpylä|hampurilainen|burger|piirakka|pasteija|croissant|patonki|pitko|pulla|keksi|kastike|dippi|keitto|pasta|makaroni|lasagne|ravioli|tortellini)/i;
             const isCheese = !cheeseExclude.test(title) && (
-              /(juusto|oltermanni|edam|emmental|mozzarella|parmesan|tuorejuusto|sulatejuusto|raejuusto|halloumi|gouda|cheddar|kermajuusto|sinihome|valkohome|koskenlaskija|leipäjuusto|aurajuusto|mascarpone|ricotta|philadelphia|manchego|gruyere)/i.test(title) ||
+              /(leipäjuusto|juusto|oltermanni|edam|emmental|mozzarella|parmesan|tuorejuusto|sulatejuusto|raejuusto|halloumi|gouda|cheddar|kermajuusto|sinihome|valkohome|koskenlaskija|aurajuusto|mascarpone|ricotta|philadelphia|manchego|gruyere)/i.test(title) ||
               /(?:^|[^a-zäöå])(feta|brie|aura)(?:$|[^a-zäöå])/i.test(title)
             );
             if (isCheese) return 'Juusto';
 
-            // Maito & Rahka (estää voide/voimassa/voileipä sekä suklaat)
-            const dairyExclude = /(voide|voimassa|voileipä|suklaa|keksi|jäätelö|kakku)/i;
+            // Maito & Rahka
+            const dairyExclude = new RegExp(bakeryOrIceCreamRe.source + '|voide|voimassa|voileipä|suklaa|juusto|karkki|kahvi', 'i');
             const isDairy = !dairyExclude.test(title) && (
               /(maito|rahka|jogurtti|jugurtti|kuohukerma|ruokakerma|vispikerma|oivariini|margariini|viili|kaurajuoma|soijajuoma|mantelijuoma|proteiinivanukas|vanukas|piimä|kermaviili|smetana|ranskankerma|skyr|kefir)/i.test(title) ||
               /(?:^|[^a-zäöå])(voi|kerma)(?:$|[^a-zäöå])/i.test(title)
             );
             if (isDairy) return 'Maito & Rahka';
 
-            // Liha & Kala (estää porkkana->kana ja kananmuna->kana)
-            const meatExclude = /(porkkana|kananmuna|kasvispihvi|kasvisnakki|vege|soijarouhe)/i;
+            // Liha & Kala (estää porkkana->kana, kananmuna->kana sekä pizzat ja leivonnaiset)
+            const meatExclude = /(porkkana|kananmuna|kasvispihvi|kasvisnakki|vege|soijarouhe|pizza|pitsa|piirakka|pasteija|sämpylä|kolmioleipä|hampurilainen|patonki|sipsi|naksu)/i;
             const isMeatFish = !meatExclude.test(title) && (
               /(jauheliha|broileri|porsas|porsaan|possu|nauta|naudan|makkara|grillimakkara|nakki|pekoni|kinkku|filee|pihvi|paisti|suikale|leikkele|metwursti|salami|kalkkuna|kirjolohi|lohi|silakka|tonnikala|katkarapu|muikku|kuha|ahven|seiti|turska|kalapuikko|lihapulla|karjalanpaisti|kassler|ulkofile|sisäfile)/i.test(title) ||
               /(?:^|[^a-zäöå])(liha|kana|kanan|kala|silli)(?:$|[^a-zäöå])/i.test(title)
             );
             if (isMeatFish) return 'Liha & Kala';
 
-            // HeVi (estää mehut, hillot, karkit, sipsit ja ketsupit)
-            const heviExclude = /(mehu|limu|virvoitusjuoma|hillo|marmeladi|karkki|makeinen|sipsi|perunalastu|ranskalaiset|ketsuppi|kastike|keitto|säilyke|jogurtti|rahka|tee|siideri|lonkero|olut|viini|piirakka|kakku)/i;
+            // HeVi (estää mehut, hillot, leivonnaiset, jäätelöt ja karkit)
+            const heviExclude = new RegExp(bakeryOrIceCreamRe.source + '|mehu|limu|virvoitusjuoma|smoothie|hillo|marmeladi|karkki|makeinen|sipsi|perunalastu|ranskalaiset|ketsuppi|kastike|keitto|säilyke|jogurtti|rahka|vanukas|tee|siideri|lonkero|olut|viini', 'i');
             const isHevi = !heviExclude.test(title) && (
               /(omena|banaani|appelsiini|mandariini|klementiini|satsuma|päärynä|viinirypäle|kiivi|mango|ananas|sitruuna|lime|meloni|vesimeloni|mansikka|mustikka|vadelma|puolukka|karpalo|kurkku|tomaatti|kirsikkatomaatti|paprika|salaatti|jäävuorisalaatti|peruna|varhaisperuna|porkkana|sipuli|valkosipuli|kaali|parsakaali|kukkakaali|kesäkurpitsa|avokado|herkkusieni|bataatti|punajuuri|lanttu|retiisi|varsiselleri|hedelmä|vihannes|kasvis)/i.test(title)
             );
             if (isHevi) return 'HeVi';
 
-            // Juomat (limut, mehut, vedet, energiajuomat, oluet, teet; ei maito/kaurajuoma tai kahvi)
-            const drinksExclude = /(kaurajuoma|soijajuoma|mantelijuoma|maitojuoma|kahvi|jauhe|kapseli|keitto|kastike|shampoo|saippua)/i;
+            // Juomat (tiukat sanarajat; ei jäätelöitä, leivonnaisia, keksejä, kahvia tai maitoa)
+            const drinksExclude = new RegExp(bakeryOrIceCreamRe.source + '|kaurajuoma|soijajuoma|mantelijuoma|maitojuoma|kahvi|keitto|kastike|shampoo|saippua|suklaa|karkki|meloni|vesipullo|vesiväri|viipale', 'i');
             const isDrinks = !drinksExclude.test(title) && (
-              /(virvoitusjuoma|limu|limonadi|cola|pepsi|coca-cola|fanta|sprite|jaffa|7up|mountain dew|mehu|tuoremehu|täysmehu|nektari|kivennäisvesi|vichy|novelle|hartwall|energiajuoma|red bull|monster|battery|nocco|celsius|teho|ed\s|lähdevesi|vesi|olut|lager|ipa|siideri|lonkero|long drink|alkoholiton|glögi|jäätee|kaakao|smoothie|kombucha|urheilujuoma|pillimehu|trippi|trip)/i.test(title) ||
-              /(?:^|[^a-zäöå])(tee|mehut|juoma|juomat)(?:$|[^a-zäöå])/i.test(title)
+              /(virvoitusjuoma|limonadi|coca-cola|pepsi|fanta|sprite|7up|mountain\s*dew|tuoremehu|täysmehu|appelsiinimehu|omenamehu|nektari|kivennäisvesi|vichy|novelle|hartwall|energiajuoma|red\s*bull|monster\s*energy|battery|nocco|celsius|lähdevesi|siideri|lonkero|long\s*drink|alkoholiton\s*olut|glögi|jäätee|kaakaojuoma|smoothie|kombucha|urheilujuoma|pillimehu)/i.test(title) ||
+              /(?:^|[^a-zäöå])(limu|cola|jaffa|mehu|mehut|vesi|olut|lager|ipa|teho|ed|trip|trippi|tee|juoma|juomat|monster)(?:$|[^a-zäöå])/i.test(title)
             );
             if (isDrinks) return 'Juomat';
 
