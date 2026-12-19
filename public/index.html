@@ -2208,6 +2208,35 @@
           }
 
           state.deals = data.deals;
+          if (state.userCoords && typeof state.userCoords.lat === 'number' && typeof state.userCoords.lon === 'number') {
+            const uLat = state.userCoords.lat;
+            const uLon = state.userCoords.lon;
+            const fallbackStores = {
+              'K-Citymarket': { lat: 60.3852, lon: 23.1285 },
+              'S-Market': { lat: 60.3838, lon: 23.1322 },
+              'Lidl': { lat: 60.3878, lon: 23.1225 },
+              'Sokos': { lat: 60.3838, lon: 23.1322 },
+              'Prisma': { lat: 60.3838, lon: 23.1322 }
+            };
+            state.deals = state.deals.map((deal) => {
+              if (!deal || typeof deal !== 'object') return deal;
+              const ns = deal.nearest_store || {};
+              const fb = fallbackStores[deal.chain] || null;
+              const sLat = typeof ns.lat === 'number' ? ns.lat : (fb ? fb.lat : null);
+              const sLon = typeof ns.lon === 'number' ? ns.lon : (fb ? fb.lon : null);
+              if (sLat == null || sLon == null || typeof haversineKm !== 'function') return deal;
+              const distKm = haversineKm(uLat, uLon, sLat, sLon);
+              return {
+                ...deal,
+                nearest_store: {
+                  ...ns,
+                  lat: sLat,
+                  lon: sLon,
+                  distance_km: Math.round(distKm * 10) / 10,
+                },
+              };
+            });
+          }
           state.isLive = true;
           state.lastUpdated = data.meta?.last_updated || null;
           setLoading(false);
