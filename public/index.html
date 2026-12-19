@@ -4904,7 +4904,7 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
     var list = mode === "sokos"
       ? deals.filter(function (d) { return d && d.chain === "Sokos" && parsePrice(d.price) > 0; })
       : deals.filter(isFoodDeal);
-    titleEl.textContent = mode === "sokos" ? "Sokos · Parhaat tarjoukset Top 10" : "Mitä tänään syötäisiin? · Ruoka Top 10";
+    titleEl.textContent = mode === "sokos" ? "Sokos · Parhaat tarjoukset Top 10" : "Mitäs tänään syötäisiin & Juotaisiin? · Ruoka Top 10";
     var top10 = list.slice().sort(function (a, b) { return dealScore(b) - dealScore(a) || parsePrice(a.price) - parsePrice(b.price); }).slice(0, 10);
     bodyEl.innerHTML = "";
     if (!top10.length) {
@@ -4956,7 +4956,7 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
       var foodBtn = document.createElement("button");
       foodBtn.type = "button"; foodBtn.id = "hdBtnFoodTop10";
       foodBtn.className = "hd-apple-pill hd-apple-pill--food is-active";
-      foodBtn.textContent = "🍽️ Mitä tänään syötäisiin? · Top 10";
+      foodBtn.textContent = "🍽️ Mitäs tänään syötäisiin & Juotaisiin? · Top 10";
       var sokosBtn = document.createElement("button");
       sokosBtn.type = "button"; sokosBtn.id = "hdBtnSokosTop10";
       sokosBtn.className = "hd-apple-pill hd-apple-pill--sokos";
