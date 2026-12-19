@@ -5855,5 +5855,117 @@ header, #hdBottomNav, .sticky, [class*="sticky"] {
   else init();
 })();
 </script>
+<script id="hdFoodTop10FilterScript">
+(function () {
+  var NON_FOOD_CAT_RE = /(käyttötavara|koti|keittiö|sisustus|kattaus|astiat|vaatteet|pukeutuminen|kosmetiikka|kauneus|hygienia|elektroniikka|kodinkone|lelut|pelit|kirjat|puutarha|lemmikit|siivous|pesuaine|vapaa-aika|urheilu|työkalut|autoilu)/i;
+  var NON_FOOD_TITLE_RE = /(\b(viini|kuohuviini|shampanja|juoma|vesi|olut|glögi|grogi|cocktail|viski|whisky|konjakki)?las(i|it|ia|ien)\b|karaffi|muki|mukit|kuppi|kupit|lautanen|lautaset|kulho|kulhot|astia|astiat|aterin|aterimet|veitsi|haarukka|lusikka|kauha|paistinpannu|kattila|kasari|wokkipannu|uuniastia|leikkuulauta|termos|juomapullo|eväsrasia|säilytysrasia|kynttilä|lyhty|maljakko|pyyhe|pyyhkeet|lakana|tyyny|peitto|matto|verho|pöytäliina|servetti|lautasliina|talouspaperi|wc-paperi|vessapaperi|nenäliina|pesuaine|pyykinpesu|astianpesu|huuhteluaine|tiskiaine|puhdistusaine|roskapussi|jätesäkki|alumiinifolio|leivinpaperi|tuorekelmu|paristo|paristot|lamppu|polttimo|jatkojohto|laturi|kaapeli|kuulokkeet|kaiutin|sähköhammasharja|hiustenkuivaaja|kahvinkeitin|vedenkeitin|leivänpaahdin|airfryer|imuri|silitysrauta|shampoo|hoitoaine|suihkugeeli|saippua|deodorantti|hammastahna|hammasharja|käsivoide|kasvovoide|vartalovoide|ihovoide|meikki|ripsiväri|huulipuna|hajuvesi|parfyymi|vaippa|vaipat|koiranruoka|kissanruoka|kissanhiekka|lelu|palapeli|lautapeli|sukka|sukat|paita|housut|takki|pipo|hanskat|käsineet|kengät|tossut|reppu|laukku|sateenvarjo|kukkamulta|lannoite|työkalu)/i;
+  function num(v) {
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    var m = String(v == null ? "" : v).replace(",", ".").match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function getPrice(d) {
+    return num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
+  }
+  function getPct(d) {
+    var p = getPrice(d);
+    var pct = num(d && (d.discount_pct != null ? d.discount_pct : (d.discount || (d.raw && d.raw.discount_pct))));
+    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || (d.raw && d.raw.old_price)));
+    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
+    return (pct > 0 && pct < 95) ? pct : 0;
+  }
+  function isFoodDeal(d) {
+    if (!d) return false;
+    var chain = String(d.chain || "").toLowerCase();
+    if (chain.indexOf("sokos") !== -1) return false;
+    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ");
+    if (cat && NON_FOOD_CAT_RE.test(cat)) return false;
+    var title = String(d.title || d.name || "");
+    if (!title || NON_FOOD_TITLE_RE.test(title)) return false;
+    return true;
+  }
+  function getCartKey() {
+    return (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_cart_v1";
+  }
+  function readCart() {
+    if (typeof state !== "undefined" && state && Array.isArray(state.cart)) return state.cart.slice();
+    try { var a = JSON.parse(localStorage.getItem(getCartKey()) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+  }
+  function writeCart(cart) {
+    if (typeof state !== "undefined" && state) state.cart = cart.slice();
+    try { localStorage.setItem(getCartKey(), JSON.stringify(cart)); } catch (_) {}
+  }
+  function rebuildFoodTop10() {
+    var modal = document.getElementById("hdMealModal");
+    var body = document.getElementById("hdMealModalBody");
+    if (!modal || !modal.classList.contains("is-open") || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
+    var food = state.deals.filter(isFoodDeal).sort(function (a, b) {
+      var diff = getPct(b) - getPct(a);
+      if (Math.abs(diff) > 0.01) return diff;
+      return (getPrice(a) || 9999) - (getPrice(b) || 9999);
+    }).slice(0, 10);
+    if (!food.length) return;
+    var cart = readCart();
+    body.innerHTML = "";
+    food.forEach(function (deal, i) {
+      var row = document.createElement("div");
+      row.className = "hd-top10-row";
+      var inCart = cart.some(function (it) { return it && String(it.id) === String(deal.id); });
+      if (inCart) row.classList.add("is-added");
+      var left = document.createElement("div");
+      left.className = "hd-top10-left";
+      var title = document.createElement("span");
+      title.className = "hd-top10-title";
+      title.textContent = (i + 1) + ". " + (deal.title || "");
+      left.appendChild(title);
+      var right = document.createElement("div");
+      right.className = "hd-top10-right";
+      var p = getPrice(deal);
+      var priceEl = document.createElement("span");
+      priceEl.className = "hd-top10-price";
+      priceEl.textContent = p > 0 ? (p.toFixed(2).replace(".", ",") + " €") : "";
+      right.appendChild(priceEl);
+      var pct = getPct(deal);
+      if (pct > 0) {
+        var pctEl = document.createElement("span");
+        pctEl.className = "hd-top10-pct";
+        pctEl.textContent = "-" + Math.round(pct) + "%";
+        right.appendChild(pctEl);
+      }
+      var chk = document.createElement("span");
+      chk.className = "hd-top10-check";
+      chk.textContent = inCart ? "✓" : "+";
+      right.appendChild(chk);
+      row.appendChild(left);
+      row.appendChild(right);
+      row.__hdExactBound = true;
+      row.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var cur = readCart();
+        var idx = cur.findIndex(function (it) { return it && String(it.id) === String(deal.id); });
+        var added = false;
+        if (idx >= 0) { cur.splice(idx, 1); added = false; }
+        else { cur.push({ id: deal.id, checked: false }); added = true; }
+        writeCart(cur);
+        row.classList.toggle("is-added", added);
+        chk.textContent = added ? "✓" : "+";
+        if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
+        if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
+        if (typeof showToast === "function") {
+          showToast(added ? ("Lisätty kauppalistaan: " + deal.title) : ("Poistettu kauppalistasta: " + deal.title));
+        }
+      }, true);
+      body.appendChild(row);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("#hdBtnFoodTop10") : null;
+    if (!t) return;
+    setTimeout(rebuildFoodTop10, 40);
+    setTimeout(rebuildFoodTop10, 160);
+  });
+})();
+</script>
 </body>
 </html>
