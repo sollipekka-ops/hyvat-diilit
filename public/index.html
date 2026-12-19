@@ -4299,25 +4299,28 @@
   function getCartArray() {
     if (typeof state !== "undefined" && Array.isArray(state.cart)) return state.cart;
     try {
-      var keys = ["hd_cart", "cart", "hyvat_diilit_cart", "shoppingList"];
-      for (var i = 0; i < keys.length; i++) {
-        var raw = localStorage.getItem(keys[i]);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
+      var raw = localStorage.getItem("hd_v2_cart");
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
     return [];
   }
 
   function clearEntireCart() {
+    // 1. Nollaa oikea localStorage-avain
+    try { localStorage.setItem("hd_v2_cart", "[]"); } catch (e) {}
+    // 2. Nollaa sisäinen tila, jos se on näkyvissä
     if (typeof state !== "undefined" && Array.isArray(state.cart)) {
       state.cart.length = 0;
     }
-    ["hd_cart", "cart", "hyvat_diilit_cart", "shoppingList"].forEach(function (k) {
-      try { if (localStorage.getItem(k) !== null) localStorage.setItem(k, "[]"); } catch (e) {}
-    });
+    // 3. Laukaise sovelluksen oma #clearCartBtn (nollaa myös korttien ✓-merkit)
+    var nativeClear = document.getElementById("clearCartBtn");
+    if (nativeClear) {
+      try { nativeClear.click(); } catch (e) {}
+    }
+    // 4. Varmista UI-päivitys
     if (typeof saveCart === "function") try { saveCart(); } catch (e) {}
     if (typeof renderCart === "function") try { renderCart(); } catch (e) {}
     if (typeof updateCartBadge === "function") try { updateCartBadge(); } catch (e) {}
@@ -4326,12 +4329,12 @@
     if (origBadge) { origBadge.textContent = "0"; origBadge.classList.add("hidden"); }
     var navBadge = document.getElementById("hdNavCartBadge");
     if (navBadge) { navBadge.textContent = "0"; navBadge.classList.add("is-empty"); }
-    updateCartSummary();
+    setTimeout(updateCartSummary, 60);
     showToast("Ostoslista tyhjennetty");
   }
 
   function updateCartSummary() {
-    var cartList = document.querySelector("#cartItems, #cartList, #cartModalList, [id*=cartItems], [id*=cartList]");
+    var cartList = document.getElementById("cartItemsContainer") || document.querySelector("#cartItems, #cartList, #cartModalList");
     if (!cartList || !cartList.parentNode) return;
     var bar = document.getElementById("hdCartSummaryBar");
     if (!bar) {
@@ -4340,21 +4343,27 @@
       cartList.parentNode.insertBefore(bar, cartList);
     }
     var items = getCartArray();
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var dealById = {};
+    deals.forEach(function (d) { if (d && d.id != null) dealById[String(d.id)] = d; });
+
     var total = 0;
     var savings = 0;
     items.forEach(function (it) {
+      var d = (it && it.id != null && dealById[String(it.id)]) ? dealById[String(it.id)] : it;
       var qty = Number(it.qty || it.quantity || 1) || 1;
-      var p = parsePrice(it.price);
+      var p = parsePrice(d.price);
       total += p * qty;
-      var pct = Number(it.discount_pct || it.discount || 0) || 0;
+      var pct = Number(d.discount_pct || d.discount || 0) || 0;
       if (pct > 0 && pct < 95 && p > 0) {
         var orig = p / (1 - pct / 100);
         savings += (orig - p) * qty;
       }
     });
+
     var summaryText = items.length === 0
       ? "Ostoslista on tyhjä"
-      : ("<strong>Yhteensä " + total.toFixed(2).replace(".", ",") + " €</strong>" + (savings > 0.05 ? " · Säästät ~" + savings.toFixed(2).replace(".", ",") + " €" : ""));
+      : ("<strong>" + items.length + " tuotetta · " + total.toFixed(2).replace(".", ",") + " €</strong>" + (savings > 0.05 ? " · Säästö ~" + savings.toFixed(2).replace(".", ",") + " €" : ""));
 
     bar.innerHTML = '<div>' + summaryText + '</div>' + (items.length > 0 ? '<button type="button" id="hdClearCartBtn" class="hd-clear-cart-btn">Tyhjennä lista</button>' : "");
     var clearBtn = document.getElementById("hdClearCartBtn");
