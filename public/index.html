@@ -2037,6 +2037,73 @@ body:not(.dark) {
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 </style>
+<style id="hdGoldAndVakiotSwitchStyle">
+/* 1. Selkeämpi, vähemmän kiiltävä kullanhohtoinen otsikko */
+.hd-gold-title {
+  background: linear-gradient(180deg, #B88B2B 0%, #99701B 52%, #755312 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  filter: none !important;
+}
+.dark .hd-gold-title, html.dark .hd-gold-title {
+  background: linear-gradient(180deg, #F0D284 0%, #D4A94A 55%, #B5892E 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* 2. Alkuperäinen "Vain omat" -nappi Apple-liukukytkimeksi */
+.hd-vain-omat-switch {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 4px 10px 4px 6px !important;
+  border-radius: 9999px !important;
+  background: rgba(118, 118, 128, 0.10) !important;
+  color: #1D1D1F !important;
+  border: 1px solid rgba(60, 60, 67, 0.12) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+}
+.dark .hd-vain-omat-switch, html.dark .hd-vain-omat-switch {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #F5F5F7 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+.hd-vain-omat-track {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  border-radius: 9999px;
+  background: rgba(120, 120, 128, 0.34);
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.hd-vain-omat-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform 0.18s ease;
+}
+.hd-vain-omat-switch.is-switch-on .hd-vain-omat-track {
+  background: #34C759;
+}
+.hd-vain-omat-switch.is-switch-on .hd-vain-omat-track::after {
+  transform: translateX(14px);
+}
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6374,6 +6441,45 @@ body:not(.dark) {
   else applyGoldRedesignClasses();
   setTimeout(applyGoldRedesignClasses, 400);
   setTimeout(applyGoldRedesignClasses, 1200);
+})();
+</script>
+<script id="hdGoldAndVakiotSwitchScript">
+(function () {
+  function enhanceVainOmatButton() {
+    var btns = document.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      if (txt !== "vain omat") continue;
+      if (!btn.querySelector(".hd-vain-omat-track")) {
+        btn.classList.add("hd-vain-omat-switch");
+        var track = document.createElement("span");
+        track.className = "hd-vain-omat-track";
+        track.setAttribute("aria-hidden", "true");
+        btn.insertBefore(track, btn.firstChild);
+        btn.addEventListener("click", function () {
+          setTimeout(syncAll, 30);
+          setTimeout(syncAll, 150);
+        });
+      }
+      syncBtn(btn);
+    }
+  }
+  function syncBtn(btn) {
+    var cls = btn.className || "";
+    var isOn = /bg-black|bg-blue|bg-amber|bg-emerald|bg-green|bg-\[#007AFF\]|is-active/i.test(cls)
+      || btn.getAttribute("aria-pressed") === "true"
+      || (typeof state !== "undefined" && state && (state.onlyStaples || state.staplesOnly || state.staplesFilter));
+    btn.classList.toggle("is-switch-on", !!isOn);
+    btn.setAttribute("aria-checked", isOn ? "true" : "false");
+  }
+  function syncAll() {
+    document.querySelectorAll(".hd-vain-omat-switch").forEach(syncBtn);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceVainOmatButton, { once: true });
+  else enhanceVainOmatButton();
+  setTimeout(enhanceVainOmatButton, 450);
+  setTimeout(enhanceVainOmatButton, 1300);
 })();
 </script>
 </body>
