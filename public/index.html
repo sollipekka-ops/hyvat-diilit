@@ -2106,6 +2106,33 @@ body:not(.dark) {
   transform: translate(17px, -50%) !important;
 }
 </style>
+<style id="hdCartShareImgStyle">
+.hd-cart-share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+#hdShareCartImgBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 12px;
+  border: none;
+  background: #007AFF;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+}
+#hdShareCartImgBtn:active { transform: scale(0.97); }
+#hdShareCartImgBtn:disabled { opacity: 0.6; cursor: wait; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6452,6 +6479,220 @@ body:not(.dark) {
   else applyGoldRedesignClasses();
   setTimeout(applyGoldRedesignClasses, 400);
   setTimeout(applyGoldRedesignClasses, 1200);
+})();
+</script>
+<script id="hdCartShareImgScript">
+(function () {
+  function getCartItemsForImage() {
+    var items = [];
+    var cart = [];
+    try {
+      if (typeof state !== "undefined" && Array.isArray(state.cart)) cart = state.cart;
+      else cart = JSON.parse(localStorage.getItem("hd_cart_v1") || "[]");
+    } catch (_) {}
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var byId = {};
+    deals.forEach(function (d) { if (d && d.id != null) byId[String(d.id)] = d; });
+    cart.forEach(function (c) {
+      if (!c) return;
+      var d = (c.id != null && byId[String(c.id)]) ? byId[String(c.id)] : c;
+      var title = (d && (d.title || d.name)) ? String(d.title || d.name) : "";
+      if (!title) return;
+      if (typeof window.hdCleanText === "function") title = window.hdCleanText(title);
+      var priceNum = Number(String(d.price != null ? d.price : "").replace(",", ".").replace(/[^0-9.]/g, ""));
+      items.push({
+        title: title,
+        chain: d.chain ? String(d.chain) : "",
+        price: isFinite(priceNum) && priceNum > 0 ? priceNum : 0,
+        checked: !!c.checked
+      });
+    });
+    return items;
+  }
+
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    var words = String(text || "").split(/\s+/);
+    var lines = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + " " + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = words[i];
+        if (lines.length === maxLines - 1) {
+          var rest = words.slice(i).join(" ");
+          while (ctx.measureText(rest + "…").width > maxWidth && rest.length > 3) rest = rest.slice(0, -1);
+          lines.push(rest + (rest.length < words.slice(i).join(" ").length ? "…" : ""));
+          return lines;
+        }
+      } else { cur = test; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function renderShoppingListCanvas(items) {
+    var scale = 2, W = 540, pad = 28, rowH = 66, headerH = 96, footerH = 74;
+    var H = headerH + Math.max(1, items.length) * rowH + footerH + pad;
+    var canvas = document.createElement("canvas");
+    canvas.width = W * scale; canvas.height = H * scale;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#F5F5F7";
+    ctx.fillRect(0, 0, W, H);
+
+    roundRect(ctx, 18, 18, W - 36, H - 36, 22);
+    ctx.fillStyle = "#FFFFFF"; ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.07)"; ctx.lineWidth = 1; ctx.stroke();
+
+    var font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = "#99701B"; ctx.font = "800 22px " + font;
+    ctx.fillText("Hyvät Diilit", pad + 10, 58);
+    ctx.fillStyle = "#1D1D1F"; ctx.font = "700 16px " + font;
+    ctx.fillText("Ostoslista", pad + 10, 82);
+
+    var today = new Intl.DateTimeFormat("fi-FI").format(new Date());
+    ctx.fillStyle = "#8E8E93"; ctx.font = "500 13px " + font; ctx.textAlign = "right";
+    ctx.fillText(today, W - pad - 10, 58);
+    ctx.fillText(items.length + " tuotetta", W - pad - 10, 82);
+    ctx.textAlign = "left";
+
+    ctx.strokeStyle = "rgba(0,0,0,0.07)";
+    ctx.beginPath(); ctx.moveTo(pad + 10, headerH + 2); ctx.lineTo(W - pad - 10, headerH + 2); ctx.stroke();
+
+    var total = 0;
+    items.forEach(function (it, idx) {
+      var y = headerH + 10 + idx * rowH;
+      total += it.price;
+
+      ctx.beginPath(); ctx.arc(pad + 20, y + 26, 9, 0, Math.PI * 2);
+      if (it.checked) {
+        ctx.fillStyle = "#34C759"; ctx.fill();
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "700 11px " + font; ctx.textAlign = "center";
+        ctx.fillText("✓", pad + 20, y + 30); ctx.textAlign = "left";
+      } else {
+        ctx.strokeStyle = "#C7C7CC"; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+
+      ctx.fillStyle = it.checked ? "#8E8E93" : "#1D1D1F";
+      ctx.font = "600 14.5px " + font;
+      var lines = wrapText(ctx, it.title, W - pad * 2 - 140, 2);
+      lines.forEach(function (ln, li) { ctx.fillText(ln, pad + 40, y + 22 + li * 17); });
+
+      if (it.chain) {
+        ctx.fillStyle = "#6E6E73"; ctx.font = "500 12px " + font;
+        ctx.fillText(it.chain, pad + 40, y + (lines.length > 1 ? 56 : 42));
+      }
+
+      if (it.price > 0) {
+        ctx.fillStyle = "#1D1D1F"; ctx.font = "700 15px " + font; ctx.textAlign = "right";
+        ctx.fillText(it.price.toFixed(2).replace(".", ",") + " €", W - pad - 10, y + 26);
+        ctx.textAlign = "left";
+      }
+
+      if (idx < items.length - 1) {
+        ctx.strokeStyle = "rgba(0,0,0,0.05)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad + 40, y + rowH - 2); ctx.lineTo(W - pad - 10, y + rowH - 2); ctx.stroke();
+      }
+    });
+
+    var fy = H - footerH - 4;
+    ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad + 10, fy); ctx.lineTo(W - pad - 10, fy); ctx.stroke();
+
+    ctx.fillStyle = "#6E6E73"; ctx.font = "600 14px " + font;
+    ctx.fillText("Arvioitu yhteensä", pad + 10, fy + 32);
+    ctx.fillStyle = "#1D1D1F"; ctx.font = "800 19px " + font; ctx.textAlign = "right";
+    ctx.fillText(total > 0 ? (total.toFixed(2).replace(".", ",") + " €") : "–", W - pad - 10, fy + 33);
+    ctx.textAlign = "left";
+    return canvas;
+  }
+
+  async function shareCartAsImage(btn) {
+    var items = getCartItemsForImage();
+    if (!items.length) {
+      if (typeof showToast === "function") showToast("Ostoslista on tyhjä.");
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      var canvas = renderShoppingListCanvas(items);
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/png"); });
+      if (!blob) throw new Error("Kuvan luonti epäonnistui");
+      var file = new File([blob], "ostoslista.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: "Ostoslista – Hyvät Diilit",
+          text: "Ostoslista (" + items.length + " tuotetta)",
+          files: [file]
+        });
+      } else {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "ostoslista.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+        if (typeof showToast === "function") showToast("Ostoslistakuva ladattu — voit jakaa sen WhatsAppiin.");
+      }
+    } catch (err) {
+      if (err && err.name !== "AbortError" && typeof showToast === "function") showToast("Jakaminen ei onnistunut.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function mountShareCartButton() {
+    var modal = document.getElementById("cartModal");
+    if (!modal || modal.querySelector("#hdShareCartImgBtn")) return;
+    var btn = document.createElement("button");
+    btn.id = "hdShareCartImgBtn";
+    btn.type = "button";
+    btn.textContent = "📤 Jaa kuvana";
+    btn.addEventListener("click", function (e) { e.preventDefault(); shareCartAsImage(btn); });
+
+    var clearBtn = modal.querySelector("#hdClearCartBtn")
+      || Array.prototype.find.call(modal.querySelectorAll("button"), function (b) {
+        return (b.textContent || "").toLowerCase().indexOf("tyhjennä") !== -1;
+      });
+    if (clearBtn && clearBtn.parentNode) {
+      clearBtn.parentNode.insertBefore(btn, clearBtn);
+      return;
+    }
+    var bar = document.createElement("div");
+    bar.className = "hd-cart-share-bar";
+    bar.appendChild(btn);
+    var listEl = modal.querySelector("#cartItems, #cartList, .space-y-3, .space-y-2");
+    if (listEl && listEl.parentNode) listEl.parentNode.insertBefore(bar, listEl);
+    else modal.appendChild(bar);
+  }
+
+  function hookCartRender() {
+    if (typeof window.renderCartModal === "function" && !window.renderCartModal.__hdShareImgHooked) {
+      var orig = window.renderCartModal;
+      window.renderCartModal = function () {
+        var r = orig.apply(this, arguments);
+        mountShareCartButton();
+        return r;
+      };
+      window.renderCartModal.__hdShareImgHooked = true;
+    }
+  }
+
+  document.addEventListener("click", function () { setTimeout(mountShareCartButton, 60); });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { hookCartRender(); mountShareCartButton(); }, { once: true });
+  } else { hookCartRender(); mountShareCartButton(); }
+  setTimeout(function () { hookCartRender(); mountShareCartButton(); }, 400);
 })();
 </script>
 </body>
