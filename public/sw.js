@@ -1,4 +1,4 @@
-const CACHE_NAME = "hyvat-diilit-20261219172225";
+const CACHE_NAME = "hyvat-diilit-20261219172454";
 const ASSETS = ["/", "/index.html", "/hd-list.css", "/hd-list.js", "/hd-wow.css", "/manifest-hd.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
