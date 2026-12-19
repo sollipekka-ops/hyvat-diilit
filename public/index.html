@@ -5236,8 +5236,9 @@
     try { localStorage.setItem(getCartKey(), JSON.stringify(cart)); } catch (_) {}
   }
   function syncTop10Rows() {
+    var modal = document.getElementById("hdMealModal");
     var body = document.getElementById("hdMealModalBody");
-    if (!body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
+    if (!modal || !modal.classList.contains("is-open") || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
     var rows = body.querySelectorAll(".hd-top10-row");
     var cart = readExactCart();
     rows.forEach(function (row) {
@@ -5254,7 +5255,7 @@
       var priceText = formatPrice(full);
       var pctText = formatPct(full);
       var priceEl = right.querySelector(".hd-top10-price");
-      if (priceEl && priceText) priceEl.textContent = priceText;
+      if (priceEl && priceText && priceEl.textContent !== priceText) priceEl.textContent = priceText;
       var pctEl = right.querySelector(".hd-top10-pct");
       if (pctText) {
         if (!pctEl) {
@@ -5263,7 +5264,7 @@
           var chk = right.querySelector(".hd-top10-check");
           right.insertBefore(pctEl, chk || null);
         }
-        pctEl.textContent = pctText;
+        if (pctEl.textContent !== pctText) pctEl.textContent = pctText;
       }
       var inCart = cart.some(function (it) { return it && String(it.id) === String(full.id); });
       row.classList.toggle("is-added", inCart);
@@ -5288,12 +5289,12 @@
       }
     });
   }
-  var obs = new MutationObserver(function () {
-    var modal = document.getElementById("hdMealModal");
-    if (modal && modal.classList.contains("is-open")) syncTop10Rows();
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("#hdBtnFoodTop10, #hdBtnSokosTop10") : null;
+    if (!t) return;
+    setTimeout(syncTop10Rows, 20);
+    setTimeout(syncTop10Rows, 120);
   });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  document.addEventListener("click", function () { setTimeout(syncTop10Rows, 30); });
 })();
 </script>
 </body>
