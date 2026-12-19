@@ -4188,7 +4188,7 @@ article, .deal-card, [data-deal-id] {
       if (timer) clearTimeout(timer);
       timer = setTimeout(attachLinks, 120);
     });
-    obs.observe(document.body, { childList: true, subtree: true });
+    /* korvattu hdDealCardActionsScriptillä */
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
@@ -5335,7 +5335,30 @@ article, .deal-card, [data-deal-id] {
 
   function bootPro() {
     schedulePro();
-    var obs = new MutationObserver(schedulePro);
+    var __hdProAntiLoop = false;
+    var __hdProTimer = 0;
+    var obs = new MutationObserver(function (muts) {
+      if (__hdProAntiLoop) return;
+      var hasNewCard = false;
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (n && n.nodeType === 1 && (n.tagName === "ARTICLE" || (n.querySelector && n.querySelector("article")))) {
+            hasNewCard = true; break;
+          }
+        }
+        if (hasNewCard) break;
+      }
+      if (!hasNewCard) return;
+      clearTimeout(__hdProTimer);
+      __hdProTimer = setTimeout(function () {
+        __hdProAntiLoop = true;
+        try { schedulePro(); } finally {
+          setTimeout(function () { try { obs.takeRecords(); } catch (_) {} __hdProAntiLoop = false; }, 120);
+        }
+      }, 220);
+    });
     obs.observe(document.body, { childList: true, subtree: true });
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("#openCartBtn, [data-nav=\"cart\"], #clearCartBtn, #hdClearCartBtn")) {
@@ -5457,11 +5480,11 @@ article, .deal-card, [data-deal-id] {
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       scheduleNav();
-      new MutationObserver(scheduleNav).observe(document.body, { childList: true, subtree: true });
+      /* hdNavScript: ei turhaa body-observeria */
     }, { once: true });
   } else {
     scheduleNav();
-    new MutationObserver(scheduleNav).observe(document.body, { childList: true, subtree: true });
+    /* hdNavScript: tupla-observer poistettu */
   }
 })();
 </script>
