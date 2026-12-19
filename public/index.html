@@ -990,6 +990,54 @@
     letter-spacing: -0.01em !important;
   }
 </style>
+<style id="hdKindSegmentStyle">
+  #hdKindSegment {
+    display: grid;
+    grid-template-columns: 0.8fr 0.9fr 1.6fr;
+    gap: 4px;
+    padding: 4px;
+    margin: 6px 0 12px 0;
+    border-radius: 14px;
+    background: rgba(118, 118, 128, 0.14);
+    border: 1px solid rgba(118, 118, 128, 0.14);
+  }
+  .dark #hdKindSegment {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  #hdKindSegment > button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #3A3A3C;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    padding: 8px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+  .dark #hdKindSegment > button {
+    color: #D1D1D6;
+  }
+  #hdKindSegment > button.is-active {
+    background: #FFFFFF;
+    color: #1C1C1E;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  }
+  .dark #hdKindSegment > button.is-active {
+    background: #2C2C2E;
+    color: #FFFFFF;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  }
+  #hdKindSegment > button:active {
+    transform: scale(0.98);
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -1199,6 +1247,11 @@
       </div>
 
       <!-- Korttilista -->
+      <div id="hdKindSegment" role="tablist" aria-label="Tuoteryhmä">
+  <button type="button" role="tab" data-hd-kind="all" aria-pressed="true" class="is-active">Kaikki</button>
+  <button type="button" role="tab" data-hd-kind="food" aria-pressed="false">Ruoka</button>
+  <button type="button" role="tab" data-hd-kind="nonfood" aria-pressed="false">Käyttötavarat &amp; vaatteet</button>
+</div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
   </main>
@@ -2182,6 +2235,14 @@
       const filtered = state.deals.filter((d) => {
         if (listMatchSet && !listMatchSet.has(d.id)) return false;
         if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
+        const __hdKind = window.__hdKindFilter || 'all';
+        if (__hdKind !== 'all') {
+          const __t = ((d.title || '') + ' ' + (d.category || '')).toLowerCase();
+          const __isFoodCat = /^(liha & kala|maito & juusto|hedelmät & vihannekset|hevi|juomat|kuiva-aineet|herkut|kahvi|juusto|maito & rahka)$/i.test((d.category || '').trim());
+          const __isNonFood = (d.chain === 'Sokos') || /käyttötavara|vaatteet/i.test(d.category || '') || (!__isFoodCat && /(paita|takki|housu|farkut|mekko|neule|huppari|kenkä|kengät|lenkkari|pipo|hanska|laukku|reppu|lakana|peitto|tyyny|pyyhe|kattila|pannu|imuri|valaisin|lamppu|kynttilä|kynsilakka|huulipuna|meikki|kosmetiik|parfyymi|tuoksu|shampoo|hoitoaine|saippua|hammasharja|pesuaine|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|sandaali|saapas|urheiluvaate|ulkovaate|haalari|sukka|alusvaate|pyjama|astia|muki|lasi|lautanen|lelu|työkalu|kuuloke|laturi)/i.test(__t));
+          if (__hdKind === 'food' && __isNonFood) return false;
+          if (__hdKind === 'nonfood' && !__isNonFood) return false;
+        }
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
         const __hdMatchCat = (deal, cat) => {
           const hay = ((deal.title || '') + ' ' + (deal.condition_text || '')).toLowerCase();
@@ -2217,7 +2278,20 @@
 
       const s = state.filters.sort;
       filtered.sort((a, b) => {
-        if (s === 'score') return (b.score || 0) - (a.score || 0);
+        if (s === 'score') {
+          const pctOf = (d) => {
+            const p = Number(d.discount_pct || 0);
+            if (p > 0) return p;
+            const reg = Number(d.regular_price || 0);
+            const pr = Number(d.price || 0);
+            return (reg > 0 && pr > 0 && reg > pr) ? Math.round(((reg - pr) / reg) * 100) : 0;
+          };
+          const diff = pctOf(b) - pctOf(a);
+          if (diff !== 0) return diff;
+          const scoreDiff = (b.score || 0) - (a.score || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return (Number(a.price) || 9999) - (Number(b.price) || 9999);
+        }
         if (s === 'price') return (a.price || 0) - (b.price || 0);
         if (s === 'ending') return (a.valid_until || '').localeCompare(b.valid_until || '');
         if (s === 'distance') {
@@ -3623,6 +3697,28 @@
     hookSetChainFilter();
   }
   setTimeout(hookSetChainFilter, 300);
+})();
+</script>
+<script id="hdKindSegmentScript">
+(function () {
+  window.__hdKindFilter = window.__hdKindFilter || "all";
+  function setKind(kind) {
+    window.__hdKindFilter = kind;
+    var bar = document.getElementById("hdKindSegment");
+    if (bar) {
+      bar.querySelectorAll("button[data-hd-kind]").forEach(function (b) {
+        var active = b.getAttribute("data-hd-kind") === kind;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+    if (typeof renderTaysi === "function") renderTaysi();
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#hdKindSegment button[data-hd-kind]") : null;
+    if (!btn) return;
+    setKind(btn.getAttribute("data-hd-kind") || "all");
+  });
 })();
 </script>
 </body>
