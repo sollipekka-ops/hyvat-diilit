@@ -3471,6 +3471,7 @@ body:not(.dark) {
 
               <button
                 type="button"
+                data-cart-deal-id="${encodeURIComponent(String(deal.id))}"
                 onclick="toggleCartItem(${jsArg(deal.id)})"
                 aria-label="${inCart ? 'Poista ostoslistalta' : 'Lisää ostoslistalle'}"
                 class="w-10 h-10 rounded-[12px] flex items-center justify-center text-[18px] font-bold transition-colors ${
@@ -3875,15 +3876,33 @@ body:not(.dark) {
     // =========================================================================
     window.toggleCartItem = function (dealId) {
       const idx = state.cart.findIndex((i) => i.id === dealId);
+      let inCart = false;
       if (idx >= 0) {
         state.cart.splice(idx, 1);
         showToast('Poistettu ostoslistalta');
       } else {
         state.cart.push({ id: dealId, checked: false });
+        inCart = true;
         showToast('Lisätty ostoslistalle');
       }
       localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart));
-      renderAll();
+      const encodedId = encodeURIComponent(String(dealId));
+      const baseCls = "w-10 h-10 rounded-[12px] flex items-center justify-center text-[18px] font-bold transition-colors ";
+      const stateCls = inCart
+        ? "bg-[#34C759] dark:bg-[#30D158] text-white"
+        : "bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]";
+      document.querySelectorAll('[data-cart-deal-id="' + encodedId + '"]').forEach((btn) => {
+        btn.textContent = inCart ? "✓" : "+";
+        btn.setAttribute("aria-label", inCart ? "Poista ostoslistalta" : "Lisää ostoslistalle");
+        btn.className = baseCls + stateCls;
+      });
+      if (typeof renderCartModal === "function") renderCartModal();
+      if (typeof updateCartBadge === "function") updateCartBadge();
+      const badge = document.getElementById("cartBadge") || document.getElementById("cartCount");
+      if (badge) {
+        badge.textContent = String(state.cart.length);
+        badge.classList.toggle("hidden", state.cart.length === 0);
+      }
     };
 
     window.toggleCartChecked = function (dealId) {
