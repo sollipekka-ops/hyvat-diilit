@@ -5057,7 +5057,7 @@ body:not(.dark) {
       if (!state.cart.some(function (it) { return dealKey(it) === k; })) {
         state.cart.push(Object.assign({ qty: 1 }, d));
       }
-      try { localStorage.setItem("hd_cart_v1", JSON.stringify(state.cart)); } catch (_) {}
+      try { localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart)); } catch (_) {}
       if (typeof renderCart === "function") { try { renderCart(); } catch (_) {} }
       if (typeof updateCartBadge === "function") { try { updateCartBadge(); } catch (_) {} }
     }
@@ -5549,221 +5549,6 @@ body:not(.dark) {
   }
 })();
 </script>
-<script id="hdCartSyncScript">
-/* hd-cart-sync-proper-v5 */
-(function () {
-  function norm(v) { return String(v || "").trim().toLowerCase(); }
-  function num(v) {
-    if (typeof v === "number") return isFinite(v) ? v : 0;
-    var m = String(v || "").replace(",", ".").match(/(\d+(?:\.\d+)?)/);
-    return m ? parseFloat(m[1]) : 0;
-  }
-  function computePct(d) {
-    var p = num(d && d.price);
-    var pct = num(d && (d.discount_pct || d.discount || d.discountPercent || d.savings_pct));
-    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || d.compare_at_price));
-    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
-    if (pct <= 0) {
-      var m = String((d && d.badge) || (d && d.discount_text) || (d && d.title) || "").match(/-?\s*(\d{1,2})\s*%/);
-      if (m) pct = parseFloat(m[1]);
-    }
-    return pct > 0 && pct < 95 ? Math.round(pct) : 0;
-  }
-  window.hdComputeDiscountPct = computePct;
-
-  function findCartStorageKeys() {
-    var keys = ["hd_cart_v1", "hyvat_diilit_cart", "cart"];
-    try {
-      Object.keys(localStorage).forEach(function (k) {
-        if (/(cart|basket|ostos|list)/i.test(k) && !/gps|theme|dismiss|hide/i.test(k) && keys.indexOf(k) === -1) {
-          keys.push(k);
-        }
-      });
-    } catch (_) {}
-    return keys;
-  }
-
-  function readBestCart() {
-    if (typeof state !== "undefined" && state && Array.isArray(state.cart) && state.cart.length) {
-      return state.cart.slice();
-    }
-    var keys = findCartStorageKeys();
-    for (var i = 0; i < keys.length; i++) {
-      try {
-        var raw = localStorage.getItem(keys[i]);
-        if (!raw) continue;
-        var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-        if (parsed && Array.isArray(parsed.items)) return parsed.items;
-      } catch (_) {}
-    }
-    return [];
-  }
-
-  function triggerAllCartRenders(items) {
-    var fns = [
-      "renderCart", "renderCartDrawer", "renderShoppingList", "renderList",
-      "updateCartUI", "updateCartBadge", "renderCartComparison", "renderComparison", "updateComparison"
-    ];
-    fns.forEach(function (name) {
-      if (typeof window[name] === "function") {
-        try { window[name](items); } catch (_) { try { window[name](); } catch (_) {} }
-      }
-    });
-    try { window.dispatchEvent(new CustomEvent("hd_cart_updated", { detail: { items: items } })); } catch (_) {}
-    try { window.dispatchEvent(new StorageEvent("storage", { key: "hd_cart_v1", newValue: JSON.stringify(items) })); } catch (_) {}
-  }
-
-  window.hdSyncDealToShoppingList = function (d) {
-    if (!d) return 0;
-    var items = readBestCart().slice();
-    var idVal = d.id != null ? String(d.id) : "";
-    var titleNorm = norm(d.title || d.name);
-    var idx = items.findIndex(function (it) {
-      if (!it) return false;
-      if (idVal && it.id != null && String(it.id) === idVal) return true;
-      return titleNorm && norm(it.title || it.name) === titleNorm;
-    });
-    var priceNum = num(d.price);
-    if (idx >= 0) {
-      items[idx] = Object.assign({}, items[idx], { qty: (Number(items[idx].qty) || 1) + 1 });
-    } else {
-      items.push(Object.assign({}, d, {
-        id: d.id != null ? d.id : (String(d.chain || "") + "-" + String(d.title || "")),
-        title: d.title || d.name || "Tarjous",
-        name: d.title || d.name || "Tarjous",
-        chain: d.chain || "",
-        price: priceNum,
-        qty: 1
-      }));
-    }
-    if (typeof state !== "undefined" && state) {
-      state.cart = items.slice();
-      if (typeof state.save === "function") { try { state.save(); } catch (_) {} }
-    }
-    try {
-      var serialized = JSON.stringify(items);
-      localStorage.setItem("hd_cart_v1", serialized);
-      findCartStorageKeys().forEach(function (k) {
-        if (k === "hd_cart_v1") return;
-        var raw = localStorage.getItem(k);
-        if (raw === null) return;
-        try {
-          var p = JSON.parse(raw);
-          if (Array.isArray(p)) localStorage.setItem(k, serialized);
-          else if (p && Array.isArray(p.items)) { p.items = items; localStorage.setItem(k, JSON.stringify(p)); }
-        } catch (_) {}
-      });
-    } catch (_) {}
-    triggerAllCartRenders(items);
-    setTimeout(function () { triggerAllCartRenders(items); }, 60);
-    return items.length;
-  };
-})();
-</script>
-<script id="hdSafeTop10Bridge">
-(function () {
-  function num(v) {
-    if (typeof v === "number") return isFinite(v) ? v : 0;
-    var m = String(v == null ? "" : v).replace(",", ".").match(/(\d+(?:\.\d+)?)/);
-    return m ? parseFloat(m[1]) : 0;
-  }
-  function resolveDeal(d) {
-    if (!d) return null;
-    if (typeof state !== "undefined" && state && Array.isArray(state.deals)) {
-      var hit = state.deals.find(function (x) { return x && d.id != null && x.id === d.id; });
-      if (hit) return Object.assign({}, hit, d);
-    }
-    return d;
-  }
-  function formatPrice(d) {
-    var p = num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
-    return p > 0 ? (p.toFixed(2).replace(".", ",") + " €") : "";
-  }
-  function formatPct(d) {
-    var p = num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
-    var pct = num(d && (d.discount_pct != null ? d.discount_pct : (d.discount || (d.raw && d.raw.discount_pct))));
-    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || (d.raw && d.raw.old_price)));
-    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
-    return (pct > 0 && pct < 95) ? ("-" + Math.round(pct) + "%") : "";
-  }
-  function getCartKey() {
-    return (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_cart_v1";
-  }
-  function readExactCart() {
-    if (typeof state !== "undefined" && state && Array.isArray(state.cart)) return state.cart.slice();
-    try {
-      var raw = localStorage.getItem(getCartKey());
-      var parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) { return []; }
-  }
-  function writeExactCart(cart) {
-    if (typeof state !== "undefined" && state) state.cart = cart.slice();
-    try { localStorage.setItem(getCartKey(), JSON.stringify(cart)); } catch (_) {}
-  }
-  function syncTop10Rows() {
-    var modal = document.getElementById("hdMealModal");
-    var body = document.getElementById("hdMealModalBody");
-    if (!modal || !modal.classList.contains("is-open") || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
-    var rows = body.querySelectorAll(".hd-top10-row");
-    var cart = readExactCart();
-    rows.forEach(function (row) {
-      var titleEl = row.querySelector(".hd-top10-title");
-      if (!titleEl) return;
-      var cleanTitle = titleEl.textContent.replace(/^\s*\d+\.\s*/, "").trim().toLowerCase();
-      var deal = state.deals.find(function (d) {
-        return d && String(d.title || "").trim().toLowerCase() === cleanTitle;
-      });
-      if (!deal) return;
-      var full = resolveDeal(deal);
-      var right = row.querySelector(".hd-top10-right");
-      if (!right) return;
-      var priceText = formatPrice(full);
-      var pctText = formatPct(full);
-      var priceEl = right.querySelector(".hd-top10-price");
-      if (priceEl && priceText && priceEl.textContent !== priceText) priceEl.textContent = priceText;
-      var pctEl = right.querySelector(".hd-top10-pct");
-      if (pctText) {
-        if (!pctEl) {
-          pctEl = document.createElement("span");
-          pctEl.className = "hd-top10-pct";
-          var chk = right.querySelector(".hd-top10-check");
-          right.insertBefore(pctEl, chk || null);
-        }
-        if (pctEl.textContent !== pctText) pctEl.textContent = pctText;
-      }
-      var inCart = cart.some(function (it) { return it && String(it.id) === String(full.id); });
-      row.classList.toggle("is-added", inCart);
-      if (!row.__hdExactBound) {
-        row.__hdExactBound = true;
-        row.addEventListener("click", function (e) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          var cur = readExactCart();
-          var idx = cur.findIndex(function (it) { return it && String(it.id) === String(full.id); });
-          var added = false;
-          if (idx >= 0) { cur.splice(idx, 1); added = false; }
-          else { cur.push({ id: full.id, checked: false }); added = true; }
-          writeExactCart(cur);
-          row.classList.toggle("is-added", added);
-          if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
-          if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
-          if (typeof showToast === "function") {
-            showToast(added ? ("Lisätty kauppalistaan: " + full.title) : ("Poistettu kauppalistasta: " + full.title));
-          }
-        }, true);
-      }
-    });
-  }
-  document.addEventListener("click", function (e) {
-    var t = e.target && e.target.closest ? e.target.closest("#hdBtnFoodTop10, #hdBtnSokosTop10") : null;
-    if (!t) return;
-    setTimeout(syncTop10Rows, 20);
-    setTimeout(syncTop10Rows, 120);
-  });
-})();
-</script>
 <script id="hdClearCartButtonScript">
 (function () {
   function getCartKey() {
@@ -5781,7 +5566,7 @@ body:not(.dark) {
     if (typeof state !== "undefined" && state) state.cart = [];
     try {
       localStorage.setItem(getCartKey(), "[]");
-      if (getCartKey() !== "hd_cart_v1") localStorage.setItem("hd_cart_v1", "[]");
+      
     } catch (_) {}
     document.querySelectorAll("#hdMealModal .hd-top10-row.is-added").forEach(function (r) {
       r.classList.remove("is-added");
@@ -6084,118 +5869,6 @@ body:not(.dark) {
   else init();
 })();
 </script>
-<script id="hdFoodTop10FilterScript">
-(function () {
-  var NON_FOOD_CAT_RE = /(käyttötavara|koti|keittiö|sisustus|kattaus|astiat|vaatteet|pukeutuminen|kosmetiikka|kauneus|hygienia|elektroniikka|kodinkone|lelut|pelit|kirjat|puutarha|lemmikit|siivous|pesuaine|vapaa-aika|urheilu|työkalut|autoilu)/i;
-  var NON_FOOD_TITLE_RE = /(iittala|arabia|fiskars|marimekko|hackman|pentik|heirol|tefal|obh nordica|wilfa|electrolux|philips|braun|oral-b|viinilas|kuohuviinilas|samppanjalas|shampanjalas|juomalas|vesilas|olutlas|glögilas|grogilas|cocktaillas|viskilas|whiskylas|konjakkilas|snapsilas|liköörilas|jälkiruokalas|kristallilas|\blasi(t|a|en|n|pak|set)|karaffi|muki(t|a|en)?\b|kuppi|kupit|lautanen|lautaset|kulho|kulhot|astia|astiat|aterin|aterimet|veitsi|haarukka|lusikka|kauha|paistinpannu|kattila|kasari|wokkipannu|uuniastia|leikkuulauta|termos|juomapullo|eväsrasia|säilytysrasia|kynttilä|lyhty|maljakko|pyyhe|pyyhkeet|lakana|tyyny|peitto|matto|verho|pöytäliina|servetti|lautasliina|talouspaperi|wc-paperi|vessapaperi|nenäliina|pesuaine|pyykinpesu|astianpesu|huuhteluaine|tiskiaine|puhdistusaine|roskapussi|jätesäkki|alumiinifolio|leivinpaperi|tuorekelmu|paristo|paristot|lamppu|polttimo|jatkojohto|laturi|kaapeli|kuulokkeet|kaiutin|sähköhammasharja|hiustenkuivaaja|kahvinkeitin|vedenkeitin|leivänpaahdin|airfryer|imuri|silitysrauta|shampoo|hoitoaine|suihkugeeli|saippua|deodorantti|hammastahna|hammasharja|käsivoide|kasvovoide|vartalovoide|ihovoide|meikki|ripsiväri|huulipuna|hajuvesi|parfyymi|vaippa|vaipat|koiranruoka|kissanruoka|kissanhiekka|lelu|palapeli|lautapeli|sukka|sukat|paita|housut|takki|pipo|hanskat|käsineet|kengät|tossut|reppu|laukku|sateenvarjo|kukkamulta|lannoite|työkalu)/i;
-  function num(v) {
-    if (typeof v === "number") return isFinite(v) ? v : 0;
-    var m = String(v == null ? "" : v).replace(",", ".").match(/(\d+(?:\.\d+)?)/);
-    return m ? parseFloat(m[1]) : 0;
-  }
-  function getPrice(d) {
-    return num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
-  }
-  function getPct(d) {
-    var p = getPrice(d);
-    var pct = num(d && (d.discount_pct != null ? d.discount_pct : (d.discount || (d.raw && d.raw.discount_pct))));
-    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || (d.raw && d.raw.old_price)));
-    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
-    return (pct > 0 && pct < 95) ? pct : 0;
-  }
-  function isFoodDeal(d) {
-    if (!d) return false;
-    var chain = String(d.chain || "").toLowerCase();
-    if (chain.indexOf("sokos") !== -1) return false;
-    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ");
-    if (cat && NON_FOOD_CAT_RE.test(cat)) return false;
-    var title = String(d.title || d.name || "");
-    if (!title || NON_FOOD_TITLE_RE.test(title)) return false;
-    return true;
-  }
-  function getCartKey() {
-    return (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_cart_v1";
-  }
-  function readCart() {
-    if (typeof state !== "undefined" && state && Array.isArray(state.cart)) return state.cart.slice();
-    try { var a = JSON.parse(localStorage.getItem(getCartKey()) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; }
-  }
-  function writeCart(cart) {
-    if (typeof state !== "undefined" && state) state.cart = cart.slice();
-    try { localStorage.setItem(getCartKey(), JSON.stringify(cart)); } catch (_) {}
-  }
-  function rebuildFoodTop10() {
-    var modal = document.getElementById("hdMealModal");
-    var body = document.getElementById("hdMealModalBody");
-    if (!modal || !modal.classList.contains("is-open") || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
-    var food = state.deals.filter(isFoodDeal).sort(function (a, b) {
-      var diff = getPct(b) - getPct(a);
-      if (Math.abs(diff) > 0.01) return diff;
-      return (getPrice(a) || 9999) - (getPrice(b) || 9999);
-    }).slice(0, 10);
-    if (!food.length) return;
-    var cart = readCart();
-    body.innerHTML = "";
-    food.forEach(function (deal, i) {
-      var row = document.createElement("div");
-      row.className = "hd-top10-row";
-      var inCart = cart.some(function (it) { return it && String(it.id) === String(deal.id); });
-      if (inCart) row.classList.add("is-added");
-      var left = document.createElement("div");
-      left.className = "hd-top10-left";
-      var title = document.createElement("span");
-      title.className = "hd-top10-title";
-      title.textContent = (i + 1) + ". " + (deal.title || "");
-      left.appendChild(title);
-      var right = document.createElement("div");
-      right.className = "hd-top10-right";
-      var p = getPrice(deal);
-      var priceEl = document.createElement("span");
-      priceEl.className = "hd-top10-price";
-      priceEl.textContent = p > 0 ? (p.toFixed(2).replace(".", ",") + " €") : "";
-      right.appendChild(priceEl);
-      var pct = getPct(deal);
-      if (pct > 0) {
-        var pctEl = document.createElement("span");
-        pctEl.className = "hd-top10-pct";
-        pctEl.textContent = "-" + Math.round(pct) + "%";
-        right.appendChild(pctEl);
-      }
-      var chk = document.createElement("span");
-      chk.className = "hd-top10-check";
-      chk.textContent = inCart ? "✓" : "+";
-      right.appendChild(chk);
-      row.appendChild(left);
-      row.appendChild(right);
-      row.__hdExactBound = true;
-      row.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        var cur = readCart();
-        var idx = cur.findIndex(function (it) { return it && String(it.id) === String(deal.id); });
-        var added = false;
-        if (idx >= 0) { cur.splice(idx, 1); added = false; }
-        else { cur.push({ id: deal.id, checked: false }); added = true; }
-        writeCart(cur);
-        row.classList.toggle("is-added", added);
-        chk.textContent = added ? "✓" : "+";
-        if (typeof renderCartModal === "function") { try { renderCartModal(); } catch (_) {} }
-        if (typeof renderAll === "function") { try { renderAll(); } catch (_) {} }
-        if (typeof showToast === "function") {
-          showToast(added ? ("Lisätty kauppalistaan: " + deal.title) : ("Poistettu kauppalistasta: " + deal.title));
-        }
-      }, true);
-      body.appendChild(row);
-    });
-  }
-  document.addEventListener("click", function (e) {
-    var t = e.target && e.target.closest ? e.target.closest("#hdBtnFoodTop10") : null;
-    if (!t) return;
-    setTimeout(rebuildFoodTop10, 40);
-    setTimeout(rebuildFoodTop10, 160);
-  });
-})();
-</script>
 <script id="hdStaplesUiScript">
 (function () {
   var KEY = "hd_staples_enabled_v1";
@@ -6328,7 +6001,7 @@ body:not(.dark) {
     var cart = [];
     try {
       if (typeof state !== "undefined" && Array.isArray(state.cart)) cart = state.cart;
-      else cart = JSON.parse(localStorage.getItem("hd_cart_v1") || "[]");
+      else cart = JSON.parse(localStorage.getItem((typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_v2_cart") || "[]");
     } catch (_) {}
     var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
     var byId = {};
@@ -6628,6 +6301,123 @@ body:not(.dark) {
   setTimeout(syncDealDiff, 800);
   setTimeout(syncDealDiff, 2500);
   document.addEventListener("click", function () { setTimeout(syncDealDiff, 80); });
+})();
+</script>
+<script id="hdUnifiedTop10AndCartScript">
+(function () {
+  var NON_FOOD_CAT_RE = /(käyttötavara|koti|keittiö|sisustus|kattaus|astiat|vaatteet|pukeutuminen|kosmetiikka|kauneus|hygienia|elektroniikka|kodinkone|lelut|pelit|kirjat|puutarha|lemmikit|siivous|pesuaine|vapaa-aika|urheilu|työkalut|autoilu)/i;
+  var NON_FOOD_TITLE_RE = /(iittala|arabia|fiskars|marimekko|hackman|pentik|heirol|tefal|obh nordica|wilfa|electrolux|philips|braun|oral-b|viinilas|kuohuviinilas|samppanjalas|shampanjalas|juomalas|vesilas|olutlas|glögilas|grogilas|cocktaillas|viskilas|whiskylas|konjakkilas|snapsilas|liköörilas|jälkiruokalas|kristallilas|\blasi(t|a|en|n|pak|set)|karaffi|muki(t|a|en)?\b|kuppi|kupit|lautanen|lautaset|kulho|kulhot|astia|astiat|aterin|aterimet|veitsi|haarukka|lusikka|kauha|paistinpannu|kattila|kasari|wokkipannu|uuniastia|leikkuulauta|termos|juomapullo|eväsrasia|säilytysrasia|kynttilä|lyhty|maljakko|pyyhe|pyyhkeet|lakana|tyyny|peitto|matto|verho|pöytäliina|servetti|lautasliina|talouspaperi|wc-paperi|vessapaperi|nenäliina|pesuaine|pyykinpesu|astianpesu|huuhteluaine|tiskiaine|puhdistusaine|roskapussi|jätesäkki|alumiinifolio|leivinpaperi|tuorekelmu|paristo|paristot|lamppu|polttimo|jatkojohto|laturi|kaapeli|kuulokkeet|kaiutin|sähköhammasharja|hiustenkuivaaja|kahvinkeitin|vedenkeitin|leivänpaahdin|airfryer|imuri|silitysrauta|shampoo|hoitoaine|suihkugeeli|saippua|deodorantti|hammastahna|hammasharja|käsivoide|kasvovoide|vartalovoide|ihovoide|meikki|ripsiväri|huulipuna|hajuvesi|parfyymi|vaippa|vaipat|koiranruoka|kissanruoka|kissanhiekka|lelu|palapeli|lautapeli|sukka|sukat|paita|housut|takki|pipo|hanskat|käsineet|kengät|tossut|reppu|laukku|sateenvarjo|kukkamulta|lannoite|työkalu)/i;
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&(?!#?\w+;)/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function num(v) {
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    var m = String(v == null ? "" : v).replace(",", ".").match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+  function getPrice(d) {
+    return num(d && (d.price != null ? d.price : (d.price_eur || d.current_price || (d.raw && d.raw.price))));
+  }
+  function getPct(d) {
+    var p = getPrice(d);
+    var pct = num(d && (d.discount_pct != null ? d.discount_pct : (d.discount || (d.raw && d.raw.discount_pct))));
+    var oldP = num(d && (d.old_price || d.normal_price || d.original_price || d.was_price || (d.raw && d.raw.old_price)));
+    if (pct <= 0 && oldP > p && p > 0) pct = ((oldP - p) / oldP) * 100;
+    return (pct > 0 && pct < 95) ? pct : 0;
+  }
+  function fmtEuro(n) {
+    return n > 0 ? (n.toFixed(2).replace(".", ",") + " €") : "";
+  }
+  function isFoodDeal(d) {
+    if (!d) return false;
+    if (String(d.chain || "").toLowerCase().indexOf("sokos") !== -1) return false;
+    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ");
+    if (cat && NON_FOOD_CAT_RE.test(cat)) return false;
+    var title = String(d.title || d.name || "");
+    return Boolean(title && !NON_FOOD_TITLE_RE.test(title));
+  }
+  function isSokosDeal(d) {
+    return Boolean(d && String(d.chain || "").toLowerCase().indexOf("sokos") !== -1);
+  }
+  function isInCart(dealId) {
+    return typeof state !== "undefined" && Array.isArray(state.cart) && state.cart.some(function (i) { return String(i.id) === String(dealId); });
+  }
+
+  // Yksi yhtenäinen ostoslista-silta (käyttää suoraan toggleCartItem + STORAGE_KEYS.CART)
+  window.hdSyncDealToShoppingList = function (d) {
+    if (d && d.id != null && typeof window.toggleCartItem === "function") {
+      window.toggleCartItem(d.id);
+    }
+  };
+
+  // Yksi yhtenäinen Top 10 -avaus (Ruoka + Sokos)
+  function openUnifiedTop10(mode) {
+    var modal = document.getElementById("hdMealModal");
+    var titleEl = document.getElementById("hdMealModalTitle");
+    var body = document.getElementById("hdMealModalBody");
+    if (!modal || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
+
+    if (titleEl) {
+      titleEl.textContent = mode === "sokos"
+        ? "Sokos · Parhaat tarjoukset Top 10"
+        : "Mitäs tänään syötäisiin & juotaisiin? · Ruoka Top 10";
+    }
+
+    var list = state.deals.filter(mode === "sokos" ? isSokosDeal : isFoodDeal).sort(function (a, b) {
+      var diff = getPct(b) - getPct(a);
+      if (Math.abs(diff) > 0.01) return diff;
+      return (getPrice(a) || 9999) - (getPrice(b) || 9999);
+    }).slice(0, 10);
+
+    body.innerHTML = "";
+    var sub = document.createElement("div");
+    sub.id = "hdTop10Subtitle";
+    sub.textContent = "Napauta riviä lisätäksesi kauppalistaan";
+    body.appendChild(sub);
+
+    if (!list.length) {
+      var empty = document.createElement("div");
+      empty.style.cssText = "padding:16px 4px;font-size:14px;opacity:.7;";
+      empty.textContent = "Ei tarjouksia saatavilla juuri nyt.";
+      body.appendChild(empty);
+    } else {
+      list.forEach(function (d, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hd-top10-row" + (isInCart(d.id) ? " is-added" : "");
+        var pct = Math.round(getPct(d));
+        var priceTxt = fmtEuro(getPrice(d));
+        btn.innerHTML =
+          '<div class="hd-top10-left"><div class="hd-top10-title">' + (idx + 1) + ". " + esc(d.title || "") + "</div></div>" +
+          '<div class="hd-top10-right">' +
+            (priceTxt ? '<span class="hd-top10-price">' + esc(priceTxt) + "</span>" : "") +
+            (pct > 0 ? '<span class="hd-top10-pct">-' + pct + "%</span>" : "") +
+            '<span class="hd-top10-check" aria-hidden="true">✓</span>' +
+          "</div>";
+        btn.addEventListener("click", function () {
+          if (typeof window.toggleCartItem === "function") window.toggleCartItem(d.id);
+          btn.classList.toggle("is-added", isInCart(d.id));
+        });
+        body.appendChild(btn);
+      });
+    }
+    modal.classList.add("is-open");
+  }
+
+  window.hdOpenTop10Modal = openUnifiedTop10;
+
+  // Ohjaa Top 10 -nappien klikkaukset suoraan yhtenäiseen toteutukseen
+  document.addEventListener("click", function (e) {
+    var food = e.target && e.target.closest ? e.target.closest("#hdBtnFoodTop10") : null;
+    if (food) { e.preventDefault(); e.stopImmediatePropagation(); openUnifiedTop10("food"); return; }
+    var sokos = e.target && e.target.closest ? e.target.closest("#hdBtnSokosTop10") : null;
+    if (sokos) { e.preventDefault(); e.stopImmediatePropagation(); openUnifiedTop10("sokos"); return; }
+  }, true);
 })();
 </script>
 </body>
