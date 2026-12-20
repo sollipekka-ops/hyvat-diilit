@@ -7022,7 +7022,7 @@ body:not(.dark) {
     return { textarea: textarea, checkBtn: checkBtn, host: host };
   }
 
-  function ensureNote(textarea, host) {
+  function ensureNote(textarea) {
     if (!textarea) return null;
     var note = document.getElementById("hdListGuideNote");
     if (!note) {
@@ -7037,69 +7037,38 @@ body:not(.dark) {
     return note;
   }
 
-  function decorateHeading(el, onTap) {
-    if (!el || el.getAttribute("data-hd-guide-bound") === "1") return;
-    el.setAttribute("data-hd-guide-bound", "1");
-    el.classList.add("hd-list-heading-tap");
-    el.setAttribute("role", "button");
-    el.setAttribute("tabindex", "0");
-    el.setAttribute("aria-label", (el.textContent || "Otsikko").trim() + " — napauta avataksesi ohjeen");
-    if (!el.querySelector(".hd-heading-hint-pill")) {
-      var pill = document.createElement("span");
-      pill.className = "hd-heading-hint-pill";
-      pill.textContent = "Napauta · Info";
-      el.appendChild(pill);
-    }
-    el.addEventListener("click", onTap);
-    el.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(e); }
-    });
-  }
-
   function enhanceListSection() {
     var info = findListSection();
     var textarea = info.textarea;
     var checkBtn = info.checkBtn;
     var host = info.host;
-    var note = ensureNote(textarea, host);
+    if (!host) return;
 
-    var toggleGuide = function () {
-      if (host) {
-        host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    var note = ensureNote(textarea);
+    var sectionHeading = host.querySelector("h1, h2, h3, strong");
+    if (sectionHeading && sectionHeading.getAttribute("data-hd-guide-bound") !== "1") {
+      sectionHeading.setAttribute("data-hd-guide-bound", "1");
+      sectionHeading.classList.add("hd-list-heading-tap");
+      sectionHeading.setAttribute("role", "button");
+      sectionHeading.setAttribute("tabindex", "0");
+      sectionHeading.setAttribute("aria-label", (sectionHeading.textContent || "Kauppalistan tarjoushaku").trim() + " — napauta nähdäksesi ohjeen");
+      if (!sectionHeading.querySelector(".hd-heading-hint-pill")) {
+        var pill = document.createElement("span");
+        pill.className = "hd-heading-hint-pill";
+        pill.textContent = "Info";
+        sectionHeading.appendChild(pill);
       }
-      if (note) {
-        note.hidden = false;
-      }
-      if (textarea) {
-        setTimeout(function () { textarea.focus(); }, 180);
-      }
-    };
-
-    if (host) {
-      var sectionHeading = host.querySelector("h1, h2, h3, strong");
-      decorateHeading(sectionHeading, toggleGuide);
-    }
-
-    var mainTitle = document.querySelector("header h1");
-    if (mainTitle && mainTitle.getAttribute("data-hd-main-guide") !== "1") {
-      mainTitle.setAttribute("data-hd-main-guide", "1");
-      mainTitle.classList.add("hd-list-heading-tap");
-      mainTitle.title = "Napauta avataksesi kauppalistan tarjoushaun ohjeen";
-      if (!mainTitle.querySelector(".hd-heading-hint-pill")) {
-        var mainPill = document.createElement("span");
-        mainPill.className = "hd-heading-hint-pill";
-        mainPill.textContent = "Info";
-        mainTitle.appendChild(mainPill);
-      }
-      mainTitle.addEventListener("click", function (e) {
-        e.stopPropagation();
+      var onTap = function () {
         var fresh = findListSection();
-        var freshNote = ensureNote(fresh.textarea, fresh.host);
-        if (fresh.host) {
-          fresh.host.scrollIntoView({ behavior: "smooth", block: "center" });
+        var freshNote = ensureNote(fresh.textarea);
+        if (freshNote) freshNote.hidden = !freshNote.hidden;
+        if (fresh.textarea && (!freshNote || !freshNote.hidden)) {
+          setTimeout(function () { fresh.textarea.focus(); }, 120);
         }
-        if (freshNote) freshNote.hidden = false;
-        if (typeof showToast === "function") showToast("Kauppalistan tarjoushaku: kirjoita tuotteet ja paina Tarkista");
+      };
+      sectionHeading.addEventListener("click", onTap);
+      sectionHeading.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(); }
       });
     }
 
