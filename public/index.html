@@ -3780,13 +3780,12 @@ body:not(.dark) {
         if (state.filters.chain !== 'Kaikki' && d.chain !== state.filters.chain) return false;
         const __hdKind = window.__hdKindFilter || 'all';
         if (__hdKind !== 'all') {
-          const __t = ((d.title || '') + ' ' + (d.category || '')).toLowerCase();
-          const __isFoodCat = /^(liha & kala|maito & juusto|hedelmät & vihannekset|hevi|juomat|kuiva-aineet|herkut|kahvi|juusto|maito & rahka)$/i.test((d.category || '').trim());
-          const __isSweets = /(suklaa|konvehti|konvehdit|karkki|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|pastilli|purukumi|fazer|marabou|panda|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|fazerina|julia|vihreät kuulat|marmeladi|tryffeli|praliini|vaahtokarkki)/i.test(__t);
-          const __isNonFood = !__isSweets && (/(nahka\\s*tossu|tossu(?:t|ja)?|aamutossu|huopatossu|jalkine|kenkä|kengät|saapas|saappaat|nilkkuri|sandaali|neule(?:et|ttä|pusero|takki)?|villaneule|neuletakki|laukku|reppu|takki|housut|paita|suk[iak])/i.test(__t) || (d.chain === 'Sokos') || /käyttötavara|vaatteet/i.test(d.category || '') || /(kuulok(?:e|ke)|nappikuulok|sankakuulok|kaiutin|bluetooth|langaton|langattomat|jbl|sony|samsung|apple|airpods|philips|braun|bosch|makita|ryobi|kärcher|fiskars|arabia|iittala|marimekko|hackman|tefal|obh\s*nordica|wilfa|moccamaster|electrolux|dyson|lego|barbie|televisio|näyttö|puhelin|tabletti|tietokone|läppäri|hiiri|näppäimistö|laturi|kaapeli|johto|varavirtalähde|powerbank|muistikortti|paristo|akku|älykello|aktiivisuusranneke|airfryer|kahvinkeitin|vedenkeitin|leivänpaahdin|mikro|tehosekoitin|blenderi|sauvasekoitin|monitoimikone|vatkain|vohvelirauta|silitysrauta|höyrystin|hiustenkuivaaja|suoristusrauta|kiharrin|partakone|trimmeri|sähköhammasharja|imuri|pölynimuri|robotti-imuri|ilmanpuhdistin|tuuletin|lämmitin|paita|takki|housu|farkut|mekko|neule|huppari|pusero|toppi|college|shortsit|leggings|hame|liivi|vyö|lompakko|kenkä|kengät|lenkkari|sandaali|saapas|kumisaapas|urheiluvaate|ulkovaate|haalari|sukka|sukat|alusvaate|alusasu|bokseri|pyjama|yöpaita|pipo|lippalakki|hanska|hanskat|lapaset|huivi|laukku|reppu|matkalaukku|sateenvarjo|aurinkolasit|lakana|pussilakana|tyynyliina|peitto|tyyny|pyyhe|kylpypyyhe|matto|verho|viltti|torkkupeitto|kattila|pannu|paistinpannu|uunivuo|vuoka|astia|muki|lasi|lautanen|veitsi|sakset|raastin|leikkuulauta|termos|juomapullo|säilytysrasia|eväsrasia|valaisin|lamppu|led-lamppu|kynttilä|lyhty|kukkaruukku|maljakko|kehys|peili|kynsilakka|huulipuna|huulirasva|meikki|ripsiväri|kosmetiik|parfyymi|hajuvesi|tuoksu|deodorantti|shampoo|hoitoaine|saippua|suihkugeeli|kasvovoide|käsivoide|vartalovoide|aurinkorasva|hammasharja|hammastahna|terveysside|tamponi|vaippa|vaipat|pesuaine|pyykinpesu|astianpesu|konetiski|huuhteluaine|puhdistusaine|yleispuhdistus|wc-paperi|talouspaperi|nenäliina|roskapussi|leivinpaperi|folio|tuorekelmu|suodatinpussi|lelu|lautapeli|palapeli|pehmolelu|työkalu|porakone|ruuvinväännin|vasara|saha|ruuvi|teippi|liima|maali|sivellin|puutarha|multa|lannoite|lumilapio|harava|grilli|briketti|grillihiili|polkupyörä|kypärä|pumppu|koiranruoka|kissanruoka|kissanhiekka|koiranlelu|kissanlelu|talutushihna|kynä|vihko|kansio|kalenteri)/i.test(__t));
-          if (__hdKind === 'food' && __isNonFood) return false;
-          if (__hdKind === 'nonfood' && !__isNonFood) return false;
-        }
+  const __cls = (typeof window.hdClassifyDeal === 'function') ? window.hdClassifyDeal(d) : null;
+  if (__cls) {
+    if (__hdKind === 'food' && !__cls.isFood) return false;
+    if (__hdKind === 'nonfood' && __cls.isFood) return false;
+  }
+}
         if (state.filters.category === 'Tähtitarjoukset' && !d.is_star_deal) return false;
         const __hdMatchCat = (deal, cat) => {
           const title = (deal.title || '').toLowerCase().trim();
@@ -6638,6 +6637,9 @@ body:not(.dark) {
         if (typeof list !== "undefined" && Array.isArray(list)) { list = __filteredFood; }
       }
     }
+    if (mode !== "sokos" && typeof window.hdIsFoodDeal === "function") {
+      if (typeof list !== "undefined" && Array.isArray(list)) { list = list.filter(function (d) { return window.hdIsFoodDeal(d); }); }
+    }
     var list = state.deals.filter(mode === "sokos" ? isSokosDeal : isFoodDeal).sort(function (a, b) {
       var diff = getPct(b) - getPct(a);
       if (Math.abs(diff) > 0.01) return diff;
@@ -7273,6 +7275,62 @@ body:not(.dark) {
   setTimeout(sanitizeCardsDom, 250);
   setTimeout(sanitizeCardsDom, 900);
   setTimeout(sanitizeCardsDom, 2000);
+})();
+</script>
+<script id="hdCategoryEngineScript">
+(function () {
+  const NON_FOOD_RE = /(?:^|[^a-zäöå])(?:nahka\s*tossu\w*|tossu\w*|aamutossu\w*|huopatossu\w*|jalkine\w*|kenkä\w*|kengät|lenkkari\w*|sandaali\w*|saapas\w*|saappaat|kumisaapas\w*|nilkkuri\w*|neule\w*|villaneule\w*|neuletakki\w*|pusero\w*|huppari\w*|college\w*|t-?paita\w*|paita\w*|takki\w*|housu\w*|farku\w*|mekko\w*|hame\w*|liivi\w*|vyö\w*|lompakko\w*|sukka\w*|alusvaate\w*|alusasu\w*|bokseri\w*|pyjama\w*|yöpaita\w*|pipo\w*|lippalakki\w*|hanska\w*|lapase\w*|huivi\w*|laukku\w*|reppu\w*|matkalaukku\w*|sateenvarjo\w*|aurinkolasit|kuulok(?:e|ke)\w*|nappikuulok\w*|sankakuulok\w*|kaiutin\w*|bluetooth|airpods|televisio\w*|näyttö\w*|puhelin\w*|tabletti\w*|tietokone\w*|läppäri\w*|laturi\w*|kaapeli\w*|powerbank|paristo\w*|akku\w*|älykello\w*|airfryer|kahvinkeitin|vedenkeitin|leivänpaahdin|mikro\w*|tehosekoitin|blenderi|imuri\w*|pölynimuri|partakone|trimmeri|hammasharja|sähköhammasharja|lakana\w*|pussilakana\w*|tyynyliina\w*|peitto\w*|tyyny\w*|pyyhe\w*|matto\w*|verho\w*|viltti\w*|kattila\w*|pannu\w*|paistinpannu|uunivuo\w*|vuoka\w*|astia\w*|muki\w*|lasi\w*|lautanen|veitsi\w*|sakset|raastin|leikkuulauta|termos|juomapullo|säilytysrasia|eväsrasia|valaisin\w*|lamppu\w*|kynttilä\w*|lyhty\w*|kukkaruukku|maljakko|kehys|peili|kynsilakka|huulipuna|huulirasva|meikki\w*|ripsiväri|kosmetiik\w*|parfyymi|hajuvesi|tuoksu\w*|deodorantti|shampoo\w*|hoitoaine|saippua|suihkugeeli|kasvovoide|käsivoide|vartalovoide|aurinkorasva|hammastahna|terveysside|tamponi|vaippa\w*|pesuaine\w*|pyykinpesu|astianpesu|konetiski|huuhteluaine|puhdistusaine|wc-paperi|talouspaperi|nenäliina|roskapussi|leivinpaperi|folio|tuorekelmu|suodatinpussi|lelu\w*|lautapeli|palapeli|pehmolelu|työkalu\w*|porakone|ruuvinväännin|vasara|saha|ruuvi|teippi|liima|maali\w*|sivellin|puutarha\w*|multa\w*|lannoite|lumilapio|harava|grilli\w*|briketti|grillihiili|polkupyörä|kypärä|pumppu|koiranruoka|kissanruoka|kissanhiekka|koiranlelu|kissanlelu|talutushihna|kynä\w*|vihko\w*|kansio\w*|kalenteri\w*)(?=$|[^a-zäöå])/i;
+  const SWEETS_RE = /(?:^|[^a-zäöå])(?:suklaa\w*|konvehti\w*|karkki\w*|makeise\w*|irtokarkki\w*|lakritsi\w*|salmiakki\w*|toffee\w*|pastilli\w*|purukumi\w*|fazer\s*sininen|fazerina|marabou|geisha|dumle|marianne|haribo|malaco|twix|snickers|bounty|kitkat|kinder|toblerone|lindt|daim|pätkis|suffeli|tupla|kismet|vihreät\s*kuulat|marmeladi|tryffeli|praliini|vaahtokarkki|turkinpippuri|pantteri|ärräpussi|aakkoset)(?=$|[^a-zäöå])/i;
+  const BAKERY_EXCLUDE_RE = /(?:jäätelö|mehujää|tuutti|puikko|sorbetti|pitko|pulla|korvapuusti|viineri|munkki|donitsi|croissant|pasteija|piirakka|kakku|leivos|keksi|vohveli|sämpylä|patonki|rieska|ruisleipä|paahtoleipä|kauraleipä|vuokaleipä|näkkileipä|puuro|kaurahiutale|kaakaojuoma)/i;
+  const CHEESE_RE = /(?:^|[^a-zäöå])(?:juusto\w*|oltermanni|emmental|cheddar|mozzarella|brie|feta\w*|raejuusto|tuorejuusto|kermajuusto|sulatejuusto|sinihomejuusto|valkohomejuusto|parmesaan\w*|halloumi)(?=$|[^a-zäöå])/i;
+  const COFFEE_RE = /(?:suodatinkahvi|kahvipapu\w*|kahvikapseli\w*|juhla\s*mokka|presidentti|kulta\s*katriina|paulig|löfbergs|lofbergs|arvid\s*nordquist|costa\s*rica|saludo|espresso|nescafe|jacobs|gevalia|cappuccino|jäälatte|pikakahvi|(?:^|[^a-zäöå])kahvi(?=$|[^a-zäöå]))/i;
+  const MEAT_FISH_RE = /(?:jauheliha|broileri|kana\w*|kalkkuna|possu\w*|sianliha|naudanliha|pekoni|kinkku|makkara|nakki|leikkele|lohi|kirjolohi|siika|kuha|silakka|tonnikala|äyriäis\w*|katkarapu\w*)/i;
+  const DAIRY_MILK_RE = /(?:kevytmaito|rasvaton\s*maito|täysmaito|luomumaito|piimä|rahka|jogurtti|jugurtti|viili|kerma|ruokakerma|vispikerma|kaurajuoma|soijajuoma|mantelijuoma)/i;
+  const HEVI_RE = /(?:hedelm\w*|vihanne\w*|banaani|omena|päärynä|appelsiini|mandariini|kurkku|tomaatti|paprika|sipuli|valkosipuli|peruna|porkkana|kaali|salaatti|avokado|kurpitsa|marja\w*|mansikka|mustikka|vadelma)/i;
+  const DRINK_RE = /(?:limsa|limonadi|virvoitusjuoma|kolajuoma|coca-cola|pepsi|sprite|fanta|energiajuoma|red\s*bull|battery|mehu|täysmehu|kivennäisvesi|vissy|vichy|olut|siideri|lonkero|viini)/i;
+
+  function classifyDeal(deal) {
+    const title = String((deal && deal.title) || "").toLowerCase().trim();
+    const chain = String((deal && deal.chain) || "").trim();
+    const rawCat = String((deal && deal.category) || "").trim();
+    const isNonFood = chain === "Sokos" || NON_FOOD_RE.test(title) || /käyttötavara|vaatteet|jalkine/i.test(rawCat);
+    const isSweets = !BAKERY_EXCLUDE_RE.test(title) && SWEETS_RE.test(title) && !CHEESE_RE.test(title.replace(SWEETS_RE, ""));
+
+    if (isNonFood && !isSweets) {
+      return { isFood: false, group: "nonfood", category: "Käyttötavarat" };
+    }
+    if (isSweets) {
+      return { isFood: true, group: "food", category: "Makeiset" };
+    }
+    if (CHEESE_RE.test(title)) {
+      return { isFood: true, group: "food", category: "Juusto" };
+    }
+    if (COFFEE_RE.test(title) && !/keitin|suodatin|muki|kuppi/i.test(title)) {
+      return { isFood: true, group: "food", category: "Kahvi" };
+    }
+    if (MEAT_FISH_RE.test(title)) {
+      return { isFood: true, group: "food", category: "Liha & Kala" };
+    }
+    if (DAIRY_MILK_RE.test(title)) {
+      return { isFood: true, group: "food", category: "Maito & Rahka" };
+    }
+    if (HEVI_RE.test(title)) {
+      return { isFood: true, group: "food", category: "HeVi" };
+    }
+    if (DRINK_RE.test(title)) {
+      return { isFood: true, group: "food", category: "Juomat" };
+    }
+    const catIsFood = /^(liha & kala|maito & juusto|hedelmät & vihannekset|hevi|juomat|kuiva-aineet|herkut|kahvi|juusto|maito & rahka|makeiset)$/i.test(rawCat);
+    return {
+      isFood: catIsFood,
+      group: catIsFood ? "food" : "nonfood",
+      category: rawCat || (catIsFood ? "Muut" : "Käyttötavarat")
+    };
+  }
+
+  window.hdClassifyDeal = classifyDeal;
+  window.hdIsFoodDeal = function (deal) { return classifyDeal(deal).isFood; };
+  window.hdCleanCategory = function (deal) { return classifyDeal(deal).category; };
 })();
 </script>
 </body>
