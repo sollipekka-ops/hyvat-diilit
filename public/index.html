@@ -6721,6 +6721,29 @@ body:not(.dark) {
   document.addEventListener("visibilitychange", syncWakeLock);
 
   // Esc sulkee avoimet modaalit
+  function ensureDealsVisibleOnStart() {
+    var body = document.body;
+    if (body && (body.classList.contains("hd-tab-charging") || body.classList.contains("hd-tab-settings"))) return;
+    var fullList = document.getElementById("fullDealsList");
+    var taysi = document.getElementById("viewTaysi");
+    var simppeli = document.getElementById("viewSimppeli");
+    if (!fullList || !taysi) return;
+    var hasCards = fullList.children && fullList.children.length > 0;
+    if (hasCards && taysi.classList.contains("hidden")) {
+      taysi.classList.remove("hidden");
+      if (simppeli) simppeli.classList.add("hidden");
+    }
+  }
+  if (typeof MutationObserver !== "undefined") {
+    var listEl = document.getElementById("fullDealsList");
+    if (listEl) {
+      new MutationObserver(function () { setTimeout(ensureDealsVisibleOnStart, 20); })
+        .observe(listEl, { childList: true });
+    }
+  }
+  setTimeout(ensureDealsVisibleOnStart, 450);
+  setTimeout(ensureDealsVisibleOnStart, 1200);
+
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     ["cartModal", "settingsModal", "keywordsModal", "reportModal"].forEach(function (id) {
