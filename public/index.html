@@ -6854,5 +6854,69 @@ body:not(.dark) {
   });
 })();
 </script>
+<script id="hdTouchSwipeNavScript">
+(function () {
+  var startX = 0, startY = 0, startTime = 0;
+  var ignored = false;
+  var IGNORE_SELECTOR = "#chainFilters, #categoryFilters, #hdTop10Bar, input, select, textarea, [contenteditable=\"true\"]";
+
+  function hasOpenModal() {
+    var mIds = ["cartModal", "settingsModal", "keywordsModal", "reportModal"];
+    for (var i = 0; i < mIds.length; i++) {
+      var el = document.getElementById(mIds[i]);
+      if (el && !el.classList.contains("hidden")) return true;
+    }
+    var cIds = ["hdMealModal", "hdCardsQuickModal", "hdCleanSettingsModal"];
+    for (var j = 0; j < cIds.length; j++) {
+      var c = document.getElementById(cIds[j]);
+      if (c && c.classList.contains("is-open")) return true;
+    }
+    return false;
+  }
+
+  function getNavButtons() {
+    var btns = Array.prototype.slice.call(document.querySelectorAll("#hdBottomNav .hd-bnav-btn"));
+    return btns.filter(function (b) {
+      var st = window.getComputedStyle ? getComputedStyle(b) : null;
+      return !st || (st.display !== "none" && st.visibility !== "hidden");
+    });
+  }
+
+  document.addEventListener("touchstart", function (e) {
+    if (!e.touches || e.touches.length !== 1) { ignored = true; return; }
+    var target = e.target;
+    if (hasOpenModal() || (target && target.closest && target.closest(IGNORE_SELECTOR))) {
+      ignored = true;
+      return;
+    }
+    ignored = false;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+  }, { passive: true });
+
+  document.addEventListener("touchend", function (e) {
+    if (ignored || !e.changedTouches || e.changedTouches.length !== 1) return;
+    var dx = e.changedTouches[0].clientX - startX;
+    var dy = e.changedTouches[0].clientY - startY;
+    var dt = Date.now() - startTime;
+
+    if (dt > 900 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+
+    var btns = getNavButtons();
+    if (btns.length < 2) return;
+
+    var curIdx = btns.findIndex(function (b) {
+      return b.classList.contains("is-active") || b.getAttribute("aria-current") === "page";
+    });
+    if (curIdx < 0) curIdx = 0;
+
+    var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+    if (nextIdx >= 0 && nextIdx < btns.length) {
+      btns[nextIdx].click();
+    }
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>
