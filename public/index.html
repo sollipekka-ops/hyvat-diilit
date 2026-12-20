@@ -6859,33 +6859,54 @@ body:not(.dark) {
   var startX = 0, startY = 0, startTime = 0;
   var ignored = false;
   var IGNORE_SELECTOR = "#chainFilters, #categoryFilters, #hdTop10Bar, input, select, textarea, [contenteditable=\"true\"]";
+  var TAB_ORDER = ["deals", "map", "settings"];
 
-  function hasOpenModal() {
-    var mIds = ["cartModal", "settingsModal", "keywordsModal", "reportModal"];
-    for (var i = 0; i < mIds.length; i++) {
-      var el = document.getElementById(mIds[i]);
-      if (el && !el.classList.contains("hidden")) return true;
-    }
-    var cIds = ["hdMealModal", "hdCardsQuickModal", "hdCleanSettingsModal"];
-    for (var j = 0; j < cIds.length; j++) {
-      var c = document.getElementById(cIds[j]);
-      if (c && c.classList.contains("is-open")) return true;
-    }
-    return false;
+  function closeCartModal() {
+    var modal = document.getElementById("cartModal");
+    if (!modal || modal.classList.contains("hidden")) return false;
+    var closeBtn = document.getElementById("closeCartBtn");
+    if (closeBtn) closeBtn.click(); else modal.classList.add("hidden");
+    return true;
   }
 
-  function getNavButtons() {
-    var btns = Array.prototype.slice.call(document.querySelectorAll("#hdBottomNav .hd-bnav-btn"));
-    return btns.filter(function (b) {
-      var st = window.getComputedStyle ? getComputedStyle(b) : null;
-      return !st || (st.display !== "none" && st.visibility !== "hidden");
+  function getOpenModalIds() {
+    var out = [];
+    ["cartModal", "settingsModal", "keywordsModal", "reportModal"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && !el.classList.contains("hidden")) out.push(id);
+    });
+    ["hdMealModal", "hdCardsQuickModal", "hdCleanSettingsModal"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.classList.contains("is-open")) out.push(id);
+    });
+    return out;
+  }
+
+  function getCurrentTabKey() {
+    var body = document.body;
+    if (body && body.classList.contains("hd-tab-settings")) return "settings";
+    if (body && body.classList.contains("hd-tab-charging")) return "map";
+    var activeBtn = document.querySelector("#hdBottomNav .hd-bnav-btn.is-active, #hdBottomNav .hd-bnav-btn[aria-current=\"page\"]");
+    var key = activeBtn ? activeBtn.getAttribute("data-nav") : "deals";
+    return TAB_ORDER.indexOf(key) !== -1 ? key : "deals";
+  }
+
+  function activateTab(key) {
+    var btn = document.querySelector("#hdBottomNav .hd-bnav-btn[data-nav=\"" + key + "\"]");
+    if (!btn) return;
+    closeCartModal();
+    btn.click();
+    document.querySelectorAll("#hdBottomNav .hd-bnav-btn").forEach(function (b) {
+      var isCur = b.getAttribute("data-nav") === key;
+      b.classList.toggle("is-active", isCur);
+      if (isCur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
 
   document.addEventListener("touchstart", function (e) {
     if (!e.touches || e.touches.length !== 1) { ignored = true; return; }
     var target = e.target;
-    if (hasOpenModal() || (target && target.closest && target.closest(IGNORE_SELECTOR))) {
+    if (target && target.closest && target.closest(IGNORE_SELECTOR)) {
       ignored = true;
       return;
     }
@@ -6900,20 +6921,24 @@ body:not(.dark) {
     var dx = e.changedTouches[0].clientX - startX;
     var dy = e.changedTouches[0].clientY - startY;
     var dt = Date.now() - startTime;
+    if (dt > 750) return;
 
-    if (dt > 900 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+    var openModals = getOpenModalIds();
+    if (openModals.length > 0) {
+      // Pyyhkäisy alas sulkee ostoslistan
+      if (openModals.indexOf("cartModal") !== -1 && dy > 95 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+        closeCartModal();
+      }
+      return;
+    }
 
-    var btns = getNavButtons();
-    if (btns.length < 2) return;
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
 
-    var curIdx = btns.findIndex(function (b) {
-      return b.classList.contains("is-active") || b.getAttribute("aria-current") === "page";
-    });
-    if (curIdx < 0) curIdx = 0;
-
-    var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-    if (nextIdx >= 0 && nextIdx < btns.length) {
-      btns[nextIdx].click();
+    var curKey = getCurrentTabKey();
+    var idx = TAB_ORDER.indexOf(curKey);
+    var nextIdx = dx < 0 ? idx + 1 : idx - 1;
+    if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+      activateTab(TAB_ORDER[nextIdx]);
     }
   }, { passive: true });
 })();
