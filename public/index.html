@@ -7169,5 +7169,96 @@ body:not(.dark) {
   }
 })();
 </script>
+<script id="hdCategorySanitizerScript">
+(function () {
+  var NON_FOOD_RE = /(nahka\s*tossu|tossu(?:t|ja)?|aamutossu|huopatossu|jalkine|kenkä|kengät|saapas|saappaat|nilkkuri|sandaali|neule(?:et|ttä|pusero|takki)?|villaneule|neuletakki|laukku|reppu|takki|housut|paita|suk[iak])/i;
+  var SWEETS_RE = /(maitosuklaa|suklaalevy|suklaa|konvehti(?:t)?|karkki(?:t)?|makeinen|makeiset|irtokarkki|lakritsi|salmiakki|toffee|fazer\s*sininen|marabou)/i;
+  var CHEESE_RE = /(juusto|oltermanni|emmental|cheddar|mozzarella|brie|feta|raejuusto|tuorejuusto|kermajuusto)/i;
+
+  window.hdCleanCategory = function (deal) {
+    var title = String((deal && deal.title) || "").toLowerCase();
+    var rawCat = String((deal && deal.category) || "").trim();
+    var catLow = rawCat.toLowerCase();
+    if (NON_FOOD_RE.test(title)) {
+      return rawCat && /käyttötavara|vaatteet|muut/i.test(rawCat) ? rawCat : "Käyttötavarat";
+    }
+    if (SWEETS_RE.test(title) && (catLow.indexOf("juusto") !== -1 || catLow.indexOf("maito") !== -1 || !rawCat)) {
+      return "Makeiset";
+    }
+    if (catLow === "juusto" && !CHEESE_RE.test(title) && SWEETS_RE.test(title)) {
+      return "Makeiset";
+    }
+    return rawCat || "Muut";
+  };
+
+  function isFoodContextActive(container) {
+    if (container && container.closest && container.closest("#hdMealModal, [id*=\"top10\" i], [id*=\"food\" i]")) {
+      var txt = (container.textContent || "").toLowerCase();
+      if (txt.indexOf("sokos") === -1) return true;
+    }
+    if (document.body && document.body.dataset && document.body.dataset.group === "food") return true;
+    var activeSeg = document.querySelector("[data-group=\"food\"].is-active, [data-group=\"food\"][aria-pressed=\"true\"], [data-group=\"food\"].bg-slate-900");
+    if (activeSeg) return true;
+    var activeCatBtn = document.querySelector("#categoryFilters button.bg-slate-900, #categoryFilters button.is-active, #categoryFilters button[aria-pressed=\"true\"]");
+    var activeCat = activeCatBtn ? (activeCatBtn.textContent || "").trim().toLowerCase() : "";
+    return activeCat === "juusto" || activeCat === "maito & rahka" || activeCat === "liha & kala" || activeCat === "hevi" || activeCat === "kahvi";
+  }
+
+  function sanitizeContainer(selector) {
+    var root = document.querySelector(selector);
+    if (!root) return;
+    var items = root.querySelectorAll(":scope > div, :scope > li, :scope > article, [data-deal-card]");
+    items.forEach(function (el) {
+      var text = (el.textContent || "").toLowerCase();
+      if (NON_FOOD_RE.test(text) && isFoodContextActive(root)) {
+        el.style.display = "none";
+      }
+    });
+  }
+
+  function sanitizeCardsDom() {
+    var activeCatBtn = document.querySelector("#categoryFilters button.bg-slate-900, #categoryFilters button.is-active, #categoryFilters button[aria-pressed=\"true\"]");
+    var activeCat = activeCatBtn ? (activeCatBtn.textContent || "").trim().toLowerCase() : "";
+
+    ["#fullDealsList", "#starDealsList"].forEach(function (sel) {
+      var root = document.querySelector(sel);
+      if (!root) return;
+      root.querySelectorAll(":scope > div, [data-deal-card]").forEach(function (card) {
+        var text = (card.textContent || "").toLowerCase();
+        if (NON_FOOD_RE.test(text) && (isFoodContextActive(root) || activeCat === "juusto" || activeCat === "maito & rahka")) {
+          card.style.display = "none";
+        } else if (activeCat === "juusto" && SWEETS_RE.test(text) && !CHEESE_RE.test(text.replace(SWEETS_RE, ""))) {
+          card.style.display = "none";
+        }
+      });
+    });
+
+    document.querySelectorAll("#hdMealModal, [id*=\"top10\" i], [id*=\"Top10\" i]").forEach(function (box) {
+      var boxTitle = (box.textContent || "").toLowerCase();
+      if (boxTitle.indexOf("sokos") !== -1 && boxTitle.indexOf("ruoka") === -1) return;
+      box.querySelectorAll("li, article, .hd-top10-item, [data-deal-card], > div > div").forEach(function (row) {
+        if (row.querySelector("li, article, .hd-top10-item")) return;
+        var t = (row.textContent || "").toLowerCase();
+        if (NON_FOOD_RE.test(t)) {
+          row.style.display = "none";
+        }
+      });
+    });
+  }
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () { setTimeout(sanitizeCardsDom, 40); });
+    var targets = ["#fullDealsList", "#starDealsList", "#hdMealModal"];
+    targets.forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) obs.observe(el, { childList: true, subtree: true });
+    });
+    if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-group"] });
+  }
+  setTimeout(sanitizeCardsDom, 250);
+  setTimeout(sanitizeCardsDom, 900);
+  setTimeout(sanitizeCardsDom, 2000);
+})();
+</script>
 </body>
 </html>
