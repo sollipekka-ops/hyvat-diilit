@@ -2330,6 +2330,91 @@ body:not(.dark) {
 .dark .hd-price-box, .dark .hd-station { background: #2C2C2E; border-color: rgba(255,255,255,0.10); }
 .dark .hd-station-meta { color: #AEAEB2; }
 </style>
+<style id="hdAppleCompactHeroStyle">
+  /* Top 10 -nostot yhdelle rinnakkaiselle riville */
+  #hdTop10Bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    margin: 6px 0 8px 0 !important;
+  }
+  #hdBtnFoodTop10, #hdBtnSokosTop10 {
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    justify-content: space-between !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #hdBtnFoodTop10::after, #hdBtnSokosTop10::after {
+    font-size: 15px !important;
+    opacity: 0.45 !important;
+  }
+  /* Tiiviimpi yläosa ennen ensimmäistä tarjouskorttia */
+  #viewTaysi {
+    row-gap: 8px !important;
+  }
+  #viewTaysi > * + * {
+    margin-top: 8px !important;
+  }
+  #chainFilters > button, #categoryFilters > button {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    font-size: 13px !important;
+  }
+  #hdKindSegment {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+  }
+  /* Omat kortit -pikavalikko */
+  #hdCardsQuickModal {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 12px;
+  }
+  #hdCardsQuickModal.is-open {
+    display: flex;
+  }
+  @media (min-width: 640px) {
+    #hdCardsQuickModal { align-items: center; }
+  }
+  .hd-cards-sheet {
+    width: 100%;
+    max-width: 390px;
+    background: #FFFFFF;
+    color: #1C1C1E;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+  }
+  .dark .hd-cards-sheet, html.dark .hd-cards-sheet {
+    background: #1C1C1E;
+    color: #F5F5F7;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .hd-cards-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 4px;
+    border-bottom: 1px solid rgba(120, 120, 128, 0.16);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hd-cards-row:last-of-type { border-bottom: none; }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -2544,7 +2629,7 @@ body:not(.dark) {
       <div id="hdKindSegment" role="tablist" aria-label="Tuoteryhmä">
   <button type="button" role="tab" data-hd-kind="all" aria-pressed="true" class="is-active">Kaikki</button>
   <button type="button" role="tab" data-hd-kind="food" aria-pressed="false">Ruoka</button>
-  <button type="button" role="tab" data-hd-kind="nonfood" aria-pressed="false">Käyttötavarat &amp; vaatteet</button>
+  <button type="button" role="tab" data-hd-kind="nonfood" aria-pressed="false">Käyttötavarat</button>
 </div>
       <div id="fullDealsList" class="space-y-3.5"></div>
     </section>
@@ -5235,7 +5320,7 @@ body:not(.dark) {
       var foodBtn = document.createElement("button");
       foodBtn.type = "button"; foodBtn.id = "hdBtnFoodTop10";
       foodBtn.className = "hd-apple-pill hd-apple-pill--food is-active";
-      foodBtn.textContent = "🍽️ Mitäs tänään syötäisiin & juotaisiin? · Top 10";
+      foodBtn.textContent = "🍽️ Ruoka Top 10";
       var sokosBtn = document.createElement("button");
       sokosBtn.type = "button"; sokosBtn.id = "hdBtnSokosTop10";
       sokosBtn.className = "hd-apple-pill hd-apple-pill--sokos";
@@ -6660,6 +6745,90 @@ body:not(.dark) {
     new MutationObserver(syncAriaCurrent).observe(bnav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   }
   syncAriaCurrent();
+})();
+</script>
+<script id="hdAppleCompactHeroScript">
+(function () {
+  var CARDS_KEY = "hd_v2_my_cards";
+  var ONLY_KEY = "hd_v2_only_my_cards";
+  var DEFAULT_CARDS = ["plussa", "s-etukortti", "lidl-plus"];
+
+  function getCards() {
+    try {
+      var r = JSON.parse(localStorage.getItem(CARDS_KEY) || "null");
+      if (Array.isArray(r)) return r;
+    } catch (_) {}
+    return DEFAULT_CARDS.slice();
+  }
+  function setCards(arr) {
+    try { localStorage.setItem(CARDS_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+  function isOnlyOn() {
+    try { return localStorage.getItem(ONLY_KEY) === "1"; } catch (_) { return false; }
+  }
+  function setOnlyOn(v) {
+    try { localStorage.setItem(ONLY_KEY, v ? "1" : "0"); } catch (_) {}
+  }
+
+  function ensureCardsModal() {
+    var m = document.getElementById("hdCardsQuickModal");
+    if (m) return m;
+    m = document.createElement("div");
+    m.id = "hdCardsQuickModal";
+    m.setAttribute("role", "dialog");
+    m.setAttribute("aria-modal", "true");
+    m.innerHTML =
+      '<div class="hd-cards-sheet">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
+          '<strong style="font-size:17px;font-weight:700;letter-spacing:-0.02em;">🪪 Omat kanta-asiakaskortit</strong>' +
+          '<button type="button" id="hdCardsCloseBtn" aria-label="Sulje" style="width:30px;height:30px;border-radius:999px;border:none;background:rgba(120,120,128,0.16);font-size:15px;font-weight:700;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<p style="font-size:12.5px;opacity:0.68;margin:0 0 10px 0;">Valitse kortit, jotka sinulla on. Muiden korttien tarjoukset piilotetaan, kun suodatin on päällä.</p>' +
+        '<label class="hd-cards-row"><span>K-Plussa</span><input type="checkbox" class="hd-qcard-chk" value="plussa" style="width:20px;height:20px;accent-color:#007AFF;"></label>' +
+        '<label class="hd-cards-row"><span>S-Etukortti</span><input type="checkbox" class="hd-qcard-chk" value="s-etukortti" style="width:20px;height:20px;accent-color:#007AFF;"></label>' +
+        '<label class="hd-cards-row"><span>Lidl Plus</span><input type="checkbox" class="hd-qcard-chk" value="lidl-plus" style="width:20px;height:20px;accent-color:#007AFF;"></label>' +
+        '<label class="hd-cards-row" style="margin-top:6px;padding-top:12px;border-top:1px solid rgba(120,120,128,0.22);"><span>Näytä vain omilla korteilla</span><input type="checkbox" id="hdQOnlyCardsChk" style="width:20px;height:20px;accent-color:#34C759;"></label>' +
+        '<button type="button" id="hdCardsDoneBtn" style="margin-top:12px;width:100%;height:42px;border-radius:12px;border:none;background:#007AFF;color:#fff;font-size:15px;font-weight:600;cursor:pointer;">Valmis</button>' +
+      '</div>';
+
+    m.addEventListener("click", function (e) {
+      if (e.target === m || (e.target && e.target.closest && e.target.closest("#hdCardsCloseBtn, #hdCardsDoneBtn"))) {
+        m.classList.remove("is-open");
+      }
+    });
+    m.addEventListener("change", function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains("hd-qcard-chk")) {
+        var next = [];
+        m.querySelectorAll(".hd-qcard-chk:checked").forEach(function (c) { next.push(c.value); });
+        setCards(next);
+        document.querySelectorAll(".hd-card-chk").forEach(function (c) { c.checked = next.indexOf(c.value) !== -1; });
+        if (typeof renderTaysi === "function") renderTaysi();
+      } else if (e.target && e.target.id === "hdQOnlyCardsChk") {
+        setOnlyOn(e.target.checked);
+        var st = document.getElementById("hdOnlyMyCardsToggle");
+        if (st) st.checked = e.target.checked;
+        if (typeof renderTaysi === "function") renderTaysi();
+      }
+    });
+    document.body.appendChild(m);
+    return m;
+  }
+
+  window.hdToggleOnlyMyCards = function () {
+    var m = ensureCardsModal();
+    var mine = getCards();
+    m.querySelectorAll(".hd-qcard-chk").forEach(function (c) { c.checked = mine.indexOf(c.value) !== -1; });
+    var only = m.querySelector("#hdQOnlyCardsChk");
+    if (only) only.checked = isOnlyOn();
+    m.classList.add("is-open");
+  };
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      var m = document.getElementById("hdCardsQuickModal");
+      if (m && m.classList.contains("is-open")) m.classList.remove("is-open");
+    }
+  });
 })();
 </script>
 </body>
