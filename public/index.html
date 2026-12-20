@@ -2448,9 +2448,32 @@ body:not(.dark) {
   }
   .hd-list-heading-tap {
     cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: rgba(0, 122, 255, 0.35);
-    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 2px 2px;
+    margin-left: -2px;
+    border-radius: 999px;
+    background: rgba(0, 122, 255, 0.08);
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+  }
+  .hd-list-heading-tap:active { opacity: 0.7; }
+  .dark .hd-list-heading-tap, html.dark .hd-list-heading-tap {
+    background: rgba(10, 132, 255, 0.16);
+  }
+  .hd-heading-hint-pill {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 122, 255, 0.14);
+    color: #007AFF;
+    white-space: nowrap;
+  }
+  .dark .hd-heading-hint-pill, html.dark .hd-heading-hint-pill {
+    background: rgba(10, 132, 255, 0.25);
+    color: #64D2FF;
   }
 </style>
 </head>
@@ -6992,35 +7015,92 @@ body:not(.dark) {
 </script>
 <script id="hdListGuideScript">
 (function () {
-  function enhanceListSection() {
+  function findListSection() {
     var textarea = document.getElementById("hdListInput") || document.querySelector("textarea[id*=\"list\" i], textarea[placeholder*=\"maito\" i]");
     var checkBtn = document.getElementById("hdListCheckBtn") || document.querySelector("button[id*=\"list\" i][id*=\"check\" i]");
     var host = textarea ? (textarea.closest("section, .hd-card, .bg-white, [class*=\"card\"]") || textarea.parentElement) : null;
-    if (!host) return;
+    return { textarea: textarea, checkBtn: checkBtn, host: host };
+  }
 
-    var heading = host.querySelector("h1, h2, h3, strong");
-    if (heading && !heading.getAttribute("data-hd-guide-bound")) {
-      heading.setAttribute("data-hd-guide-bound", "1");
-      heading.classList.add("hd-list-heading-tap");
-      heading.title = "Napauta nähdäksesi ohjeen";
-      heading.addEventListener("click", function () {
-        var note = document.getElementById("hdListGuideNote");
-        if (note) {
-          note.hidden = !note.hidden;
-        } else if (textarea) {
-          textarea.focus();
-        }
-      });
-    }
-
-    if (!document.getElementById("hdListGuideNote") && textarea) {
-      var note = document.createElement("div");
+  function ensureNote(textarea, host) {
+    if (!textarea) return null;
+    var note = document.getElementById("hdListGuideNote");
+    if (!note) {
+      note = document.createElement("div");
       note.id = "hdListGuideNote";
       note.className = "hd-list-guide-note";
       note.innerHTML =
         '<span class="hd-list-guide-badge" aria-hidden="true">i</span>' +
         '<span>Kirjoita tuotteet (esim. <em>maito, kahvi</em>) tai skannaa kuva ja paina <strong>Tarkista</strong> — näet heti parhaat osumat kaupoittain.</span>';
       textarea.parentNode.insertBefore(note, textarea);
+    }
+    return note;
+  }
+
+  function decorateHeading(el, onTap) {
+    if (!el || el.getAttribute("data-hd-guide-bound") === "1") return;
+    el.setAttribute("data-hd-guide-bound", "1");
+    el.classList.add("hd-list-heading-tap");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", (el.textContent || "Otsikko").trim() + " — napauta avataksesi ohjeen");
+    if (!el.querySelector(".hd-heading-hint-pill")) {
+      var pill = document.createElement("span");
+      pill.className = "hd-heading-hint-pill";
+      pill.textContent = "Napauta · Info";
+      el.appendChild(pill);
+    }
+    el.addEventListener("click", onTap);
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(e); }
+    });
+  }
+
+  function enhanceListSection() {
+    var info = findListSection();
+    var textarea = info.textarea;
+    var checkBtn = info.checkBtn;
+    var host = info.host;
+    var note = ensureNote(textarea, host);
+
+    var toggleGuide = function () {
+      if (host) {
+        host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      if (note) {
+        note.hidden = false;
+      }
+      if (textarea) {
+        setTimeout(function () { textarea.focus(); }, 180);
+      }
+    };
+
+    if (host) {
+      var sectionHeading = host.querySelector("h1, h2, h3, strong");
+      decorateHeading(sectionHeading, toggleGuide);
+    }
+
+    var mainTitle = document.querySelector("header h1");
+    if (mainTitle && mainTitle.getAttribute("data-hd-main-guide") !== "1") {
+      mainTitle.setAttribute("data-hd-main-guide", "1");
+      mainTitle.classList.add("hd-list-heading-tap");
+      mainTitle.title = "Napauta avataksesi kauppalistan tarjoushaun ohjeen";
+      if (!mainTitle.querySelector(".hd-heading-hint-pill")) {
+        var mainPill = document.createElement("span");
+        mainPill.className = "hd-heading-hint-pill";
+        mainPill.textContent = "Info";
+        mainTitle.appendChild(mainPill);
+      }
+      mainTitle.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var fresh = findListSection();
+        var freshNote = ensureNote(fresh.textarea, fresh.host);
+        if (fresh.host) {
+          fresh.host.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        if (freshNote) freshNote.hidden = false;
+        if (typeof showToast === "function") showToast("Kauppalistan tarjoushaku: kirjoita tuotteet ja paina Tarkista");
+      });
     }
 
     if (checkBtn && !checkBtn.getAttribute("data-hd-tip-bound")) {
