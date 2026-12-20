@@ -2415,6 +2415,44 @@ body:not(.dark) {
   }
   .hd-cards-row:last-of-type { border-bottom: none; }
 </style>
+<style id="hdListGuideStyle">
+  .hd-list-guide-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px 0;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(0, 122, 255, 0.08);
+    color: #1C1C1E;
+    font-size: 12.5px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+  .dark .hd-list-guide-note, html.dark .hd-list-guide-note {
+    background: rgba(10, 132, 255, 0.16);
+    color: #F5F5F7;
+  }
+  .hd-list-guide-badge {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #007AFF;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hd-list-heading-tap {
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(0, 122, 255, 0.35);
+    text-underline-offset: 3px;
+  }
+</style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
 
@@ -6950,6 +6988,52 @@ body:not(.dark) {
       activateTab(TAB_ORDER[nextIdx]);
     }
   }, { passive: true });
+})();
+</script>
+<script id="hdListGuideScript">
+(function () {
+  function enhanceListSection() {
+    var textarea = document.getElementById("hdListInput") || document.querySelector("textarea[id*=\"list\" i], textarea[placeholder*=\"maito\" i]");
+    var checkBtn = document.getElementById("hdListCheckBtn") || document.querySelector("button[id*=\"list\" i][id*=\"check\" i]");
+    var host = textarea ? (textarea.closest("section, .hd-card, .bg-white, [class*=\"card\"]") || textarea.parentElement) : null;
+    if (!host) return;
+
+    var heading = host.querySelector("h1, h2, h3, strong");
+    if (heading && !heading.getAttribute("data-hd-guide-bound")) {
+      heading.setAttribute("data-hd-guide-bound", "1");
+      heading.classList.add("hd-list-heading-tap");
+      heading.title = "Napauta nähdäksesi ohjeen";
+      heading.addEventListener("click", function () {
+        var note = document.getElementById("hdListGuideNote");
+        if (note) {
+          note.hidden = !note.hidden;
+        } else if (textarea) {
+          textarea.focus();
+        }
+      });
+    }
+
+    if (!document.getElementById("hdListGuideNote") && textarea) {
+      var note = document.createElement("div");
+      note.id = "hdListGuideNote";
+      note.className = "hd-list-guide-note";
+      note.innerHTML =
+        '<span class="hd-list-guide-badge" aria-hidden="true">i</span>' +
+        '<span>Kirjoita tuotteet (esim. <em>maito, kahvi</em>) tai skannaa kuva ja paina <strong>Tarkista</strong> — näet heti parhaat osumat kaupoittain.</span>';
+      textarea.parentNode.insertBefore(note, textarea);
+    }
+
+    if (checkBtn && !checkBtn.getAttribute("data-hd-tip-bound")) {
+      checkBtn.setAttribute("data-hd-tip-bound", "1");
+      checkBtn.title = "Vertaa listan tuotteet tämän hetken tarjouksiin";
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(enhanceListSection, 150); });
+  } else {
+    setTimeout(enhanceListSection, 150);
+  }
 })();
 </script>
 </body>
