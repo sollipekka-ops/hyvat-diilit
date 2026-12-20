@@ -4874,16 +4874,24 @@ body:not(.dark) {
         </div>
       </div>
     </div>
-        <div id="hdCleanUpdateScheduleWrap">
+            <div id="hdCleanUpdateScheduleWrap">
       <div class="hd-set-group-label">Tarjousten päivitys</div>
       <div class="hd-set-card">
         <div class="hd-set-row">
           <div>
             <div class="hd-set-row-title">Automaattinen päivitys</div>
-            <div class="hd-set-row-sub">Päivitetään päivittäin aamulla klo 6–7</div>
+            <div class="hd-set-row-sub">Päivittäin aamulla klo 6–7</div>
           </div>
         </div>
+        <div class="hd-set-row" style="border-top: 1px solid rgba(120,120,128,0.16); padding-top: 10px; margin-top: 10px;">
+          <div>
+            <div class="hd-set-row-title">Viimeisin tarkistus</div>
+            <div id="hdSetLastCheckTime" class="hd-set-row-sub">Haetaan tietoja…</div>
+          </div>
+          <span id="hdSetNewDealsBadge" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(142,142,147,0.16);color:#636366;white-space:nowrap;">–</span>
+        </div>
       </div>
+    </div>
     </div>
     <div class="hd-set-group-label">Sovelluksen tiedot</div>
     <div class="hd-set-card">
@@ -6875,6 +6883,90 @@ body:not(.dark) {
     document.addEventListener("DOMContentLoaded", function () { hookCartRender(); mountShareCartButton(); }, { once: true });
   } else { hookCartRender(); mountShareCartButton(); }
   setTimeout(function () { hookCartRender(); mountShareCartButton(); }, 400);
+})();
+</script>
+<script id="hdSettingsUpdateStatsScript">
+(function () {
+  var META_KEY = "hd_deals_sync_meta_v1";
+  var hasComputedThisLoad = false;
+
+  function formatFiDateTime(ts) {
+    if (!ts) return "Ei vielä tarkistettu";
+    try {
+      return new Intl.DateTimeFormat("fi-FI", {
+        day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"
+      }).format(new Date(ts));
+    } catch (_) {
+      return new Date(ts).toLocaleString("fi-FI");
+    }
+  }
+
+  function renderSettingsUpdateInfo(meta) {
+    var timeEl = document.getElementById("hdSetLastCheckTime");
+    var badgeEl = document.getElementById("hdSetNewDealsBadge");
+    if (!timeEl || !badgeEl) return;
+    if (!meta || !meta.checkedAt) {
+      timeEl.textContent = "Odotetaan tarjouksia…";
+      badgeEl.textContent = "–";
+      return;
+    }
+    var totalTxt = meta.totalCount ? (" · " + meta.totalCount + " tarjousta") : "";
+    timeEl.textContent = formatFiDateTime(meta.checkedAt) + totalTxt;
+    if (meta.newCount > 0) {
+      badgeEl.textContent = "+" + meta.newCount + " uutta";
+      badgeEl.style.background = "rgba(52, 199, 89, 0.16)";
+      badgeEl.style.color = "#1d7f37";
+    } else {
+      badgeEl.textContent = "Ei uusia (0 kpl)";
+      badgeEl.style.background = "rgba(142, 142, 147, 0.16)";
+      badgeEl.style.color = "#6E6E73";
+    }
+  }
+
+  function syncDealDiff() {
+    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(META_KEY) || "null"); } catch (_) {}
+    if (!deals.length) {
+      renderSettingsUpdateInfo(saved);
+      return;
+    }
+    if (hasComputedThisLoad && saved) {
+      renderSettingsUpdateInfo(saved);
+      return;
+    }
+    var currentIds = deals.map(function (d) {
+      return d && d.id != null ? String(d.id) : ((d.chain || "") + "|" + (d.title || "") + "|" + (d.price || ""));
+    });
+    var prevSet = {};
+    if (saved && Array.isArray(saved.ids)) {
+      saved.ids.forEach(function (id) { prevSet[id] = true; });
+    }
+    var newCount = 0;
+    if (saved && Array.isArray(saved.ids) && saved.ids.length > 0) {
+      currentIds.forEach(function (id) { if (!prevSet[id]) newCount++; });
+    } else {
+      newCount = 0;
+    }
+    var nextMeta = {
+      checkedAt: Date.now(),
+      totalCount: currentIds.length,
+      newCount: newCount,
+      ids: currentIds.slice(0, 1500)
+    };
+    try { localStorage.setItem(META_KEY, JSON.stringify(nextMeta)); } catch (_) {}
+    hasComputedThisLoad = true;
+    renderSettingsUpdateInfo(nextMeta);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { syncDealDiff(); }, { once: true });
+  } else {
+    syncDealDiff();
+  }
+  setTimeout(syncDealDiff, 800);
+  setTimeout(syncDealDiff, 2500);
+  document.addEventListener("click", function () { setTimeout(syncDealDiff, 80); });
 })();
 </script>
 </body>
