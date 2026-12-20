@@ -6440,9 +6440,33 @@ body:not(.dark) {
     }
   };
 
+  function ensureTop10Modal() {
+    var modal = document.getElementById("hdMealModal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "hdMealModal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.innerHTML =
+      '<div class="hd-meal-sheet">' +
+        '<div class="hd-meal-head">' +
+          '<strong id="hdMealModalTitle" style="font-size:19px;font-weight:700;letter-spacing:-0.02em;">Top 10</strong>' +
+          '<button type="button" id="hdMealModalClose" aria-label="Sulje" style="width:32px;height:32px;border-radius:999px;border:none;background:rgba(120,120,128,0.16);font-size:16px;font-weight:700;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div id="hdMealModalBody" class="hd-meal-body"></div>' +
+      '</div>';
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal || (e.target && e.target.closest && e.target.closest("#hdMealModalClose"))) {
+        modal.classList.remove("is-open");
+      }
+    });
+    document.body.appendChild(modal);
+    return modal;
+  }
+
   // Yksi yhtenäinen Top 10 -avaus (Ruoka + Sokos)
   function openUnifiedTop10(mode) {
-    var modal = document.getElementById("hdMealModal");
+    var modal = ensureTop10Modal();
     var titleEl = document.getElementById("hdMealModalTitle");
     var body = document.getElementById("hdMealModalBody");
     if (!modal || !body || typeof state === "undefined" || !Array.isArray(state.deals)) return;
