@@ -5262,11 +5262,12 @@ body:not(.dark) {
   }
   function isFoodDeal(d) {
     if (!d || parsePrice(d.price) <= 0) return false;
-    if (d.chain === "Sokos") return false;
-    var t = String(d.title || "").toLowerCase();
-    var cat = String(d.category || "").toLowerCase();
-    if (/(jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|sukka|paita|housu|takki|paristo|lamppu|työkalu|kattila|pannu|astia|kosmetiikka|voide|tuoksu)/i.test(t + " " + cat)) return false;
-    return true;
+    if (String(d.chain || "").toLowerCase().indexOf("sokos") !== -1) return false;
+    if (typeof window.hdIsFoodDeal === "function" && !window.hdIsFoodDeal(d)) return false;
+    var t = String(d.title || d.name || "").toLowerCase();
+    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ").toLowerCase();
+    if (/(nahka\s*tossu|tossu(?:t|ja)?|aamutossu|huopatossu|jalkine|kenkä|kengät|saapas|saappaat|nilkkuri|sandaali|lenkkari|neule|villaneule|neuletakki|pusero|huppari|college|paita|takki|housu|farku|mekko|hame|liivi|sukka|alusvaate|pipo|hanska|huivi|laukku|reppu|matkalaukku|jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|paristo|lamppu|työkalu|kattila|pannu|astia|kosmetiikka|voide|tuoksu|lelu|lakana|peitto|tyyny|pyyhe|matto|koiranruoka|kissanruoka|käyttötavara|vaatteet)/i.test(t + " " + cat)) return false;
+    return Boolean(t);
   }
   function dealKey(d) {
     return String((d && d.id != null) ? d.id : ((d && d.chain ? d.chain : "") + "|" + (d && d.title ? d.title : "")));
@@ -6566,10 +6567,11 @@ body:not(.dark) {
   function isFoodDeal(d) {
     if (!d) return false;
     if (String(d.chain || "").toLowerCase().indexOf("sokos") !== -1) return false;
-    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ");
-    if (cat && NON_FOOD_CAT_RE.test(cat)) return false;
-    var title = String(d.title || d.name || "");
-    return Boolean(title && !NON_FOOD_TITLE_RE.test(title));
+    if (typeof window.hdIsFoodDeal === "function" && !window.hdIsFoodDeal(d)) return false;
+    var t = String(d.title || d.name || "").toLowerCase();
+    var cat = [d.category, d.department, d.group, d.section, d.raw && d.raw.category].filter(Boolean).join(" ").toLowerCase();
+    if (/(nahka\s*tossu|tossu(?:t|ja)?|aamutossu|huopatossu|jalkine|kenkä|kengät|saapas|saappaat|nilkkuri|sandaali|lenkkari|neule|villaneule|neuletakki|pusero|huppari|college|paita|takki|housu|farku|mekko|hame|liivi|sukka|alusvaate|pipo|hanska|huivi|laukku|reppu|matkalaukku|jbl|kuuloke|laturi|kaapeli|hammasharja|shampoo|pesuaine|wc-paperi|talouspaperi|paristo|lamppu|työkalu|kattila|pannu|astia|kosmetiikka|voide|tuoksu|lelu|lakana|peitto|tyyny|pyyhe|matto|koiranruoka|kissanruoka|käyttötavara|vaatteet)/i.test(t + " " + cat)) return false;
+    return Boolean(t);
   }
   function isSokosDeal(d) {
     return Boolean(d && String(d.chain || "").toLowerCase().indexOf("sokos") !== -1);
