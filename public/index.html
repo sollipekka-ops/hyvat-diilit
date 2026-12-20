@@ -2268,34 +2268,50 @@ body:not(.dark) {
 .hd-apple-loc-pill {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 3px !important;
-  margin-top: 2px !important;
-  padding: 1px 7px 1px 5px !important;
+  gap: 4px !important;
+  margin-top: 3px !important;
+  padding: 2px 8px 2px 3px !important;
   border-radius: 9999px !important;
-  background: rgba(118, 118, 128, 0.065) !important;
-  border: 1px solid rgba(60, 60, 67, 0.07) !important;
-  opacity: 0.82 !important;
+  background: rgba(118, 118, 128, 0.075) !important;
+  border: 1px solid rgba(60, 60, 67, 0.08) !important;
 }
 .dark .hd-apple-loc-pill, html.dark .hd-apple-loc-pill {
-  background: rgba(255, 255, 255, 0.065) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 .hd-apple-loc-pill #gpsBtn {
-  color: #8E8E93 !important;
-  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  height: 26px !important;
+  padding: 0 5px !important;
+  margin: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(0, 122, 255, 0.10) !important;
+  color: #007AFF !important;
+  flex-shrink: 0 !important;
+}
+.dark .hd-apple-loc-pill #gpsBtn, html.dark .hd-apple-loc-pill #gpsBtn {
+  background: rgba(10, 132, 255, 0.18) !important;
+  color: #0A84FF !important;
+}
+.hd-apple-loc-pill #gpsBtn:active {
+  opacity: 0.7 !important;
 }
 .hd-apple-loc-pill #gpsBtn svg {
-  width: 11px !important;
-  height: 11px !important;
+  width: 14px !important;
+  height: 14px !important;
 }
 .hd-apple-loc-pill #citySelect {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
-  color: #6E6E73 !important;
-  max-width: 112px !important;
+  color: #48484A !important;
+  padding: 2px 2px 2px 2px !important;
+  max-width: 120px !important;
 }
 .dark .hd-apple-loc-pill #citySelect, html.dark .hd-apple-loc-pill #citySelect {
-  color: #98989D !important;
+  color: #D1D1D6 !important;
 }
 /* Varmista ettei hakutuloslistan alaosa jää alapalkin alle */
 #fullDealsList, #starDealsList, #myPicksList {
