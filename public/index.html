@@ -2522,6 +2522,7 @@ body:not(.dark) {
         <select id="sortSelect" aria-label="Järjestä tarjoukset" class="h-11 px-3.5 text-[14px] font-semibold rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-[#1C1C1E] dark:text-[#F5F5F7] focus:outline-none cursor-pointer">
           <option value="score">Järjestys: Paras diili</option>
           <option value="price">Halvin hinta</option>
+          <option value="unit_price">Halvin €/kg</option>
           <option value="ending">Päättyy pian</option>
           <option value="distance">Lähin kauppa</option>
         </select>
@@ -3592,8 +3593,11 @@ body:not(.dark) {
     }
 
     function renderTaysi() {
-      const chains = ['Kaikki', 'K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
+      const allChains = ['K-Citymarket', 'Prisma', 'S-Market', 'Lidl', 'Sokos'];
+      const availableSet = new Set((state.deals || []).map((d) => String(d.chain || '').trim()).filter(Boolean));
+      const chains = ['Kaikki', ...allChains.filter((c) => availableSet.size === 0 || availableSet.has(c) || state.filters.chain === c)];
       const categories = ['Kaikki', 'Tähtitarjoukset', 'Kahvi', 'Juusto', 'Maito & Rahka', 'Liha & Kala', 'HeVi', 'Juomat', 'Makeiset', 'Muut'];
+      const onlyCardsOn = typeof window.hdIsOnlyMyCardsOn === 'function' && window.hdIsOnlyMyCardsOn();
 
       document.getElementById('chainFilters').innerHTML = chains
         .map((c) => {
@@ -3604,7 +3608,11 @@ body:not(.dark) {
               : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
           }">${c}</button>`;
         })
-        .join('');
+        .join('') + `<button type="button" onclick="window.hdToggleOnlyMyCards && window.hdToggleOnlyMyCards()" class="px-3.5 py-2 rounded-full text-[14px] font-semibold shrink-0 transition-colors ${
+          onlyCardsOn
+            ? 'bg-[#007AFF] text-white shadow-sm'
+            : 'bg-white dark:bg-[#1C1C1E] border border-black/[0.07] dark:border-white/[0.1] text-[#3A3A3C] dark:text-[#E5E5EA]'
+        }">🪪 Omat kortit</button>`;
 
       document.getElementById('categoryFilters').innerHTML = categories
         .map((cat) => {
@@ -3713,6 +3721,9 @@ body:not(.dark) {
         ) {
           return false;
         }
+        if (typeof window.hdMatchesMyCards === 'function' && !window.hdMatchesMyCards(d)) {
+          return false;
+        }
         if (q) {
           const hay = `${d.title} ${d.chain} ${d.category} ${d.condition_text || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -3737,6 +3748,17 @@ body:not(.dark) {
           return (Number(a.price) || 9999) - (Number(b.price) || 9999);
         }
         if (s === 'price') return (a.price || 0) - (b.price || 0);
+        if (s === 'unit_price') {
+          const parseUnit = (u) => {
+            if (!u) return 999999;
+            const m = String(u).replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+            return m ? parseFloat(m[1]) : 999999;
+          };
+          const ua = parseUnit(a.unit_price);
+          const ub = parseUnit(b.unit_price);
+          if (ua !== ub) return ua - ub;
+          return (a.price || 9999) - (b.price || 9999);
+        }
         if (s === 'ending') return (a.valid_until || '9999').localeCompare(b.valid_until || '9999');
         if (s === 'distance') {
           const da = a.nearest_store?.distance_km ?? 999;
@@ -3765,26 +3787,52 @@ body:not(.dark) {
       }
     }
 
+    function hdParseMaxLimit(deal) {
+      const txt = `${deal.limit_text || ''} ${deal.condition_text || ''}`;
+      const m = txt.match(/(?:max\.?|enintään|korkeintaan|rajoitus)\s*(\d+)/i) || txt.match(/(\d+)\s*(?:kpl|pkt|tlk|pss|rasiaa?)\s*\/\s*(?:talous|asiakas|ostos)/i);
+      const n = m ? parseInt(m[1], 10) : 0;
+      return n > 0 && n < 100 ? n : 0;
+    }
+
+    window.changeCartQty = function (dealId, delta) {
+      const idx = state.cart.findIndex((i) => i.id === dealId);
+      if (idx < 0) return;
+      const nextQty = (Number(state.cart[idx].qty) || 1) + Number(delta || 0);
+      if (nextQty <= 0) {
+        window.toggleCartItem(dealId);
+        return;
+      }
+      state.cart[idx].qty = Math.min(99, nextQty);
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart));
+      renderCartModal();
+    };
+
     function renderCartModal() {
       const cartDeals = state.cart
         .map((c) => {
           const d = state.deals.find((item) => item.id === c.id);
-          return d ? { ...d, checked: c.checked } : null;
+          if (!d) return null;
+          const qty = Math.max(1, Number(c.qty) || 1);
+          const maxLimit = hdParseMaxLimit(d);
+          const promoQty = maxLimit > 0 ? Math.min(qty, maxLimit) : qty;
+          const extraQty = maxLimit > 0 ? Math.max(0, qty - maxLimit) : 0;
+          const reg = d.regular_price && d.regular_price > d.price ? d.regular_price : d.price;
+          const linePrice = promoQty * (d.price || 0) + extraQty * (reg || d.price || 0);
+          const lineSavings = promoQty * Math.max(0, reg - (d.price || 0));
+          return { ...d, checked: c.checked, qty, maxLimit, extraQty, linePrice, lineSavings };
         })
         .filter(Boolean);
 
-      const totalPrice = cartDeals.reduce((sum, d) => sum + (d.price || 0), 0);
-      const totalSavings = cartDeals.reduce((sum, d) => {
-        const reg = d.regular_price && d.regular_price > d.price ? d.regular_price : d.price;
-        return sum + (reg - d.price);
-      }, 0);
+      const totalPrice = cartDeals.reduce((sum, d) => sum + d.linePrice, 0);
+      const totalSavings = cartDeals.reduce((sum, d) => sum + d.lineSavings, 0);
+      const totalCount = cartDeals.reduce((sum, d) => sum + d.qty, 0);
 
       document.getElementById('cartTotalPrice').textContent = formatPrice(totalPrice);
       document.getElementById('cartTotalSavings').textContent = formatPrice(totalSavings);
 
       const badge = document.getElementById('cartBadge');
-      badge.textContent = cartDeals.length;
-      badge.classList.toggle('hidden', cartDeals.length === 0);
+      badge.textContent = totalCount;
+      badge.classList.toggle('hidden', totalCount === 0);
 
       const container = document.getElementById('cartItemsContainer');
       if (cartDeals.length === 0) {
@@ -3802,7 +3850,7 @@ body:not(.dark) {
       container.innerHTML = chainsInCart
         .map((chain) => {
           const items = cartDeals.filter((d) => d.chain === chain);
-          const subTotal = items.reduce((s, i) => s + i.price, 0);
+          const subTotal = items.reduce((s, i) => s + i.linePrice, 0);
           return `
             <div class="bg-white dark:bg-darkCard rounded-2xl border border-slate-200/80 dark:border-darkBorder overflow-hidden">
               <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-darkBorder flex items-center justify-between">
@@ -3816,19 +3864,21 @@ body:not(.dark) {
                 ${items
                   .map(
                     (item) => `
-                  <div class="px-3.5 py-2.5 flex items-center gap-3">
+                  <div class="px-3.5 py-2.5 flex items-center gap-2.5">
                     <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCartChecked(${jsArg(item.id)})" class="w-4 h-4 rounded accent-dealGreen cursor-pointer shrink-0" />
                     <div class="flex-1 min-w-0 ${item.checked ? 'line-through opacity-50' : ''}">
                       <div class="text-xs font-semibold truncate">${hdEsc(window.hdCleanText(item.title))}</div>
-                      <div class="text-[11px] text-slate-500 dark:text-slate-400">${hdEsc(item.condition_text || 'Kaikille')}</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400">${hdEsc(item.condition_text || 'Kaikille')}${item.maxLimit ? ` · Max ${item.maxLimit} kpl` : ''}</div>
+                      ${item.extraQty > 0 ? `<div class="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">Yli rajoituksen (+${item.extraQty} kpl norm. hinnalla)</div>` : ''}
                     </div>
-                    <div class="text-right shrink-0">
-                      <div class="text-xs font-bold tabular-nums">${formatPrice(item.price)}</div>
-                      ${
-                        item.regular_price && item.regular_price > item.price
-                          ? `<div class="text-[10px] text-dealGreen tabular-nums">-${formatPrice(item.regular_price - item.price)}</div>`
-                          : ''
-                      }
+                    <div class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 shrink-0">
+                      <button type="button" onclick="changeCartQty(${jsArg(item.id)}, -1)" aria-label="Vähennä määrää" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-200">−</button>
+                      <span class="min-w-[18px] text-center text-[11px] font-bold tabular-nums">${item.qty}</span>
+                      <button type="button" onclick="changeCartQty(${jsArg(item.id)}, 1)" aria-label="Lisää määrää" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-200">+</button>
+                    </div>
+                    <div class="text-right shrink-0 min-w-[50px]">
+                      <div class="text-xs font-bold tabular-nums">${formatPrice(item.linePrice)}</div>
+                      ${item.lineSavings > 0 ? `<div class="text-[10px] text-dealGreen tabular-nums">-${formatPrice(item.lineSavings)}</div>` : ''}
                     </div>
                     <button type="button" onclick="toggleCartItem(${jsArg(item.id)})" aria-label="Poista" class="text-slate-400 hover:text-urgentRed text-xs px-1">✕</button>
                   </div>
@@ -4641,8 +4691,26 @@ body:not(.dark) {
           <div class="hd-set-row-sub">Valitse vaalea tai tumma tila</div>
         </div>
         <div class="hd-theme-seg">
-          <button type="button" class="hd-theme-btn" data-theme="light">☀️ Vaalea</button>
-          <button type="button" class="hd-theme-btn" data-theme="dark">🌙 Tumma</button>
+          <button type="button" class="hd-theme-btn" data-theme="auto">Auto</button>
+          <button type="button" class="hd-theme-btn" data-theme="light">Vaalea</button>
+          <button type="button" class="hd-theme-btn" data-theme="dark">Tumma</button>
+        </div>
+      </div>
+    </div>
+    <div id="hdMyCardsSettingsWrap">
+      <div class="hd-set-group-label">Omat kanta-asiakaskortit</div>
+      <div class="hd-set-card">
+        <div class="hd-set-row" style="flex-wrap:wrap;gap:8px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;"><input type="checkbox" class="hd-card-chk" value="plussa" style="accent-color:#007AFF;width:16px;height:16px;"> K-Plussa</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;"><input type="checkbox" class="hd-card-chk" value="s-etukortti" style="accent-color:#007AFF;width:16px;height:16px;"> S-Etukortti</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;"><input type="checkbox" class="hd-card-chk" value="lidl-plus" style="accent-color:#007AFF;width:16px;height:16px;"> Lidl Plus</label>
+        </div>
+        <div class="hd-set-row" style="border-top:1px solid rgba(120,120,128,0.16);padding-top:10px;margin-top:10px;">
+          <div>
+            <div class="hd-set-row-title">Näytä vain omilla korteilla</div>
+            <div class="hd-set-row-sub">Piilottaa muiden korttien tarjoukset</div>
+          </div>
+          <input type="checkbox" id="hdOnlyMyCardsToggle" style="accent-color:#007AFF;width:20px;height:20px;cursor:pointer;" />
         </div>
       </div>
     </div>
@@ -6435,6 +6503,139 @@ body:not(.dark) {
     var sokos = e.target && e.target.closest ? e.target.closest("#hdBtnSokosTop10") : null;
     if (sokos) { e.preventDefault(); e.stopImmediatePropagation(); openUnifiedTop10("sokos"); return; }
   }, true);
+})();
+</script>
+<script id="hdProPolishPackScript">
+(function () {
+  var CARDS_KEY = "hd_v2_my_cards";
+  var ONLY_KEY = "hd_v2_only_my_cards";
+  var DEFAULT_CARDS = ["plussa", "s-etukortti", "lidl-plus"];
+
+  function getMyCards() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CARDS_KEY) || "null");
+      if (Array.isArray(raw)) return raw;
+    } catch (_) {}
+    return DEFAULT_CARDS.slice();
+  }
+  function saveMyCards(arr) {
+    try { localStorage.setItem(CARDS_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+  window.hdIsOnlyMyCardsOn = function () {
+    try { return localStorage.getItem(ONLY_KEY) === "1"; } catch (_) { return false; }
+  };
+  window.hdToggleOnlyMyCards = function () {
+    var next = !window.hdIsOnlyMyCardsOn();
+    try { localStorage.setItem(ONLY_KEY, next ? "1" : "0"); } catch (_) {}
+    syncCardsUi();
+    if (typeof renderTaysi === "function") renderTaysi();
+    if (typeof showToast === "function") showToast(next ? "Näytetään vain omat kortit" : "Näytetään kaikki korttitarjoukset");
+  };
+  window.hdMatchesMyCards = function (deal) {
+    if (!window.hdIsOnlyMyCardsOn()) return true;
+    var cond = String((deal && deal.condition_text) || "").toLowerCase();
+    if (!cond || /kaikille/.test(cond)) return true;
+    var mine = getMyCards();
+    if (/plussa/.test(cond) && mine.indexOf("plussa") === -1) return false;
+    if (/(s-etu|s-etukort|asiakasomistaja)/.test(cond) && mine.indexOf("s-etukortti") === -1) return false;
+    if (/lidl\s*plus/.test(cond) && mine.indexOf("lidl-plus") === -1) return false;
+    return true;
+  };
+
+  function syncCardsUi() {
+    var mine = getMyCards();
+    document.querySelectorAll(".hd-card-chk").forEach(function (chk) {
+      chk.checked = mine.indexOf(chk.value) !== -1;
+    });
+    var tog = document.getElementById("hdOnlyMyCardsToggle");
+    if (tog) tog.checked = window.hdIsOnlyMyCardsOn();
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains("hd-card-chk")) {
+      var next = [];
+      document.querySelectorAll(".hd-card-chk:checked").forEach(function (c) { next.push(c.value); });
+      saveMyCards(next);
+      if (window.hdIsOnlyMyCardsOn() && typeof renderTaysi === "function") renderTaysi();
+    } else if (e.target && e.target.id === "hdOnlyMyCardsToggle") {
+      try { localStorage.setItem(ONLY_KEY, e.target.checked ? "1" : "0"); } catch (_) {}
+      if (typeof renderTaysi === "function") renderTaysi();
+    }
+  });
+  syncCardsUi();
+
+  // Auto-teema (prefers-color-scheme)
+  var THEME_KEY = (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS.THEME) ? STORAGE_KEYS.THEME : "hd_v2_theme";
+  var mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function applyThemePref(pref) {
+    var mode = pref || localStorage.getItem(THEME_KEY) || "auto";
+    var isDark = mode === "dark" || (mode === "auto" && mqDark && mqDark.matches);
+    document.documentElement.classList.toggle("dark", Boolean(isDark));
+    document.querySelectorAll("#hdCleanSettingsModal .hd-theme-btn").forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-theme") === mode);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#hdCleanSettingsModal .hd-theme-btn") : null;
+    if (!btn) return;
+    var mode = btn.getAttribute("data-theme") || "auto";
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    try { localStorage.setItem(THEME_KEY, mode); } catch (_) {}
+    applyThemePref(mode);
+  }, true);
+  if (mqDark && mqDark.addEventListener) {
+    mqDark.addEventListener("change", function () {
+      if ((localStorage.getItem(THEME_KEY) || "auto") === "auto") applyThemePref("auto");
+    });
+  }
+  applyThemePref();
+
+  // WakeLock ostoslistan ollessa auki kaupassa
+  var wakeLock = null;
+  async function syncWakeLock() {
+    var cartModal = document.getElementById("cartModal");
+    var isOpen = cartModal && !cartModal.classList.contains("hidden") && !document.hidden;
+    if (isOpen && navigator.wakeLock && !wakeLock) {
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", function () { wakeLock = null; });
+      } catch (_) {}
+    } else if (!isOpen && wakeLock) {
+      try { await wakeLock.release(); } catch (_) {}
+      wakeLock = null;
+    }
+  }
+  var cartEl = document.getElementById("cartModal");
+  if (cartEl && typeof MutationObserver !== "undefined") {
+    new MutationObserver(syncWakeLock).observe(cartEl, { attributes: true, attributeFilter: ["class"] });
+  }
+  document.addEventListener("visibilitychange", syncWakeLock);
+
+  // Esc sulkee avoimet modaalit
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    ["cartModal", "settingsModal", "keywordsModal", "reportModal"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && !el.classList.contains("hidden")) el.classList.add("hidden");
+    });
+    ["hdMealModal", "hdCleanSettingsModal"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.classList.contains("is-open")) el.classList.remove("is-open");
+    });
+  });
+
+  // aria-current="page" alapalkin aktiiviselle välilehdelle
+  function syncAriaCurrent() {
+    document.querySelectorAll("#hdBottomNav .hd-bnav-btn").forEach(function (b) {
+      if (b.classList.contains("is-active")) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+  }
+  var bnav = document.getElementById("hdBottomNav");
+  if (bnav && typeof MutationObserver !== "undefined") {
+    new MutationObserver(syncAriaCurrent).observe(bnav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
+  syncAriaCurrent();
 })();
 </script>
 </body>
