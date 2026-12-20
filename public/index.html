@@ -3294,15 +3294,30 @@ body:not(.dark) {
           if (state.userCoords && typeof state.userCoords.lat === 'number' && typeof state.userCoords.lon === 'number') {
             const uLat = state.userCoords.lat;
             const uLon = state.userCoords.lon;
-            // Lasketaan etäisyys vain jos Worker antaa kaupan oikeat koordinaatit (ei arvattuja Salon koordinaatteja)
+            const SALO_FALLBACK = {
+              'k-citymarket': { lat: 60.3852, lon: 23.1285 },
+              'prisma': { lat: 60.3917, lon: 23.1056 },
+              's-market': { lat: 60.3838, lon: 23.1322 },
+              'lidl': { lat: 60.3878, lon: 23.1225 },
+              'sokos': { lat: 60.3838, lon: 23.1322 }
+            };
+            const nearSalo = haversineKm(uLat, uLon, 60.3831, 23.1338) < 35;
             deals = deals.map((deal) => {
               if (!deal || typeof deal !== 'object') return deal;
               const ns = deal.nearest_store || {};
-              if (typeof ns.lat !== 'number' || typeof ns.lon !== 'number') return deal;
-              const distKm = haversineKm(uLat, uLon, ns.lat, ns.lon);
+              let sLat = ns.lat != null && ns.lat !== '' ? Number(ns.lat) : NaN;
+              let sLon = ns.lon != null && ns.lon !== '' ? Number(ns.lon) : NaN;
+              if ((!Number.isFinite(sLat) || !Number.isFinite(sLon)) && nearSalo) {
+                const chainKey = String(deal.chain || ns.name || '').toLowerCase();
+                for (const k of Object.keys(SALO_FALLBACK)) {
+                  if (chainKey.includes(k)) { sLat = SALO_FALLBACK[k].lat; sLon = SALO_FALLBACK[k].lon; break; }
+                }
+              }
+              if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) return deal;
+              const distKm = haversineKm(uLat, uLon, sLat, sLon);
               return {
                 ...deal,
-                nearest_store: { ...ns, distance_km: Math.round(distKm * 10) / 10 },
+                nearest_store: { ...ns, lat: sLat, lon: sLon, distance_km: Math.round(distKm * 10) / 10 },
               };
             });
           }
@@ -4571,13 +4586,15 @@ body:not(.dark) {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
   navigator.geolocation.getCurrentPosition = function (success, error, opts) {
-    var cached = readCache();
+    var forceFresh = Boolean(opts && opts.maximumAge === 0);
+    var cached = forceFresh ? null : readCache();
     var sentInstant = false;
     if (cached && typeof success === "function") {
       sentInstant = true;
       try { success({ coords: { latitude: cached.lat, longitude: cached.lon, accuracy: 25 }, timestamp: cached.ts }); } catch (_) {}
     }
-    var merged = Object.assign({}, opts || {}, { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 });
+    var merged = Object.assign({ enableHighAccuracy: true, maximumAge: 60000, timeout: 12000 }, opts || {});
+    if (forceFresh) merged.maximumAge = 0;
     return origGetPos(function (pos) {
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
       saveCache(lat, lon);
