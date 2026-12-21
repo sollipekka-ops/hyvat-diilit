@@ -5893,16 +5893,22 @@ body:not(.dark) {
     var direct = deal && (deal.product_url || deal.offer_url || deal.url || deal.link || deal.source_url || (deal.raw && (deal.raw.product_url || deal.raw.offer_url || deal.raw.url || deal.raw.link)));
     var chain = String((deal && deal.chain) || "").toLowerCase();
     if (direct && /^https?:\/\//i.test(String(direct).trim()) && chain.indexOf("sokos") === -1 && !/sokos\.fi/i.test(String(direct))) {
-      return String(direct).trim();
+      var cleanDirect = String(direct).trim();
+      if (typeof window.hdNormalizePrismaUrl === "function") cleanDirect = window.hdNormalizePrismaUrl(cleanDirect);
+      return cleanDirect;
     }
     var q = cleanProductQuery(deal && (deal.title || deal.name));
     var enc = encodeURIComponent(q || (deal && deal.title) || "");
     if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/ruoka?search=" + enc;
-    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
-    if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
+    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1 || chain.indexOf("coop") !== -1 || chain.indexOf("sale") !== -1 || chain.indexOf("alepa") !== -1) {
+      return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
+    }
+    if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-supermarket") !== -1 || chain.indexOf("k-market") !== -1 || chain.indexOf("k-ruoka") !== -1) {
+      return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
+    }
     if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/q/search?q=" + enc;
     if (chain.indexOf("sokos") !== -1) return "https://www.sokos.fi/haku?hakutermi=" + enc;
-    return "https://www.google.com/search?q=" + encodeURIComponent([deal && deal.chain, q].filter(Boolean).join(" "));
+    return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
   }
   function buildNavUrl(deal) {
     var isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || "");
