@@ -5899,7 +5899,7 @@ body:not(.dark) {
     }
     var q = cleanProductQuery(deal && (deal.title || deal.name));
     var enc = encodeURIComponent(q || (deal && deal.title) || "");
-    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/ruoka?search=" + enc;
+    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/ruoka/haku?search=" + enc;
     if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1 || chain.indexOf("coop") !== -1 || chain.indexOf("sale") !== -1 || chain.indexOf("alepa") !== -1) {
       return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
     }
@@ -7350,7 +7350,7 @@ body:not(.dark) {
       if (/(^|\.)prisma\.fi$/i.test(u.hostname)) {
         var p = (u.pathname || "/").toLowerCase();
         if (p === "/" || p === "" || p === "/fi" || p === "/fi/" || p === "/haku" || p === "/haku/") {
-          u.pathname = p.indexOf("/haku") === 0 ? "/ruoka/haku" : "/ruoka";
+          u.pathname = (u.search || p.indexOf("/haku") === 0) ? "/ruoka/haku" : "/ruoka";
           return u.toString();
         }
       }
