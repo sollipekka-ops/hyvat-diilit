@@ -5897,7 +5897,7 @@ body:not(.dark) {
     }
     var q = cleanProductQuery(deal && (deal.title || deal.name));
     var enc = encodeURIComponent(q || (deal && deal.title) || "");
-    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/haku?search=" + enc;
+    if (chain.indexOf("prisma") !== -1) return "https://www.prisma.fi/ruoka?search=" + enc;
     if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
     if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-ruoka") !== -1) return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
     if (chain.indexOf("lidl") !== -1) return "https://www.lidl.fi/q/search?q=" + enc;
@@ -7333,6 +7333,65 @@ body:not(.dark) {
   window.hdClassifyDeal = classifyDeal;
   window.hdIsFoodDeal = function (deal) { return classifyDeal(deal).isFood; };
   window.hdCleanCategory = function (deal) { return classifyDeal(deal).category; };
+})();
+</script>
+<script id="hdPrismaFoodLinkScript">
+(function () {
+  function toPrismaFoodUrl(rawUrl) {
+    if (!rawUrl) return rawUrl;
+    try {
+      var u = new URL(String(rawUrl), window.location.origin);
+      if (/(^|\.)prisma\.fi$/i.test(u.hostname)) {
+        var p = (u.pathname || "/").toLowerCase();
+        if (p === "/" || p === "" || p === "/fi" || p === "/fi/" || p === "/haku" || p === "/haku/") {
+          u.pathname = p.indexOf("/haku") === 0 ? "/ruoka/haku" : "/ruoka";
+          return u.toString();
+        }
+      }
+    } catch (_) {}
+    return rawUrl;
+  }
+  window.hdNormalizePrismaUrl = toPrismaFoodUrl;
+
+  function patchPrismaAnchors(root) {
+    var scope = root || document;
+    scope.querySelectorAll("a[href*=\"prisma.fi\"]").forEach(function (a) {
+      var fixed = toPrismaFoodUrl(a.getAttribute("href"));
+      if (fixed && fixed !== a.getAttribute("href")) a.setAttribute("href", fixed);
+    });
+  }
+
+  var origOpen = window.open;
+  if (typeof origOpen === "function" && !origOpen.__hdPrismaPatched) {
+    window.open = function (url, target, features) {
+      return origOpen.call(this, toPrismaFoodUrl(url), target, features);
+    };
+    window.open.__hdPrismaPatched = true;
+  }
+
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href*=\"prisma.fi\"]") : null;
+    if (!a) return;
+    var fixed = toPrismaFoodUrl(a.getAttribute("href"));
+    if (fixed && fixed !== a.href) a.href = fixed;
+  }, true);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n && n.nodeType === 1) patchPrismaAnchors(n);
+        });
+      });
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { patchPrismaAnchors(document); });
+  } else {
+    patchPrismaAnchors(document);
+  }
 })();
 </script>
 </body>
