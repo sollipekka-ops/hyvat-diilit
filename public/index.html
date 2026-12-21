@@ -5892,16 +5892,23 @@ body:not(.dark) {
   function buildStoreUrl(deal) {
     var direct = deal && (deal.product_url || deal.offer_url || deal.url || deal.link || deal.source_url || (deal.raw && (deal.raw.product_url || deal.raw.offer_url || deal.raw.url || deal.raw.link)));
     var chain = String((deal && deal.chain) || "").toLowerCase();
-    if (direct && /^https?:\/\//i.test(String(direct).trim()) && chain.indexOf("sokos") === -1 && !/sokos\.fi/i.test(String(direct))) {
-      var cleanDirect = String(direct).trim();
-      if (typeof window.hdNormalizePrismaUrl === "function") cleanDirect = window.hdNormalizePrismaUrl(cleanDirect);
-      return cleanDirect;
-    }
     var q = cleanProductQuery(deal && (deal.title || deal.name));
     var enc = encodeURIComponent(q || (deal && deal.title) || "");
-    if (chain.indexOf("prisma") !== -1) return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
-    if (chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1 || chain.indexOf("coop") !== -1 || chain.indexOf("sale") !== -1 || chain.indexOf("alepa") !== -1) {
+    var isSGroupFood = chain.indexOf("prisma") !== -1 || chain.indexOf("s-market") !== -1 || chain.indexOf("smarket") !== -1 || chain.indexOf("coop") !== -1 || chain.indexOf("sale") !== -1 || chain.indexOf("alepa") !== -1;
+    var isPrismaUrl = direct && /prisma\.fi/i.test(String(direct));
+    var isSKaupatUrl = direct && /s-kaupat\.fi/i.test(String(direct));
+
+    // 1. Jos linkki on jo valmiiksi S-kaupat.fi-tuotesivu tai -haku, käytä sitä sellaisenaan (kuten Coop klementtiini)
+    if (isSKaupatUrl && /^https?:\/\//i.test(String(direct).trim())) {
+      return String(direct).trim();
+    }
+    // 2. Kaikki Prisman ja S-ryhmän ruokatuotteet ohjataan S-kaupat.fi-ruokahakuun (ei koskaan prisma.fi)
+    if (isSGroupFood || isPrismaUrl) {
       return "https://www.s-kaupat.fi/hakutulokset?queryString=" + enc;
+    }
+    // 3. Muiden ketjujen suorat linkit säilytetään (ei Sokos)
+    if (direct && /^https?:\/\//i.test(String(direct).trim()) && chain.indexOf("sokos") === -1 && !/sokos\.fi/i.test(String(direct))) {
+      return String(direct).trim();
     }
     if (chain.indexOf("citymarket") !== -1 || chain.indexOf("k-cm") !== -1 || chain.indexOf("k-supermarket") !== -1 || chain.indexOf("k-market") !== -1 || chain.indexOf("k-ruoka") !== -1) {
       return "https://www.k-ruoka.fi/kauppa/tuotehaku?haku=" + enc;
