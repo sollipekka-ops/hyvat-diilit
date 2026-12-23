@@ -7039,12 +7039,7 @@ body:not(.dark) {
     if (openModals.length > 0 && openModals.indexOf("cartModal") === -1) {
       return;
     }
-    if (openModals.indexOf("cartModal") !== -1 && dy > 95 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-      closeCartModal();
-      return;
-    }
-
-    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
 
     var curKey = getCurrentTabKey();
     var idx = TAB_ORDER.indexOf(curKey);
