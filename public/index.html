@@ -6251,30 +6251,87 @@ body:not(.dark) {
 <script id="hdCartShareImgScript">
 (function () {
   function getCartItemsForImage() {
-    var items = [];
-    var cart = [];
-    try {
-      if (typeof state !== "undefined" && Array.isArray(state.cart)) cart = state.cart;
-      else cart = JSON.parse(localStorage.getItem((typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_v2_cart") || "[]");
-    } catch (_) {}
-    var deals = (typeof state !== "undefined" && Array.isArray(state.deals)) ? state.deals : [];
-    var byId = {};
-    deals.forEach(function (d) { if (d && d.id != null) byId[String(d.id)] = d; });
+    var result = [];
+    var cart = (typeof state !== "undefined" && state && Array.isArray(state.cart)) ? state.cart : [];
+    var deals = (typeof state !== "undefined" && state && Array.isArray(state.deals)) ? state.deals : [];
+
+    if (!cart.length) {
+      try {
+        var key = (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS && STORAGE_KEYS.CART) ? STORAGE_KEYS.CART : "hd_cart_v1";
+        var raw = localStorage.getItem(key);
+        var parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) cart = parsed;
+      } catch (_) {}
+    }
+
+    var byId = Object.create(null);
+    deals.forEach(function (d) {
+      if (d && d.id != null) byId[String(d.id)] = d;
+    });
+
+    function toNum(v) {
+      if (typeof v === "number") return isFinite(v) ? v : 0;
+      if (v == null || v === "") return 0;
+      var n = parseFloat(String(v).replace(",", ".").replace(/[^0-9.\-]/g, ""));
+      return isFinite(n) ? n : 0;
+    }
+
+    function cleanText(t) {
+      if (t == null) return "";
+      var str = String(t);
+      if (typeof window.hdCleanText === "function") {
+        try { str = window.hdCleanText(str); } catch (_) {}
+      }
+      return str.replace(/\s+/g, " ").trim();
+    }
+
     cart.forEach(function (c) {
       if (!c) return;
-      var d = (c.id != null && byId[String(c.id)]) ? byId[String(c.id)] : c;
-      var title = (d && (d.title || d.name)) ? String(d.title || d.name) : "";
-      if (!title) return;
-      if (typeof window.hdCleanText === "function") title = window.hdCleanText(title);
-      var priceNum = Number(String(d.price != null ? d.price : "").replace(",", ".").replace(/[^0-9.]/g, ""));
-      items.push({
-        title: title,
-        chain: d.chain ? String(d.chain) : "",
-        price: isFinite(priceNum) && priceNum > 0 ? priceNum : 0,
-        checked: !!c.checked
+      var d = (c.id != null && byId[String(c.id)]) ? byId[String(c.id)] : (c.title ? c : null);
+      if (!d) return;
+
+      var qty = Math.max(1, Math.floor(Number(c.qty) || 1));
+      var unitPrice = toNum(d.price);
+      var rawReg = toNum(d.regular_price);
+      var reg = rawReg > unitPrice ? rawReg : unitPrice;
+
+      var maxLimit = 0;
+      if (typeof hdParseMaxLimit === "function") {
+        try { maxLimit = Number(hdParseMaxLimit(d)) || 0; } catch (_) { maxLimit = 0; }
+      }
+      if (maxLimit < 0) maxLimit = 0;
+
+      var promoQty = maxLimit > 0 ? Math.min(qty, maxLimit) : qty;
+      var extraQty = maxLimit > 0 ? Math.max(0, qty - maxLimit) : 0;
+      var linePrice = promoQty * unitPrice + extraQty * reg;
+      var lineSavings = promoQty * Math.max(0, reg - unitPrice);
+
+      var condRaw = cleanText(d.condition_text || "");
+      var limitText = maxLimit > 0 ? ("Max " + maxLimit + " kpl") : "";
+      var metaParts = [];
+      if (condRaw && condRaw.toLowerCase() !== "kaikille") metaParts.push(condRaw);
+      if (limitText && !/max\s*\d+/i.test(condRaw)) metaParts.push(limitText);
+
+      result.push({
+        id: d.id,
+        title: cleanText(d.title || "Tuote"),
+        chain: cleanText(d.chain || "Muut"),
+        checked: !!c.checked,
+        qty: qty,
+        unitPrice: unitPrice,
+        regularPrice: reg,
+        price: linePrice,
+        linePrice: linePrice,
+        lineSavings: lineSavings,
+        maxLimit: maxLimit,
+        promoQty: promoQty,
+        extraQty: extraQty,
+        conditionText: condRaw,
+        metaText: metaParts.join(" · ")
       });
     });
-    return items;
+
+    return result;
   }
 
   function wrapText(ctx, text, maxWidth, maxLines) {
@@ -6308,13 +6365,181 @@ body:not(.dark) {
   }
 
   function renderShoppingListCanvas(items) {
-    var scale = 2, W = 540, pad = 28, rowH = 66, headerH = 96, footerH = 74;
-    var H = headerH + Math.max(1, items.length) * rowH + footerH + pad;
+    var W = 540, pad = 28, left = pad + 10, right = W - pad - 10;
+    var circleX = left + 10, baseTextX = left + 30;
+    var priceColW = 112;
+    var font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+    function fmtEuro(n) {
+      return Number(n || 0).toFixed(2).replace(".", ",") + " €";
+    }
+    function fmtShort(n) {
+      return Number(n || 0).toFixed(2).replace(".", ",");
+    }
+    function countLabel(nItems, nUnits) {
+      if (nUnits !== nItems) {
+        return nItems + (nItems === 1 ? " tuote · " : " tuotetta · ") + nUnits + " kpl";
+      }
+      return nUnits + (nUnits === 1 ? " tuote" : " tuotetta");
+    }
+    function chainColor(chain) {
+      var c = String(chain || "").toLowerCase();
+      if (c.indexOf("prisma") !== -1 || c.indexOf("sale") !== -1 || c.indexOf("alepa") !== -1) return "#00A651";
+      if (c.indexOf("s-market") !== -1) return "#009A44";
+      if (c.indexOf("citymarket") !== -1 || c.indexOf("supermarket") !== -1 || c.indexOf("k-market") !== -1) return "#FF6B00";
+      if (c.indexOf("lidl") !== -1) return "#0050AA";
+      if (c.indexOf("sokos") !== -1) return "#008080";
+      if (c.indexOf("tokmanni") !== -1) return "#E30613";
+      return "#8E8E93";
+    }
+    function localWrap(ctx, text, maxWidth, maxLines) {
+      var clean = String(text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return [];
+      var words = clean.split(" ");
+      var lines = [];
+      var cur = "";
+      function hardTrim(str) {
+        var s = str;
+        while (ctx.measureText(s + "…").width > maxWidth && s.length > 2) s = s.slice(0, -1);
+        return s.length < str.length ? (s + "…") : s;
+      }
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i];
+        var test = cur ? (cur + " " + w) : w;
+        if (ctx.measureText(test).width > maxWidth) {
+          if (cur) {
+            lines.push(cur);
+            if (lines.length === maxLines - 1) {
+              lines.push(hardTrim(words.slice(i).join(" ")));
+              return lines;
+            }
+            cur = w;
+          } else {
+            if (lines.length === maxLines - 1) {
+              lines.push(hardTrim(words.slice(i).join(" ")));
+              return lines;
+            }
+            var chunk = w;
+            while (ctx.measureText(chunk).width > maxWidth && chunk.length > 2) chunk = chunk.slice(0, -1);
+            lines.push(chunk + "…");
+            cur = "";
+          }
+        } else {
+          cur = test;
+        }
+      }
+      if (cur && lines.length < maxLines) lines.push(cur);
+      return lines;
+    }
+
+    // 1. Ryhmittele kauppaketjuittain säilyttäen järjestyksen
+    var groupMap = Object.create(null);
+    var groups = [];
+    var total = 0, totalSavings = 0, totalUnits = 0;
+
+    items.forEach(function (it) {
+      var qty = Math.max(1, Number(it.qty) || 1);
+      var linePrice = (it.linePrice != null) ? Number(it.linePrice) : (Number(it.price) || 0) * qty;
+      var lineSavings = Number(it.lineSavings) || 0;
+      total += linePrice;
+      totalSavings += lineSavings;
+      totalUnits += qty;
+
+      var ch = it.chain || "Muut";
+      if (!groupMap[ch]) {
+        groupMap[ch] = { chain: ch, items: [], subTotal: 0, subUnits: 0, rows: [] };
+        groups.push(groupMap[ch]);
+      }
+      groupMap[ch].items.push(it);
+      groupMap[ch].subTotal += linePrice;
+      groupMap[ch].subUnits += qty;
+    });
+
+    // 2. Mittausvaihe (dynaaminen korkeus ilman tekstin leikkautumista)
+    var mCanvas = document.createElement("canvas");
+    mCanvas.width = 4; mCanvas.height = 4;
+    var mCtx = mCanvas.getContext("2d");
+
+    var bodyH = 0;
+    groups.forEach(function (g) {
+      g.rows = g.items.map(function (it) {
+        var qty = Math.max(1, Number(it.qty) || 1);
+        var linePrice = (it.linePrice != null) ? Number(it.linePrice) : (Number(it.price) || 0) * qty;
+        var pillW = 0, pillTxt = "";
+        var titleX = baseTextX;
+        if (qty > 1) {
+          pillTxt = qty + "×";
+          mCtx.font = "700 12px " + font;
+          pillW = Math.max(28, Math.ceil(mCtx.measureText(pillTxt).width) + 12);
+          titleX = baseTextX + pillW + 7;
+        }
+        var maxTitleW = Math.max(150, right - priceColW - titleX);
+        mCtx.font = "600 14.5px " + font;
+        var titleLines = localWrap(mCtx, it.title, maxTitleW, 3);
+
+        var maxMetaW = Math.max(150, right - priceColW - baseTextX);
+        mCtx.font = "500 11.5px " + font;
+        var metaLines = it.metaText ? localWrap(mCtx, it.metaText, maxMetaW, 2) : [];
+
+        var warnText = "";
+        if ((it.extraQty || 0) > 0) {
+          warnText = it.promoQty + " kpl tarj. + " + it.extraQty + " kpl norm. hinnalla (" + fmtEuro(it.regularPrice) + ")";
+        }
+        mCtx.font = "600 11px " + font;
+        var warnLines = warnText ? localWrap(mCtx, warnText, maxMetaW, 2) : [];
+
+        var rightSub = "";
+        var rightSubStrike = false;
+        if ((it.extraQty || 0) > 0) {
+          rightSub = it.promoQty + "×" + fmtShort(it.unitPrice) + " + " + it.extraQty + "×" + fmtShort(it.regularPrice);
+        } else if (qty > 1 && (it.unitPrice || 0) > 0) {
+          rightSub = qty + " × " + fmtEuro(it.unitPrice);
+        } else if (qty === 1 && (it.regularPrice || 0) > (it.unitPrice || 0) && (it.unitPrice || 0) > 0) {
+          rightSub = fmtEuro(it.regularPrice);
+          rightSubStrike = true;
+        }
+
+        var leftH = 12 + Math.max(1, titleLines.length) * 18;
+        if (metaLines.length) leftH += 3 + metaLines.length * 15;
+        if (warnLines.length) leftH += 3 + warnLines.length * 14;
+        leftH += 12;
+
+        var rightH = rightSub ? 54 : 44;
+        var h = Math.max(leftH, rightH);
+
+        return {
+          it: it,
+          qty: qty,
+          linePrice: linePrice,
+          pillTxt: pillTxt,
+          pillW: pillW,
+          titleX: titleX,
+          titleLines: titleLines,
+          metaLines: metaLines,
+          warnLines: warnLines,
+          rightSub: rightSub,
+          rightSubStrike: rightSubStrike,
+          h: h
+        };
+      });
+      var rowsSum = g.rows.reduce(function (s, r) { return s + r.h; }, 0);
+      bodyH += 36 + rowsSum + 12;
+    });
+
+    var headerH = 98;
+    var fy = headerH + 10 + bodyH + 2;
+    var footerH = totalSavings > 0 ? 74 : 50;
+    var H = fy + footerH + 22;
+
+    // Rajoita maksimikorkeus iOS-selainten canvas-muistirajan sisään
+    var scale = (H * 2 > 3900) ? Math.max(1, 3900 / H) : 2;
     var canvas = document.createElement("canvas");
-    canvas.width = W * scale; canvas.height = H * scale;
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
     var ctx = canvas.getContext("2d");
     ctx.scale(scale, scale);
 
+    // 3. Tausta ja pääkortti
     ctx.fillStyle = "#F5F5F7";
     ctx.fillRect(0, 0, W, H);
 
@@ -6322,66 +6547,152 @@ body:not(.dark) {
     ctx.fillStyle = "#FFFFFF"; ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.07)"; ctx.lineWidth = 1; ctx.stroke();
 
-    var font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    // Otsikkoalue
     ctx.fillStyle = "#99701B"; ctx.font = "800 22px " + font;
-    ctx.fillText("Hyvät Diilit", pad + 10, 58);
+    ctx.fillText("Hyvät Diilit", left, 58);
     ctx.fillStyle = "#1D1D1F"; ctx.font = "700 16px " + font;
-    ctx.fillText("Ostoslista", pad + 10, 82);
+    ctx.fillText("Ostoslista", left, 82);
 
     var today = new Intl.DateTimeFormat("fi-FI").format(new Date());
     ctx.fillStyle = "#8E8E93"; ctx.font = "500 13px " + font; ctx.textAlign = "right";
-    ctx.fillText(today, W - pad - 10, 58);
-    ctx.fillText(items.length + " tuotetta", W - pad - 10, 82);
+    ctx.fillText(today, right, 58);
+    ctx.fillText(countLabel(items.length, totalUnits), right, 82);
     ctx.textAlign = "left";
 
-    ctx.strokeStyle = "rgba(0,0,0,0.07)";
-    ctx.beginPath(); ctx.moveTo(pad + 10, headerH + 2); ctx.lineTo(W - pad - 10, headerH + 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.07)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, headerH); ctx.lineTo(right, headerH); ctx.stroke();
 
-    var total = 0;
-    items.forEach(function (it, idx) {
-      var y = headerH + 10 + idx * rowH;
-      total += it.price;
+    // 4. Piirrä kauppaketjut ja tuoterivit
+    var curY = headerH + 10;
+    groups.forEach(function (g) {
+      roundRect(ctx, left - 8, curY, (right - left) + 16, 34, 10);
+      ctx.fillStyle = "#F5F5F7"; ctx.fill();
 
-      ctx.beginPath(); ctx.arc(pad + 20, y + 26, 9, 0, Math.PI * 2);
-      if (it.checked) {
-        ctx.fillStyle = "#34C759"; ctx.fill();
-        ctx.fillStyle = "#FFFFFF"; ctx.font = "700 11px " + font; ctx.textAlign = "center";
-        ctx.fillText("✓", pad + 20, y + 30); ctx.textAlign = "left";
-      } else {
-        ctx.strokeStyle = "#C7C7CC"; ctx.lineWidth = 1.8; ctx.stroke();
-      }
+      ctx.beginPath(); ctx.arc(left + 8, curY + 17, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = chainColor(g.chain); ctx.fill();
 
-      ctx.fillStyle = it.checked ? "#8E8E93" : "#1D1D1F";
-      ctx.font = "600 14.5px " + font;
-      var lines = wrapText(ctx, it.title, W - pad * 2 - 140, 2);
-      lines.forEach(function (ln, li) { ctx.fillText(ln, pad + 40, y + 22 + li * 17); });
+      ctx.fillStyle = "#1D1D1F"; ctx.font = "700 13px " + font;
+      ctx.fillText(g.chain, left + 20, curY + 21.5);
+      var chW = ctx.measureText(g.chain).width;
 
-      if (it.chain) {
-        ctx.fillStyle = "#6E6E73"; ctx.font = "500 12px " + font;
-        ctx.fillText(it.chain, pad + 40, y + (lines.length > 1 ? 56 : 42));
-      }
+      ctx.fillStyle = "#6E6E73"; ctx.font = "500 11.5px " + font;
+      ctx.fillText(countLabel(g.items.length, g.subUnits), left + 28 + chW, curY + 21.5);
 
-      if (it.price > 0) {
-        ctx.fillStyle = "#1D1D1F"; ctx.font = "700 15px " + font; ctx.textAlign = "right";
-        ctx.fillText(it.price.toFixed(2).replace(".", ",") + " €", W - pad - 10, y + 26);
+      if (g.subTotal > 0) {
+        ctx.fillStyle = "#1D1D1F"; ctx.font = "700 13px " + font; ctx.textAlign = "right";
+        ctx.fillText(fmtEuro(g.subTotal), right - 2, curY + 21.5);
         ctx.textAlign = "left";
       }
 
-      if (idx < items.length - 1) {
-        ctx.strokeStyle = "rgba(0,0,0,0.05)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(pad + 40, y + rowH - 2); ctx.lineTo(W - pad - 10, y + rowH - 2); ctx.stroke();
-      }
+      curY += 36;
+
+      g.rows.forEach(function (row, idx) {
+        var it = row.it;
+        var y = curY;
+
+        // Valintapallo
+        ctx.beginPath(); ctx.arc(circleX, y + 20, 9, 0, Math.PI * 2);
+        if (it.checked) {
+          ctx.fillStyle = "#34C759"; ctx.fill();
+          ctx.fillStyle = "#FFFFFF"; ctx.font = "700 11px " + font; ctx.textAlign = "center";
+          ctx.fillText("✓", circleX, y + 24); ctx.textAlign = "left";
+        } else {
+          ctx.strokeStyle = "#C7C7CC"; ctx.lineWidth = 1.8; ctx.stroke();
+        }
+
+        // Määräpilleri (esim. 2×)
+        if (row.pillW > 0) {
+          roundRect(ctx, baseTextX, y + 9, row.pillW, 20, 6);
+          ctx.fillStyle = it.checked ? "rgba(142,142,147,0.16)" : "rgba(0,122,255,0.12)";
+          ctx.fill();
+          ctx.fillStyle = it.checked ? "#8E8E93" : "#0066CC";
+          ctx.font = "700 12px " + font;
+          ctx.textAlign = "center";
+          ctx.fillText(row.pillTxt, baseTextX + row.pillW / 2, y + 23.5);
+          ctx.textAlign = "left";
+        }
+
+        // Tuotenimi
+        ctx.fillStyle = it.checked ? "#8E8E93" : "#1D1D1F";
+        ctx.font = "600 14.5px " + font;
+        row.titleLines.forEach(function (ln, li) {
+          var ly = y + 25 + li * 18;
+          ctx.fillText(ln, row.titleX, ly);
+          if (it.checked) {
+            var tw = ctx.measureText(ln).width;
+            ctx.save();
+            ctx.strokeStyle = "#AEAEB2"; ctx.lineWidth = 1.25;
+            ctx.beginPath(); ctx.moveTo(row.titleX, ly - 4.5); ctx.lineTo(row.titleX + tw, ly - 4.5); ctx.stroke();
+            ctx.restore();
+          }
+        });
+
+        // Ehtoteksti, rajoitus & ylityshuomio
+        var metaY = y + 12 + Math.max(1, row.titleLines.length) * 18;
+        if (row.metaLines.length) {
+          metaY += 3;
+          ctx.fillStyle = "#6E6E73"; ctx.font = "500 11.5px " + font;
+          row.metaLines.forEach(function (ln, li) {
+            ctx.fillText(ln, baseTextX, metaY + 11 + li * 15);
+          });
+          metaY += row.metaLines.length * 15;
+        }
+        if (row.warnLines.length) {
+          metaY += 3;
+          ctx.fillStyle = "#B25E09"; ctx.font = "600 11px " + font;
+          row.warnLines.forEach(function (ln, li) {
+            ctx.fillText(ln, baseTextX, metaY + 10 + li * 14);
+          });
+        }
+
+        // Rivihinta + määräerittely oikealle
+        if (row.linePrice > 0) {
+          ctx.fillStyle = it.checked ? "#8E8E93" : "#1D1D1F";
+          ctx.font = "700 15px " + font; ctx.textAlign = "right";
+          ctx.fillText(fmtEuro(row.linePrice), right, y + 25);
+          if (row.rightSub) {
+            ctx.fillStyle = "#8E8E93";
+            ctx.font = "500 11.5px " + font;
+            ctx.fillText(row.rightSub, right, y + 42);
+            if (row.rightSubStrike) {
+              var sw = ctx.measureText(row.rightSub).width;
+              ctx.save();
+              ctx.strokeStyle = "#8E8E93"; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(right - sw, y + 38); ctx.lineTo(right, y + 38); ctx.stroke();
+              ctx.restore();
+            }
+          }
+          ctx.textAlign = "left";
+        }
+
+        curY += row.h;
+        if (idx < g.rows.length - 1) {
+          ctx.strokeStyle = "rgba(0,0,0,0.05)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(baseTextX, curY); ctx.lineTo(right, curY); ctx.stroke();
+        }
+      });
+
+      curY += 12;
     });
 
-    var fy = H - footerH - 4;
+    // 5. Alapalkki: yhteensä + säästö
     ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad + 10, fy); ctx.lineTo(W - pad - 10, fy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(left, fy); ctx.lineTo(right, fy); ctx.stroke();
 
     ctx.fillStyle = "#6E6E73"; ctx.font = "600 14px " + font;
-    ctx.fillText("Arvioitu yhteensä", pad + 10, fy + 32);
+    ctx.fillText("Arvioitu yhteensä", left, fy + 30);
     ctx.fillStyle = "#1D1D1F"; ctx.font = "800 19px " + font; ctx.textAlign = "right";
-    ctx.fillText(total > 0 ? (total.toFixed(2).replace(".", ",") + " €") : "–", W - pad - 10, fy + 33);
+    ctx.fillText(total > 0 ? fmtEuro(total) : "–", right, fy + 31);
     ctx.textAlign = "left";
+
+    if (totalSavings > 0) {
+      ctx.fillStyle = "#6E6E73"; ctx.font = "500 13px " + font;
+      ctx.fillText("Arvioitu säästö", left, fy + 54);
+      ctx.fillStyle = "#1D7F37"; ctx.font = "700 14.5px " + font; ctx.textAlign = "right";
+      ctx.fillText("−" + fmtEuro(totalSavings), right, fy + 54);
+      ctx.textAlign = "left";
+    }
+
     return canvas;
   }
 
@@ -6400,7 +6711,7 @@ body:not(.dark) {
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           title: "Ostoslista – Hyvät Diilit",
-          text: "Ostoslista (" + items.length + " tuotetta)",
+          text: (function () { var u = items.reduce(function (s, x) { return s + (x.qty || 1); }, 0); return u !== items.length ? "Ostoslista (" + items.length + (items.length === 1 ? " tuote, " : " tuotetta, ") + u + " kpl)" : "Ostoslista (" + u + (u === 1 ? " tuote)" : " tuotetta)"); })(),
           files: [file]
         });
       } else {
