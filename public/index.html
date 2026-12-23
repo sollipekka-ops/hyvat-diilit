@@ -2485,7 +2485,6 @@ body:not(.dark) {
     border-radius: 18px !important;
     z-index: 40 !important;
   }
-  #hdBottomNav { z-index: 50 !important; }
 </style>
 </head>
 <body class="bg-lightBg text-[#1C1C1E] dark:bg-darkBg dark:text-[#F5F5F7] transition-colors duration-200 min-h-screen pb-16">
@@ -7455,11 +7454,13 @@ body:not(.dark) {
     backdrop-filter: saturate(180%) blur(20px) !important;
     -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
     border-top: 1px solid var(--apple-line) !important;
-    z-index: 90 !important;
+    z-index: 9999 !important;
   }
   html.dark #hdBottomNav, .dark #hdBottomNav {
     background: rgba(28, 28, 30, 0.88) !important;
   }
+  html, body { overscroll-behavior-y: none !important; }
+  #cartModal, #cartModal .overflow-y-auto { overscroll-behavior-y: contain !important; }
 </style>
 <script id="hdApplePureV2Script">
 (function () {
