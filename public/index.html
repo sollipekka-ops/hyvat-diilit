@@ -3453,7 +3453,7 @@ body:not(.dark) {
             const uLon = state.userCoords.lon;
             const SALO_FALLBACK = {
               'k-citymarket': { lat: 60.3852, lon: 23.1285 },
-              'prisma': { lat: 60.3917, lon: 23.1056 },
+              'prisma': { lat: 60.3985, lon: 23.0760 },
               's-market': { lat: 60.3838, lon: 23.1322 },
               'lidl': { lat: 60.3878, lon: 23.1225 },
               'sokos': { lat: 60.3838, lon: 23.1322 }
@@ -5933,11 +5933,21 @@ body:not(.dark) {
     var lat = st && (st.lat != null ? st.lat : st.latitude);
     var lon = st && (st.lon != null ? st.lon : (st.lng != null ? st.lng : st.longitude));
     if (lat != null && lon != null && isFinite(Number(lat)) && isFinite(Number(lon))) {
+      var coords = Number(lat).toFixed(6) + "," + Number(lon).toFixed(6);
       return isIOS
-        ? ("https://maps.apple.com/?daddr=" + encodeURIComponent(lat + "," + lon) + "&dirflg=d")
-        : ("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(lat + "," + lon));
+        ? ("https://maps.apple.com/?daddr=" + encodeURIComponent(coords) + "&dirflg=d")
+        : ("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(coords));
     }
-    var q = [deal && deal.chain, st && st.name, (typeof state !== "undefined" && state && state.city && state.city !== "Automaattinen") ? state.city : "Salo"].filter(Boolean).join(" ");
+    var chain = String((deal && deal.chain) || "").trim();
+    var name = String((st && st.name) || "").trim();
+    var storePart = name;
+    if (!storePart) storePart = chain;
+    else if (chain && storePart.toLowerCase().indexOf(chain.toLowerCase()) === -1) storePart = chain + " " + storePart;
+    var city = String((st && st.city) || "").trim();
+    if (!city && typeof state !== "undefined" && state && state.city && state.city !== "Automaattinen") {
+      city = String(state.city).trim();
+    }
+    var q = [storePart, city].filter(Boolean).join(" ") || chain || "Ruokakauppa";
     return isIOS
       ? ("https://maps.apple.com/?daddr=" + encodeURIComponent(q) + "&dirflg=d")
       : ("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q));
@@ -5959,22 +5969,41 @@ body:not(.dark) {
   }
   function findDealForCard(card) {
     if (typeof state === "undefined" || !state || !Array.isArray(state.deals)) return null;
-    var idAttr = card.getAttribute("data-deal-id") || card.getAttribute("data-id");
-    if (idAttr) {
-      var byId = state.deals.find(function (d) { return d && String(d.id) === String(idAttr); });
-      if (byId) return byId;
+    function lookupById(rawId) {
+      if (!rawId) return null;
+      var decoded = rawId;
+      try { decoded = decodeURIComponent(rawId); } catch (_) {}
+      return state.deals.find(function (d) {
+        return d && (String(d.id) === String(rawId) || String(d.id) === String(decoded));
+      }) || null;
     }
-    var btn = card.querySelector("[data-deal-id], [data-id]");
+    var directId = card.getAttribute("data-deal-id") || card.getAttribute("data-id") || card.getAttribute("data-cart-deal-id");
+    var hit = lookupById(directId);
+    if (hit) return hit;
+
+    var btn = card.querySelector("[data-deal-id], [data-id], [data-cart-deal-id]");
     if (btn) {
-      var bid = btn.getAttribute("data-deal-id") || btn.getAttribute("data-id");
-      var byBtn = state.deals.find(function (d) { return d && String(d.id) === String(bid); });
-      if (byBtn) return byBtn;
+      hit = lookupById(btn.getAttribute("data-deal-id") || btn.getAttribute("data-id") || btn.getAttribute("data-cart-deal-id"));
+      if (hit) return hit;
     }
+
     var txt = (card.textContent || "").toLowerCase();
-    return state.deals.find(function (d) {
+    var knownChains = ["k-citymarket", "k-supermarket", "k-market", "s-market", "prisma", "lidl", "sokos", "tokmanni", "sale", "alepa"];
+    var cardChain = knownChains.find(function (c) { return txt.indexOf(c) !== -1; }) || "";
+
+    var best = null;
+    var bestLen = 0;
+    state.deals.forEach(function (d) {
       var t = d && String(d.title || "").trim().toLowerCase();
-      return t && t.length > 3 && txt.indexOf(t) !== -1;
-    }) || null;
+      if (!t || t.length <= 3 || txt.indexOf(t) === -1) return;
+      var dChain = String(d.chain || "").toLowerCase();
+      if (cardChain && dChain && dChain.indexOf(cardChain) === -1 && cardChain.indexOf(dChain) === -1) return;
+      if (t.length > bestLen) {
+        best = d;
+        bestLen = t.length;
+      }
+    });
+    return best;
   }
   function syncRestoreBar() {
     var hidden = getHiddenIds();

@@ -125,7 +125,7 @@ async function handleGetDeals(request, url, env) {
       const dist = haversineKm(lat, lon, sLa, sLo), key = String(st.chain || "").toLowerCase();
       if (best[key] === undefined || dist < best[key]) {
         best[key] = dist;
-        nearest[st.chain] = nearest[key] = { name: st.name, city: st.city, distance_km: Math.round(dist * 10) / 10, within_radius: dist <= radiusKm, distance_type: "linnuntie" };
+        nearest[st.chain] = nearest[key] = { name: st.name, city: st.city, lat: sLa, lon: sLo, distance_km: Math.round(dist * 10) / 10, within_radius: dist <= radiusKm, distance_type: "linnuntie" };
       }
     }
   }
