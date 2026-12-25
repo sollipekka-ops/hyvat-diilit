@@ -2516,6 +2516,7 @@ body:not(.dark) {
                 <option value="Turku" class="bg-white dark:bg-darkCard">Turku</option>
                 <option value="Salo" class="bg-white dark:bg-darkCard">Salo</option>
                 <option value="Oulu" class="bg-white dark:bg-darkCard">Oulu</option>
+                <option value="Raahe" class="bg-white dark:bg-darkCard">Raahe</option>
               </select>
               <span id="gpsBadge" class="hidden text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-dealGreen/15 text-[#1D7F37] dark:text-[#30D158] leading-none">GPS</span>
             </div>
@@ -3424,15 +3425,19 @@ body:not(.dark) {
         try {
           const params = new URLSearchParams({
             mode: 'taysi',
-            lat: origin.lat.toFixed(5),
-            lon: origin.lon.toFixed(5),
             radius: '15',
           });
-          if (state.city !== 'Automaattinen') {
+          const hasUserGps = !!(state.userCoords && typeof state.userCoords.lat === 'number' && typeof state.userCoords.lon === 'number' && Number.isFinite(state.userCoords.lat) && Number.isFinite(state.userCoords.lon));
+          if (hasUserGps) {
+            params.set('lat', state.userCoords.lat.toFixed(5));
+            params.set('lon', state.userCoords.lon.toFixed(5));
+          } else if (state.city && state.city !== 'Automaattinen') {
             params.set('city', state.city);
           }
-
-          params.delete('city'); params.delete('lat'); params.delete('lon');
+          try {
+            const hdCid = localStorage.getItem('hd_anon_cid_v1');
+            if (hdCid && hdCid.length >= 8) params.set('cid', hdCid);
+          } catch (_) {}
           const qs = params.toString();
           const res = await fetch(`${state.apiBaseUrl}/api/deals${qs ? '?' + qs : ''}`, {
             headers: { Accept: 'application/json' },
@@ -3482,6 +3487,9 @@ body:not(.dark) {
           state.isLive = true;
           state.dataSource = 'live';
           state.lastUpdated = data.meta?.last_updated || null;
+          if (data.meta?.location_source === 'gps' && data.meta?.city && !/^(gps-sijainti|suomi|tuntematon)$/i.test(data.meta.city)) {
+            try { localStorage.setItem('hd_last_gps_city', JSON.stringify({ city: data.meta.city, ts: Date.now() })); } catch (_) {}
+          }
           try {
             localStorage.setItem(DEALS_CACHE_KEY, JSON.stringify({ ts: Date.now(), lastUpdated: state.lastUpdated, deals: data.deals }));
           } catch (_) {}
@@ -4208,6 +4216,10 @@ body:not(.dark) {
       citySelect.addEventListener('change', (e) => {
         state.city = e.target.value;
         state.userCoords = null;
+        try {
+          localStorage.removeItem('hd_last_gps');
+          localStorage.removeItem('hd_last_gps_city');
+        } catch (_) {}
         document.getElementById('gpsBadge').classList.add('hidden');
         localStorage.setItem(STORAGE_KEYS.CITY, state.city);
         loadDeals();
@@ -4216,15 +4228,20 @@ body:not(.dark) {
       // GPS-paikannus
       // Automaattinen tarkka GPS-paikannus heti käynnistyksessä (päivittää state.userCoords + etäisyydet)
       (function initAccurateUserGps() {
-        try {
-          const cached = JSON.parse(localStorage.getItem('hd_last_gps') || 'null');
-          if (cached && typeof cached.lat === 'number' && typeof cached.lon === 'number' && (Date.now() - (cached.ts || 0)) < 900000) {
-            state.userCoords = { lat: cached.lat, lon: cached.lon };
-          }
-        } catch (_) {}
+        if (state.city === 'Automaattinen') {
+          try {
+            const cached = JSON.parse(localStorage.getItem('hd_last_gps') || 'null');
+            if (cached && typeof cached.lat === 'number' && typeof cached.lon === 'number' && (Date.now() - (cached.ts || 0)) < 21600000) {
+              state.userCoords = { lat: cached.lat, lon: cached.lon };
+              const badge = document.getElementById('gpsBadge');
+              if (badge) badge.classList.remove('hidden');
+            }
+          } catch (_) {}
+        }
         if (!navigator.geolocation) return;
         const refreshGps = () => navigator.geolocation.getCurrentPosition(
           (pos) => {
+            if (state.city !== 'Automaattinen') return;
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
             state.userCoords = { lat, lon };
@@ -4238,7 +4255,7 @@ body:not(.dark) {
         );
         // Ei avata lupakyselyä ilman käyttäjän toimintoa: päivitä automaattisesti vain jos lupa on jo annettu.
         // Muuten sijainti haetaan GPS-napista.
-        if (navigator.permissions && navigator.permissions.query) {
+        if (state.city === 'Automaattinen' && navigator.permissions && navigator.permissions.query) {
           navigator.permissions.query({ name: 'geolocation' })
             .then((p) => { if (p.state === 'granted') refreshGps(); })
             .catch(() => {});
@@ -4253,12 +4270,21 @@ body:not(.dark) {
         showToast('Paikannetaan...');
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            state.userCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            state.userCoords = { lat, lon };
+            state.city = 'Automaattinen';
+            citySelect.value = 'Automaattinen';
+            try {
+              localStorage.setItem(STORAGE_KEYS.CITY, 'Automaattinen');
+              localStorage.setItem('hd_last_gps', JSON.stringify({ lat, lon, ts: Date.now() }));
+              localStorage.removeItem('hd_last_gps_city');
+            } catch (_) {}
             document.getElementById('gpsBadge').classList.remove('hidden');
             showToast('GPS-sijainti päivitetty');
             loadDeals();
           },
-          () => showToast('GPS-lupa evätty – käytetän valittua kaupunkia'),
+          () => showToast('GPS-lupa evätty – käytetään valittua kaupunkia'),
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
       });

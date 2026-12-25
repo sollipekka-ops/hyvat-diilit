@@ -23,7 +23,27 @@
   function getCity() {
     var el = document.getElementById("citySelect");
     var v = el ? String(el.value || "").trim() : "";
-    return (!v || /^automaattinen$/i.test(v)) ? "" : v;
+    if (v && !/^automaattinen$/i.test(v)) return v;
+    try {
+      var saved = JSON.parse(localStorage.getItem("hd_last_gps_city") || "null");
+      if (saved && saved.city && (Date.now() - (saved.ts || 0)) < 21600000) return String(saved.city).trim();
+    } catch (e) {}
+    return "";
+  }
+  function getGpsCoords() {
+    var el = document.getElementById("citySelect");
+    var v = el ? String(el.value || "").trim() : "";
+    if (v && !/^automaattinen$/i.test(v)) return null;
+    try {
+      if (typeof state !== "undefined" && state && state.userCoords && typeof state.userCoords.lat === "number" && typeof state.userCoords.lon === "number") {
+        return { lat: state.userCoords.lat, lon: state.userCoords.lon };
+      }
+      var cached = JSON.parse(localStorage.getItem("hd_last_gps") || "null");
+      if (cached && typeof cached.lat === "number" && typeof cached.lon === "number" && (Date.now() - (cached.ts || 0)) < 21600000) {
+        return { lat: cached.lat, lon: cached.lon };
+      }
+    } catch (e) {}
+    return null;
   }
   function getMode() {
     var t = document.getElementById("viewTaysi");
@@ -31,7 +51,13 @@
     return "simppeli";
   }
   function send(type, extra, beacon) {
-    var payload = Object.assign({ cid: cid, type: type, city: getCity(), mode: getMode(), env: getEnv() }, extra || {});
+    var coords = getGpsCoords();
+    var base = { cid: cid, type: type, city: getCity(), mode: getMode(), env: getEnv() };
+    if (coords) {
+      base.lat = Number(coords.lat.toFixed(5));
+      base.lon = Number(coords.lon.toFixed(5));
+    }
+    var payload = Object.assign(base, extra || {});
     var url = apiBase() + "/api/pulse";
     var body = JSON.stringify(payload);
     if (beacon && navigator.sendBeacon) {

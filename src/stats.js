@@ -1,4 +1,4 @@
-const BOT_RE = /bot|spider|crawl|slurp|curl|wget|python|node|undici|lighthouse|pingdom|uptime|monitor|headless/i;
+const BOT_RE = /bot|spider|crawl|slurp|curl|wget|python|node|undici|lighthouse|pingdom|uptime|monitor|headless|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|bingpreview|applebot|semrush|ahrefs|bytespider|gptbot|claudebot|go-http-client|axios|scrapy|playwright|puppeteer/i;
 const VALID_EVENTS = new Set([
   "open", "mode_switch", "city_change", "list_check", "scan_list",
   "cart_add", "report", "push_subscribe", "push_unsubscribe", "session_end"
@@ -105,11 +105,121 @@ function parseDevice(ua = "") {
   return "Muu";
 }
 
-function cleanCity(raw, cfCity) {
-  let c = String(raw || "").trim();
-  if (!c || /^automaattinen$/i.test(c)) c = String(cfCity || "").trim();
-  if (!c) return "Tuntematon";
-  return c.replace(/[\r\n\t<>]/g, "").slice(0, 40);
+const STATS_FI_CITIES = [
+  ["Helsinki", 60.1699, 24.9384], ["Espoo", 60.2055, 24.6559], ["Vantaa", 60.2934, 25.0378],
+  ["Tampere", 61.4978, 23.7610], ["Turku", 60.4518, 22.2666], ["Oulu", 65.0121, 25.4651],
+  ["Jyväskylä", 62.2426, 25.7473], ["Kuopio", 62.8924, 27.6770], ["Lahti", 60.9827, 25.6612],
+  ["Pori", 61.4851, 21.7974], ["Kouvola", 60.8679, 26.7042], ["Joensuu", 62.6010, 29.7636],
+  ["Lappeenranta", 61.0587, 28.1887], ["Hämeenlinna", 60.9960, 24.4643], ["Vaasa", 63.0951, 21.6165],
+  ["Seinäjoki", 62.7903, 22.8403], ["Rovaniemi", 66.5039, 25.7294], ["Mikkeli", 61.6887, 27.2721],
+  ["Porvoo", 60.3932, 25.6651], ["Salo", 60.3831, 23.1338], ["Kotka", 60.4664, 26.9458],
+  ["Kokkola", 63.8385, 23.1307], ["Hyvinkää", 60.6310, 24.8617], ["Lohja", 60.2486, 24.0653],
+  ["Järvenpää", 60.4737, 25.0899], ["Rauma", 61.1272, 21.5113], ["Kajaani", 64.2222, 27.7278],
+  ["Savonlinna", 61.8688, 28.8800], ["Tornio", 65.8481, 24.1466], ["Kemi", 65.7364, 24.5637],
+  ["Imatra", 61.1719, 28.7717], ["Riihimäki", 60.7377, 24.7773], ["Kerava", 60.4034, 25.1050],
+  ["Iisalmi", 63.5592, 27.1907], ["Ylivieska", 64.0725, 24.5333], ["Raahe", 64.6846, 24.4793],
+  ["Maarianhamina", 60.0973, 19.9348], ["Sodankylä", 67.4150, 26.5880], ["Inari", 68.9060, 27.0275],
+  ["Ivalo", 68.6599, 27.5389], ["Kittilä", 67.6547, 24.9114], ["Kuusamo", 65.9667, 29.1833],
+  ["Utsjoki", 69.9089, 27.0281]
+];
+let _statsStoresCache = { at: 0, rows: [] };
+
+function statsHaversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function parseValidCoords(latRaw, lonRaw) {
+  if (latRaw === null || latRaw === undefined || latRaw === "" || lonRaw === null || lonRaw === undefined || lonRaw === "") return null;
+  const lat = Number(latRaw), lon = Number(lonRaw);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return null;
+  return { lat, lon };
+}
+
+function sanitizeCityName(raw) {
+  return String(raw || "").replace(/[\r\n\t<>]/g, "").trim().slice(0, 40);
+}
+
+function isConfirmedCityValue(c) {
+  const s = sanitizeCityName(c);
+  if (!s) return false;
+  if (/^(automaattinen|suomi|tuntematon|ulkomaat|gps-sijainti)$/i.test(s)) return false;
+  if (/\(IP\)$/i.test(s)) return false;
+  return true;
+}
+
+export async function resolveCityByCoords(db, lat, lon, storesOpt = null) {
+  const coords = parseValidCoords(lat, lon);
+  if (!coords) return "";
+  let stores = Array.isArray(storesOpt) ? storesOpt : null;
+  if (!stores && db) {
+    if (_statsStoresCache.rows.length && Date.now() - _statsStoresCache.at < 300000) {
+      stores = _statsStoresCache.rows;
+    } else {
+      try {
+        const { results } = await db.prepare("SELECT city, lat, lon FROM stores WHERE city IS NOT NULL AND city != ''").all();
+        stores = Array.isArray(results) ? results : [];
+        if (stores.length) _statsStoresCache = { at: Date.now(), rows: stores };
+      } catch {
+        stores = [];
+      }
+    }
+  }
+  let bestCity = "", bestDist = Infinity;
+  if (Array.isArray(stores)) {
+    for (const st of stores) {
+      const c = sanitizeCityName(st?.city);
+      const sLa = Number(st?.lat), sLo = Number(st?.lon);
+      if (!c || !Number.isFinite(sLa) || !Number.isFinite(sLo)) continue;
+      const d = statsHaversineKm(coords.lat, coords.lon, sLa, sLo);
+      if (d < bestDist) { bestDist = d; bestCity = c; }
+    }
+  }
+  if (bestCity && bestDist <= 45) return bestCity;
+
+  bestCity = ""; bestDist = Infinity;
+  for (const [name, cLa, cLo] of STATS_FI_CITIES) {
+    const d = statsHaversineKm(coords.lat, coords.lon, cLa, cLo);
+    if (d < bestDist) { bestDist = d; bestCity = name; }
+  }
+  if (bestCity && bestDist <= 65) return bestCity;
+  return "";
+}
+
+async function resolveStatsCity(db, rawCity, latRaw, lonRaw, cf) {
+  const manual = sanitizeCityName(rawCity);
+  if (isConfirmedCityValue(manual)) {
+    return { city: manual, isConfirmed: true };
+  }
+  const coords = parseValidCoords(latRaw, lonRaw);
+  if (coords) {
+    const gpsCity = await resolveCityByCoords(db, coords.lat, coords.lon);
+    if (gpsCity) return { city: gpsCity, isConfirmed: true };
+    return { city: "GPS-sijainti", isConfirmed: false };
+  }
+  const country = String(cf?.country || "").toUpperCase();
+  if (country && country !== "FI") {
+    return { city: "Ulkomaat", isConfirmed: false };
+  }
+  const cfCity = sanitizeCityName(cf?.city);
+  if (cfCity) {
+    return { city: (cfCity + " (IP)").slice(0, 40), isConfirmed: false };
+  }
+  return { city: "Tuntematon", isConfirmed: false };
+}
+
+async function backfillRecentCity(db, canon, city, now) {
+  if (!isConfirmedCityValue(city)) return;
+  const cutoffIso = new Date(now.getTime() - 5 * 60000).toISOString();
+  await db.prepare(
+    "UPDATE stats_events SET city = ? WHERE canon_id = ? AND ts >= ? AND (city IS NULL OR city = '' OR city IN ('Tuntematon', 'Ulkomaat', 'GPS-sijainti') OR city LIKE '% (IP)')"
+  ).bind(city, canon, cutoffIso).run();
 }
 
 function cleanMode(raw) {
@@ -123,7 +233,7 @@ function cleanEnv(raw) {
   return String(raw || "").toLowerCase() === "pwa" ? "pwa" : "selain";
 }
 
-async function resolveCanonical(db, env, cid, ip, ua, envKind, nowIso, day, city, mode, device) {
+async function resolveCanonical(db, env, cid, ip, ua, envKind, nowIso, day, city, isConfirmedCity, mode, device) {
   const salt = env.STATS_SALT || "hyvat-diilit-anon-v1";
   const validCid = /^[a-zA-Z0-9_-]{8,80}$/.test(String(cid || ""));
   const cidHash = validCid ? "c:" + (await sha256Hex(`${salt}|c|${cid}`, 24)) : null;
@@ -151,9 +261,19 @@ async function resolveCanonical(db, env, cid, ip, ua, envKind, nowIso, day, city
   }
   await db.prepare("INSERT INTO stats_aliases (alias_hash, canon_id, env, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(alias_hash) DO UPDATE SET env = excluded.env, updated_at = excluded.updated_at").bind(fpHash, canon, envKind, nowIso).run();
 
-  await db.prepare("INSERT INTO stats_visitors (canon_id, first_seen_day, first_seen_at, last_seen_day, last_seen_at, last_city, last_mode, last_env, last_device, total_opens, total_duration_sec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0) ON CONFLICT(canon_id) DO UPDATE SET last_seen_day = excluded.last_seen_day, last_seen_at = excluded.last_seen_at, last_city = COALESCE(NULLIF(excluded.last_city, 'Tuntematon'), stats_visitors.last_city), last_mode = COALESCE(NULLIF(excluded.last_mode, ''), stats_visitors.last_mode), last_env = excluded.last_env, last_device = excluded.last_device").bind(canon, day, nowIso, day, nowIso, city, mode, envKind, device).run();
+  let effectiveCity = city;
+  if (!isConfirmedCity) {
+    const existing = await db.prepare("SELECT last_city FROM stats_visitors WHERE canon_id = ?").bind(canon).first();
+    if (existing?.last_city && isConfirmedCityValue(existing.last_city)) {
+      effectiveCity = existing.last_city;
+    }
+  }
 
-  return canon;
+  await db.prepare(
+    "INSERT INTO stats_visitors (canon_id, first_seen_day, first_seen_at, last_seen_day, last_seen_at, last_city, last_mode, last_env, last_device, total_opens, total_duration_sec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0) ON CONFLICT(canon_id) DO UPDATE SET last_seen_day = excluded.last_seen_day, last_seen_at = excluded.last_seen_at, last_city = CASE WHEN excluded.last_city IS NOT NULL AND excluded.last_city != '' AND excluded.last_city NOT IN ('Tuntematon', 'Ulkomaat', 'GPS-sijainti') AND excluded.last_city NOT LIKE '% (IP)' THEN excluded.last_city WHEN stats_visitors.last_city IS NOT NULL AND stats_visitors.last_city != '' AND stats_visitors.last_city NOT IN ('Tuntematon', 'Ulkomaat', 'GPS-sijainti') AND stats_visitors.last_city NOT LIKE '% (IP)' THEN stats_visitors.last_city ELSE COALESCE(NULLIF(excluded.last_city, 'Tuntematon'), stats_visitors.last_city) END, last_mode = COALESCE(NULLIF(excluded.last_mode, ''), stats_visitors.last_mode), last_env = excluded.last_env, last_device = excluded.last_device"
+  ).bind(canon, day, nowIso, day, nowIso, effectiveCity, mode, envKind, device).run();
+
+  return { canon, effectiveCity };
 }
 
 function allowRate(ip) {
@@ -187,7 +307,6 @@ export async function handlePulse(request, env) {
 
     const body = await readBodyJson(request);
     const eventType = VALID_EVENTS.has(body.type) ? body.type : "open";
-    const city = cleanCity(body.city, request.cf?.city);
     const mode = cleanMode(body.mode);
     const envKind = cleanEnv(body.env);
     const device = parseDevice(ua);
@@ -198,14 +317,31 @@ export async function handlePulse(request, env) {
     const day = getHelsinkiDay(now);
 
     await ensureSchema(env.DB);
-    const canon = await resolveCanonical(env.DB, env, body.cid, ip, ua, envKind, nowIso, day, city, mode, device);
+    const { city, isConfirmed } = await resolveStatsCity(env.DB, body.city, body.lat, body.lon, request.cf);
+    const { canon, effectiveCity } = await resolveCanonical(env.DB, env, body.cid, ip, ua, envKind, nowIso, day, city, isConfirmed, mode, device);
 
-    await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(nowIso, day, canon, eventType, city, envKind, device, mode, dur, meta).run();
+    if (isConfirmed) {
+      await backfillRecentCity(env.DB, canon, effectiveCity, now);
+    }
 
     if (eventType === "open") {
-      await env.DB.prepare("UPDATE stats_visitors SET total_opens = total_opens + 1 WHERE canon_id = ?").bind(canon).run();
-    } else if (eventType === "session_end" && dur > 0) {
-      await env.DB.prepare("UPDATE stats_visitors SET total_duration_sec = total_duration_sec + ? WHERE canon_id = ?").bind(dur, canon).run();
+      const fbCutoff = new Date(now.getTime() - 30000).toISOString();
+      const fb = await env.DB.prepare(
+        "SELECT id FROM stats_events WHERE canon_id = ? AND event_type = 'open' AND meta = 'api-fallback' AND ts >= ? ORDER BY id DESC LIMIT 1"
+      ).bind(canon, fbCutoff).first();
+      if (fb?.id) {
+        await env.DB.prepare(
+          "UPDATE stats_events SET city = ?, env = ?, device = ?, mode = ?, meta = ? WHERE id = ?"
+        ).bind(effectiveCity, envKind, device, mode, meta, fb.id).run();
+      } else {
+        await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(nowIso, day, canon, eventType, effectiveCity, envKind, device, mode, dur, meta).run();
+        await env.DB.prepare("UPDATE stats_visitors SET total_opens = total_opens + 1 WHERE canon_id = ?").bind(canon).run();
+      }
+    } else {
+      await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(nowIso, day, canon, eventType, effectiveCity, envKind, device, mode, dur, meta).run();
+      if (eventType === "session_end" && dur > 0) {
+        await env.DB.prepare("UPDATE stats_visitors SET total_duration_sec = total_duration_sec + ? WHERE canon_id = ?").bind(dur, canon).run();
+      }
     }
 
     return statsJson(request, { ok: true });
@@ -219,7 +355,6 @@ export async function recordFallbackHit(request, env, url) {
     const ua = request.headers.get("User-Agent") || "";
     if (!ua || BOT_RE.test(ua) || !env.DB) return;
     const ip = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
-    const city = cleanCity(url.searchParams.get("city"), request.cf?.city);
     const mode = cleanMode(url.searchParams.get("mode"));
     const device = parseDevice(ua);
     const now = new Date();
@@ -228,11 +363,22 @@ export async function recordFallbackHit(request, env, url) {
     const cutoffIso = new Date(now.getTime() - 30 * 60000).toISOString();
 
     await ensureSchema(env.DB);
-    const canon = await resolveCanonical(env.DB, env, url.searchParams.get("cid"), ip, ua, "selain", nowIso, day, city, mode, device);
+    const { city, isConfirmed } = await resolveStatsCity(
+      env.DB,
+      url.searchParams.get("city"),
+      url.searchParams.get("lat"),
+      url.searchParams.get("lon"),
+      request.cf
+    );
+    const { canon, effectiveCity } = await resolveCanonical(env.DB, env, url.searchParams.get("cid"), ip, ua, "selain", nowIso, day, city, isConfirmed, mode, device);
+    if (isConfirmed) {
+      await backfillRecentCity(env.DB, canon, effectiveCity, now);
+    }
+
     const recent = await env.DB.prepare("SELECT id FROM stats_events WHERE canon_id = ? AND event_type = 'open' AND ts >= ? LIMIT 1").bind(canon, cutoffIso).first();
     if (recent) return;
 
-    await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, 'open', ?, 'selain', ?, ?, 0, 'api-fallback')").bind(nowIso, day, canon, city, device, mode).run();
+    await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, 'open', ?, 'selain', ?, ?, 0, 'api-fallback')").bind(nowIso, day, canon, effectiveCity, device, mode).run();
     await env.DB.prepare("UPDATE stats_visitors SET total_opens = total_opens + 1 WHERE canon_id = ?").bind(canon).run();
   } catch {}
 }
@@ -248,7 +394,6 @@ export async function handlePushSub(request, env) {
 
     const ua = request.headers.get("User-Agent") || "";
     const ip = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
-    const city = cleanCity(body.city, request.cf?.city);
     const mode = cleanMode(body.mode);
     const envKind = cleanEnv(body.env);
     const device = parseDevice(ua);
@@ -258,16 +403,20 @@ export async function handlePushSub(request, env) {
     const epHash = await sha256Hex("push|" + endpoint, 32);
 
     await ensureSchema(env.DB);
-    const canon = await resolveCanonical(env.DB, env, body.cid, ip, ua, envKind, nowIso, day, city, mode, device);
+    const { city, isConfirmed } = await resolveStatsCity(env.DB, body.city, body.lat, body.lon, request.cf);
+    const { canon, effectiveCity } = await resolveCanonical(env.DB, env, body.cid, ip, ua, envKind, nowIso, day, city, isConfirmed, mode, device);
+    if (isConfirmed) {
+      await backfillRecentCity(env.DB, canon, effectiveCity, now);
+    }
 
     if (action === "subscribe") {
-      await env.DB.prepare("INSERT INTO stats_push_subs (endpoint_hash, canon_id, city, env, device, active, subscribed_at, unsubscribed_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, NULL, ?) ON CONFLICT(endpoint_hash) DO UPDATE SET active = 1, canon_id = excluded.canon_id, city = excluded.city, env = excluded.env, device = excluded.device, unsubscribed_at = NULL, updated_at = excluded.updated_at").bind(epHash, canon, city, envKind, device, nowIso, nowIso).run();
+      await env.DB.prepare("INSERT INTO stats_push_subs (endpoint_hash, canon_id, city, env, device, active, subscribed_at, unsubscribed_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, NULL, ?) ON CONFLICT(endpoint_hash) DO UPDATE SET active = 1, canon_id = excluded.canon_id, city = excluded.city, env = excluded.env, device = excluded.device, unsubscribed_at = NULL, updated_at = excluded.updated_at").bind(epHash, canon, effectiveCity, envKind, device, nowIso, nowIso).run();
     } else {
       await env.DB.prepare("UPDATE stats_push_subs SET active = 0, unsubscribed_at = ?, updated_at = ? WHERE endpoint_hash = ?").bind(nowIso, nowIso, epHash).run();
     }
 
     const evType = action === "subscribe" ? "push_subscribe" : "push_unsubscribe";
-    await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, '')").bind(nowIso, day, canon, evType, city, envKind, device, mode).run();
+    await env.DB.prepare("INSERT INTO stats_events (ts, day, canon_id, event_type, city, env, device, mode, duration_sec, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, '')").bind(nowIso, day, canon, evType, effectiveCity, envKind, device, mode).run();
     return statsJson(request, { ok: true, action });
   } catch {
     return statsJson(request, { error: "Push-seuranta epäonnistui" }, 500);

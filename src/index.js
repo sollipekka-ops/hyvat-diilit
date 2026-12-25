@@ -1,4 +1,4 @@
-import { handlePulse, handleStats, handlePushSub, recordFallbackHit } from "./stats.js";
+import { handlePulse, handleStats, handlePushSub, recordFallbackHit, resolveCityByCoords } from "./stats.js";
 import { runScanList } from "./scan-list.js";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -79,7 +79,7 @@ const FI_CITY_COORDS = {
   "järvenpää":[60.4737,25.0899], rauma:[61.1272,21.5113], kajaani:[64.2222,27.7278],
   savonlinna:[61.8688,28.8800], tornio:[65.8481,24.1466], kemi:[65.7364,24.5637],
   imatra:[61.1719,28.7717], "riihimäki":[60.7377,24.7773], kerava:[60.4034,25.1050],
-  iisalmi:[63.5592,27.1907], ylivieska:[64.0725,24.5333], maarianhamina:[60.0973,19.9348],
+  iisalmi:[63.5592,27.1907], ylivieska:[64.0725,24.5333], raahe:[64.6846,24.4793], maarianhamina:[60.0973,19.9348],
   "sodankylä":[67.4150,26.5880], inari:[68.9060,27.0275], ivalo:[68.6599,27.5389],
   "kittilä":[67.6547,24.9114], kuusamo:[65.9667,29.1833], utsjoki:[69.9089,27.0281]
 };
@@ -116,7 +116,8 @@ async function handleGetDeals(request, url, env) {
       lat = cfLa; lon = cfLo; locationSource = "ip";
     }
   }
-  const city = hasGps ? (qCity ? rawCity : (request.cf?.city || "GPS-sijainti")) : (qCity ? rawCity : (request.cf?.city || "Suomi"));
+  const gpsCity = hasGps && !qCity ? await resolveCityByCoords(env.DB, lat, lon, allStores) : "";
+  const city = hasGps ? (qCity ? rawCity : (gpsCity || "GPS-sijainti")) : (qCity ? rawCity : (request.cf?.city || "Suomi"));
   const nearest = Object.create(null), best = Object.create(null);
   if (lat !== null && lon !== null) {
     for (const st of allStores) {
