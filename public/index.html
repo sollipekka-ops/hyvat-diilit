@@ -7848,10 +7848,6 @@ if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
           el.style.setProperty("display", "none", "important");
         }
       }
-      // 2. Piilota Vakio-ostokset -kortti (myös tähden kanssa)
-      if (/Vakio-ostokset/i.test(t) && /Vain omat/i.test(t) && t.length < 160) {
-        el.style.setProperty("display", "none", "important");
-      }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cleanHome);
